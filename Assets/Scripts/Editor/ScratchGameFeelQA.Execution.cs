@@ -16,6 +16,11 @@ using Kind = ScratchGameManager.TicketKind;
 
 internal static partial class ScratchGameFeelQA
 {
+    private static bool trackRewardSequence, sawRewardPopup, sawRewardFlight, sawReadyActions;
+    private static int rewardStartBalance, lastVisibleBalance, walletSteps;
+    private static float popupSeenAt, flightSeenAt, actionsSeenAt, settlementSeenAt;
+    private static string rewardSequenceError;
+
     private static IEnumerator Run()
     {
         string[] names = { "01_classico_zero", "02_coppia_base", "03_tris", "04_poker", "05_cinquina",
@@ -42,6 +47,12 @@ internal static partial class ScratchGameFeelQA
             long earned = wallet.TotalEarned;
             int cost = ScratchGameManager.TicketPrice(kind);
             ResetMetrics();
+            trackRewardSequence = true;
+            sawRewardPopup = sawRewardFlight = sawReadyActions = false;
+            rewardStartBalance = lastVisibleBalance = before - cost;
+            walletSteps = 0;
+            popupSeenAt = flightSeenAt = actionsSeenAt = settlementSeenAt = -1f;
+            rewardSequenceError = "";
             rows.Add(name + ";START;kind=" + kind + "|picks=" + game.MaxScratches + "|pattern=" + patterns[i] +
                 "|brush=" + cells.EffectiveBrushRadius + "|stripes=" + cells.AdditionalScratchStripes + "|fan=" + cells.FanModeEnabled);
             if (!game.ChooseNextTicket(kind) || wallet.Coins != before - cost || game.TicketNumber != number + 1)
@@ -78,7 +89,16 @@ internal static partial class ScratchGameFeelQA
             { Finish(name + ": esito, incasso o attivazione non coerente"); yield break; }
             yield return Observe(2.35f);
             int expectedCoins = payout > 0 ? 2 + (int)match.Tier * 2 : 0;
-            if (!flow.ResultPopupVisible || juice.PayoutAnimating || peakCoins != expectedCoins ||
+            trackRewardSequence = false;
+            if (!string.IsNullOrEmpty(rewardSequenceError) || !sawRewardPopup || !sawReadyActions ||
+                (payout > 0 && (!sawRewardFlight || walletSteps == 0 || flightSeenAt < popupSeenAt ||
+                    actionsSeenAt < flightSeenAt)) || (payout == 0 && sawRewardFlight))
+            { Finish(name + ": sequenza premio: " + rewardSequenceError); yield break; }
+            rows.Add(name + ";PASS;reward_sequence|popup_ms=" + Milliseconds(popupSeenAt - settlementSeenAt) +
+                "|flight_ms=" + (sawRewardFlight ? Milliseconds(flightSeenAt - settlementSeenAt) : "NA") +
+                "|actions_ms=" + Milliseconds(actionsSeenAt - settlementSeenAt) +
+                "|wallet_steps=" + walletSteps);
+            if (!flow.ResultPopupVisible || !flow.CanAcknowledgeResult || juice.PayoutAnimating || peakCoins != expectedCoins ||
                 (payout > 0 && (!sawPayout || coinFrames == 0)) || (payout == 0 && sawPayout) ||
                 peakFlakes <= 0 || flakeFrames == 0 ||
                 walletLabel.text != wallet.Coins.ToString("N0") || !hud.ValidatePhaseVisibility(out _))
@@ -90,6 +110,15 @@ internal static partial class ScratchGameFeelQA
                 "|peak_flakes=" + peakFlakes + "|flake_frames=" + flakeFrames +
                 "|first_stamp_pct=" + firstStamp.ToString("F2", CultureInfo.InvariantCulture) + "|first_cell_steps=" + firstSteps +
                 "|titan_uses=" + (skills.TitanActivationCount - titanBefore) + "|jolly_uses=" + (skills.JollyActivationCount - jollyBefore));
+            if (i == names.Length - 1)
+            {
+                string boundaryError = CheckIsolatedBalanceBoundary(cost);
+                if (!string.IsNullOrEmpty(boundaryError))
+                { Finish(name + ": " + boundaryError); yield break; }
+                yield return Observe(.2f);
+                if (walletLabel.text != wallet.Coins.ToString("N0"))
+                { Finish(name + ": saldo visuale dopo ripristino"); yield break; }
+            }
             passed++;
             flow.ContinueAfterResult();
             yield return Observe(.9f);
@@ -157,6 +186,99 @@ internal static partial class ScratchGameFeelQA
         if (visible > 0) coinFrames++;
         if (foil > 0) flakeFrames++;
         sawPayout |= juice.PayoutAnimating;
+        if (trackRewardSequence && !Benchmark && flow.ShowingResult)
+            SampleRewardSequence(visible);
+    }
+
+    private static string Milliseconds(float seconds) =>
+        Mathf.RoundToInt(seconds * 1000f).ToString(CultureInfo.InvariantCulture);
+
+    private static void SampleRewardSequence(int visibleCoins)
+    {
+        float now = Time.unscaledTime;
+        if (settlementSeenAt < 0f) settlementSeenAt = now;
+        if (flow.ResultPopupVisible && !sawRewardPopup)
+        { sawRewardPopup = true; popupSeenAt = now; }
+        bool flying = juice.PayoutAnimating && !juice.WaitingForPopup;
+        if (flying && !sawRewardFlight)
+        { sawRewardFlight = true; flightSeenAt = now; }
+        if (flow.CanAcknowledgeResult && !sawReadyActions)
+        { sawReadyActions = true; actionsSeenAt = now; }
+        if ((flying || visibleCoins > 0) && !flow.ResultPopupVisible)
+            MarkRewardError("monete prima del popup");
+        if ((juice.PayoutAnimating || !flow.ResultPopupVisible) && flow.CanAcknowledgeResult)
+            MarkRewardError("azioni abilitate troppo presto");
+        if (!int.TryParse(walletLabel.text, NumberStyles.Number, CultureInfo.CurrentCulture, out int shown))
+        { MarkRewardError("saldo non numerico"); return; }
+        if (shown < lastVisibleBalance || shown > wallet.Coins)
+            MarkRewardError("saldo non monotono o superiore al reale");
+        if ((!sawRewardFlight || juice.WaitingForPopup) && shown != rewardStartBalance)
+            MarkRewardError("saldo modificato prima dell'incasso");
+        if (shown > lastVisibleBalance) walletSteps++;
+        lastVisibleBalance = shown;
+        if (flow.CanAcknowledgeResult && shown != wallet.Coins)
+            MarkRewardError("saldo incompleto con azioni abilitate");
+    }
+
+    private static void MarkRewardError(string reason)
+    {
+        if (string.IsNullOrEmpty(rewardSequenceError)) rewardSequenceError = reason;
+    }
+
+    // Run in the temporary QA profile; restore funds before leaving the result.
+    private static string CheckIsolatedBalanceBoundary(int price)
+    {
+        if (!ScratchGameFeelPrefs.Active || price <= 0) return "profilo saldo non valido";
+        var so = new SerializedObject(flow);
+        var button = so.FindProperty("repeatTicketButton").objectReferenceValue as Button;
+        var label = so.FindProperty("repeatTicketLabel").objectReferenceValue as TMP_Text;
+        if (button == null || label == null) return "riferimenti riacquisto mancanti";
+        int original = wallet.Coins, number = game.TicketNumber, payout = game.TicketPayout;
+        long earned = wallet.TotalEarned;
+        var kind = game.CurrentTicketKind;
+        string error = "";
+        try
+        {
+            SetIsolatedBalance(price);
+            if (!button.interactable || !game.CanChooseTicket(kind) ||
+                label.text.Contains("SALDO INSUFFICIENTE"))
+                throw new InvalidOperationException("saldo esatto non acquistabile");
+            rows.Add("BALANCE_EXACT;PASS;cost=" + price + "|wallet=" + wallet.Coins);
+            SetIsolatedBalance(price - 1);
+            if (button.interactable || game.CanChooseTicket(kind) ||
+                !label.text.Contains("SALDO INSUFFICIENTE"))
+                throw new InvalidOperationException("riacquisto disponibile con saldo insufficiente");
+            button.onClick.Invoke();
+            flow.RepeatAfterResult();
+            if (!flow.ResultPopupVisible || !flow.CanAcknowledgeResult || game.TicketActive ||
+                game.TicketNumber != number || game.CurrentTicketKind != kind ||
+                game.TicketPayout != payout || wallet.Coins != price - 1 || wallet.TotalEarned != earned)
+                throw new InvalidOperationException("riacquisto insufficiente non bloccato");
+            rows.Add("BALANCE_INSUFFICIENT;PASS;cost=" + price + "|wallet=" + wallet.Coins);
+        }
+        catch (Exception ex) { error = ex.Message; }
+        finally
+        {
+            try
+            {
+                SetIsolatedBalance(original);
+                if (wallet.TotalEarned != earned || game.TicketNumber != number ||
+                    game.TicketPayout != payout || game.CurrentTicketKind != kind ||
+                    button.interactable != game.CanChooseTicket(kind))
+                    throw new InvalidOperationException("ripristino saldo incoerente");
+                rows.Add("BALANCE_RESTORED;PASS;wallet=" + original + "|earned=" + earned);
+            }
+            catch (Exception ex) { error += " | " + ex.Message; }
+        }
+        return error;
+    }
+
+    private static void SetIsolatedBalance(int target)
+    {
+        int current = wallet.Coins;
+        if (current > target) wallet.TrySpendCoins(current - target);
+        else if (current < target) wallet.CreditForAutoplayTest(target - current);
+        if (wallet.Coins != target) throw new InvalidOperationException("saldo QA non impostato");
     }
 
     private static void Release()
