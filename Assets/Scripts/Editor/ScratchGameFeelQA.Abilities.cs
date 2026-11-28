@@ -44,9 +44,9 @@ internal static partial class ScratchGameFeelQA
         { Finish("Campi QA non trovati"); yield break; }
         string[][] expected = {
             new string[0], new[]{"Ventaglio ON"}, new[]{"Ventaglio OFF"},
-            new[]{"Falco 1/1","Ventaglio ON"}, new[]{"Falco 0/1","Ventaglio ON"},
-            new[]{"Falco 0/1","Ventaglio ON","Titan 1/3"},
-            new[]{"Falco 0/1","Ventaglio ON","Titan 0/3"} };
+            new[]{"Ventaglio ON","Falco 1/1"}, new[]{"Ventaglio ON","Falco 0/1"},
+            new[]{"Ventaglio ON","Falco 0/1","Titan 1/3"},
+            new[]{"Ventaglio ON","Falco 0/1","Titan 0/3"} };
         string[] names = {"BASE","FAN_ON","FAN_OFF","HAWK_READY","HAWK_USED","ALL","TITAN_EMPTY"};
         Vector2 ticketPosition = ticket.anchoredPosition;
         Vector2 ticketSize = ticket.sizeDelta;

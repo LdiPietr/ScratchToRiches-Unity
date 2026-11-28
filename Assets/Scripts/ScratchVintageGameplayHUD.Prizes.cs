@@ -104,7 +104,7 @@ public sealed partial class ScratchVintageGameplayHUD
         bool final = !game.TicketActive && game.TicketNumber > 0;
         bool validMatch = match.IsMatch && !voided;
         bool paid = value > 0;
-        bool showAmount = game.TicketActive || final;
+        bool showAmount = game.TicketActive || final || game.State == ScratchGameManager.RoundState.Ready;
         int realSymbols = RefreshMatchSymbols(match, validMatch, voided, out bool hasJolly);
         string name = voided ? "ANNULLATO" : refund ? "RIMBORSO" : validMatch
             ? PrizeTitles[(int)match.Tier - 1].ToUpperInvariant()

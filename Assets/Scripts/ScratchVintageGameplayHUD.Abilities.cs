@@ -18,25 +18,29 @@ public sealed partial class ScratchVintageGameplayHUD
     {
         if (!HasAbilityHud) return;
         bool live = game.TicketActive && flow.ShowingTicketHud && !flow.ShowingResult;
+        bool fanUnlocked = live && skills.GetLevel("G04") > 0;
+        bool hawkUnlocked = live && skills.GetLevel("C06") > 0;
+        bool titanUnlocked = live && skills.GetLevel("G08") > 0;
         int slot = 0;
         string hint = "";
         if (live)
         {
-            if (skills.GetLevel("C06") > 0)
-                RenderAbility(slot++, 0, "Falco " + (game.InspectionUsedThisTicket ? "0/1" : "1/1"),
+            if (hawkUnlocked)
+                RenderAbility(1, 0, "Falco " + (game.InspectionUsedThisTicket ? "0/1" : "1/1"),
                     !game.InspectionUsedThisTicket, "Destro / Ctrl+clic: ispeziona", ref hint);
-            if (skills.GetLevel("G04") > 0)
+            if (fanUnlocked)
             {
                 bool fan = matchCells != null && matchCells.FanModeEnabled;
-                RenderAbility(slot++, 1, "Ventaglio " + (fan ? "ON" : "OFF"), fan,
+                RenderAbility(0, 1, "Ventaglio " + (fan ? "ON" : "OFF"), fan,
                     "F: attiva / disattiva ventaglio", ref hint);
             }
-            if (skills.GetLevel("G08") > 0)
-                RenderAbility(slot++, 2, "Titan " + skills.TitanCharges + "/3", skills.TitanCharges > 0,
+            if (titanUnlocked)
+                RenderAbility(2, 2, "Titan " + skills.TitanCharges + "/3", skills.TitanCharges > 0,
                     "Shift + gratta: colpo titanico", ref hint);
         }
-        for (int i = slot; i < abilityIcons.Length; i++)
+        for (int i = 0; i < abilityIcons.Length; i++)
         {
+            if ((i == 0 && fanUnlocked) || (i == 1 && hawkUnlocked) || (i == 2 && titanUnlocked)) { slot++; continue; }
             if (abilityIcons[i] != null) Visible(abilityIcons[i].gameObject, false);
             if (abilityStatuses[i] != null) Visible(abilityStatuses[i].gameObject, false);
         }
@@ -53,7 +57,7 @@ public sealed partial class ScratchVintageGameplayHUD
         if (icon == null || label == null) return;
         Visible(icon.gameObject, true);
         Visible(label.gameObject, true);
-        if (icon.sprite != abilityArt[art]) icon.sprite = abilityArt[art];
+        // Sprite is assigned in the scene, never replaced at runtime.
         icon.color = availableNow ? Color.white : new Color(1f, 1f, 1f, .38f);
         label.color = availableNow ? Cream : Muted;
         Set(label, status);
