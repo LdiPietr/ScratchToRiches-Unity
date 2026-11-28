@@ -12,6 +12,8 @@ public sealed partial class ScratchVintageGameplayHUD
     private static readonly Color EmptyFrame = new Color(.57f, .69f, .62f, .92f);
     private static readonly Color NeutralFrame = new Color(.47f, .58f, .52f, .78f);
     private static readonly Color WinningFrame = new Color(.92f, .76f, .36f, 1f);
+    private static readonly Color JollyWaitingFrame = new Color(.85f, .56f, .32f, 1f);
+    private static readonly Color JollyMatchedFrame = new Color(1f, .69f, .34f, 1f);
 
     // Stable reveal order; no previews or inspection data may populate the HUD.
     private int RefreshMatchSymbols(ScratchSymbolManager.MatchResult match, bool winning,
@@ -74,7 +76,8 @@ public sealed partial class ScratchVintageGameplayHUD
             if (frame != null)
             {
                 frame.rectTransform.anchoredPosition = position;
-                frame.color = slotWinning[i] ? WinningFrame : revealed ? NeutralFrame : EmptyFrame;
+                frame.color = i == jollySlot ? (slotWinning[i] ? JollyMatchedFrame : JollyWaitingFrame) :
+                    slotWinning[i] ? WinningFrame : revealed ? NeutralFrame : EmptyFrame;
                 frame.gameObject.SetActive(i < total);
             }
             if (question != null)
@@ -97,16 +100,18 @@ public sealed partial class ScratchVintageGameplayHUD
         {
             Image frame = Get(matchSlotFrames, i);
             if (frame == null || !frame.gameObject.activeSelf) continue;
-            float reveal = Mathf.Sin(Mathf.PI * Mathf.Clamp01((now - slotRevealAt[i]) / .15f));
+            bool jolly = i == jollySlot;
+            float reveal = Mathf.Sin(Mathf.PI * Mathf.Clamp01((now - slotRevealAt[i]) / (jolly ? .40f : .15f)));
             Image artwork = i == jollySlot ? matchJolly : matchSymbols[i];
             bool visible = artwork != null && artwork.gameObject.activeSelf;
-            Color rest = slotWinning[i] ? WinningFrame : visible ? NeutralFrame : EmptyFrame;
+            Color rest = jolly ? (slotWinning[i] ? JollyMatchedFrame : JollyWaitingFrame) :
+                slotWinning[i] ? WinningFrame : visible ? NeutralFrame : EmptyFrame;
             int rank = (int)feedbackTier;
             float winPulse = MatchWinPulse(rank >= 3 ? i * .025f : 0f);
             frame.color = Color.Lerp(rest, Cream, slotWinning[i] ? winPulse * (.40f + .06f * rank) : reveal * .25f);
             if (visible)
                 FitMatchArtwork(artwork, frame.rectTransform.anchoredPosition,
-                    1f + Mathf.Max(reveal * .085f, slotWinning[i] ? winPulse * (.035f + .013f * (int)feedbackTier) : 0f));
+                    1f + Mathf.Max(reveal * (jolly ? .14f : .085f), slotWinning[i] ? winPulse * (.035f + .013f * (int)feedbackTier + (jolly ? .025f : 0f)) : 0f));
         }
     }
 

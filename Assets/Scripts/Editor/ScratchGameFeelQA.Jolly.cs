@@ -1,0 +1,24 @@
+#if UNITY_EDITOR
+using TMPro;
+using UnityEditor;
+using UnityEngine.UI;
+
+internal static partial class ScratchGameFeelQA
+{
+    private static bool CheckJollyPresentation(bool revealed, bool matched)
+    {
+        var jolly = symbols.JollyCell;
+        if (jolly == null || jolly.IsComplete != revealed) return false;
+        var so = new SerializedObject(hud);
+        var icon = so.FindProperty("matchJolly").objectReferenceValue as Image;
+        var detail = so.FindProperty("matchMultiplier").objectReferenceValue as TMP_Text;
+        var authored = new SerializedObject(symbols).FindProperty("jollyArtwork").objectReferenceValue as UnityEngine.Sprite;
+        if (icon == null || detail == null || authored == null || icon.sprite != authored ||
+            icon.gameObject.activeInHierarchy != revealed) return false;
+        if (!revealed)
+            return jolly.RevealedArtwork == null && !detail.text.Contains("Jolly");
+        if (jolly.RevealedArtwork != authored || game.CurrentMatch.IsMatch != matched) return false;
+        return matched ? detail.text.Contains("+ Jolly") : detail.text == "Jolly in attesa di un simbolo";
+    }
+}
+#endif

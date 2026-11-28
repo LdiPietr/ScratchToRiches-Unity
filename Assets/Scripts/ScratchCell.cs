@@ -118,7 +118,6 @@ public sealed partial class ScratchCell : MonoBehaviour, IPointerDownHandler, ID
     public void SetSymbol(string symbol, Sprite artwork = null)
     {
         currentSymbolLabel = symbol ?? string.Empty;
-        UpdateJollyArtwork();
         if (symbolImage != null)
         {
             symbolImage.sprite = artwork;
@@ -129,6 +128,7 @@ public sealed partial class ScratchCell : MonoBehaviour, IPointerDownHandler, ID
             symbolText.text = artwork == null ? symbol : string.Empty;
             symbolText.enabled = !preparingTicket;
         }
+        UpdateJollyArtwork();
         if (symbolImage == null && symbolText == null)
             Debug.LogError("ScratchCell: missing both Image and TextMeshPro symbol renderers.", this);
     }
@@ -136,7 +136,7 @@ public sealed partial class ScratchCell : MonoBehaviour, IPointerDownHandler, ID
     private void UpdateJollyArtwork()
     {
         if (indexText == null) return;
-        bool jolly = currentSymbolLabel == "JOLLY";
+        bool jolly = currentSymbolLabel == "JOLLY" && (symbolImage == null || symbolImage.sprite == null);
         indexText.text = jolly ? "JOLLY" : string.Empty;
         if (jolly)
         {

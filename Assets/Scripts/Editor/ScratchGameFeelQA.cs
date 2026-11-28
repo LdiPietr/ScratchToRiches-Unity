@@ -20,7 +20,7 @@ internal static partial class ScratchGameFeelQA
     private const string LaunchedKey = "STR.GameFeelQA.Launched";
     private const string BenchmarkKey = "STR.GameFeelQA.Benchmark";
     private static bool Benchmark => SessionState.GetBool(BenchmarkKey, false);
-    private static int ExpectedCases => Benchmark ? 15 : 11;
+    private static int ExpectedCases => Benchmark ? 15 : 12;
     private static ScratchGameManager game;
     private static ScratchFlowPresentation flow;
     private static ScratchEconomyManager wallet;
@@ -83,7 +83,7 @@ internal static partial class ScratchGameFeelQA
         { EditorUtility.DisplayDialog("Game Feel QA", "Apri e salva ScratchToRiches. Scene Reload deve essere attivo.", "OK"); return; }
         string description = benchmark
             ? "15 biglietti Fortunato: 5 configurazioni, 3 punti iniziali identici per ciascuna. La prima casella segue la patina residua. Le altre due completano il biglietto normalmente tramite il percorso QA esistente."
-            : "11 biglietti deterministici nella scena reale.";
+            : "12 biglietti deterministici nella scena reale, incluso Jolly come primo simbolo.";
         if (!EditorUtility.DisplayDialog("Game Feel QA", description +
             " Profilo temporaneo in memoria. Il test entra ed esce dal Play Mode automaticamente. Lascia attiva la Game View.", "Avvia", "Annulla")) return;
         leaving = false;

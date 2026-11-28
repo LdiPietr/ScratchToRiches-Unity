@@ -44,11 +44,15 @@ public sealed partial class ScratchCell
     public void TickRevealFeedback(float now)
     {
         if (!feedbackCaptured || !completed || preparingTicket) return;
-        float reveal = Mathf.Sin(Mathf.PI * Mathf.Clamp01((now - revealStarted) / .32f));
+        bool jolly = currentSymbolLabel == "JOLLY";
+        float revealT = Mathf.Clamp01((now - revealStarted) / (jolly ? .48f : .32f));
+        float reveal = Mathf.Sin(Mathf.PI * revealT);
+        float jollyAccent = jolly ? Mathf.Sin(Mathf.PI * Mathf.Clamp01((revealT - .40f) / .60f)) : 0f;
         float match = Mathf.Sin(Mathf.PI * Mathf.Clamp01((now - matchStarted) /
             (.34f + .08f * feedbackRank)));
         float emphasis = feedbackMatched ? match * (.055f + .012f * feedbackRank) : 0f;
-        float scale = 1f + Mathf.Max(reveal * .12f, emphasis);
+        float scale = 1f + Mathf.Max(reveal * (jolly ? .19f : .12f), emphasis);
+        if (jolly) scale += jollyAccent * .035f;
         if (symbolImage != null) symbolImage.rectTransform.localScale = feedbackSymbolRest * scale;
         if (indexText != null && currentSymbolLabel == "JOLLY")
             indexText.rectTransform.localScale = feedbackJollyRest * scale;
@@ -56,14 +60,16 @@ public sealed partial class ScratchCell
         if (feedbackFrame != null)
         {
             gold.a = feedbackFrameRest.a;
-            feedbackFrame.color = Color.Lerp(feedbackFrameRest, gold,
-                feedbackMatched ? .46f + match * .44f : reveal * .32f);
+            Color special = new Color(1f, .66f, .27f, feedbackFrameRest.a);
+            Color rest = jolly ? Color.Lerp(feedbackFrameRest, special, feedbackMatched ? .72f : .42f) : feedbackFrameRest;
+            feedbackFrame.color = Color.Lerp(rest, gold,
+                feedbackMatched ? (jolly ? .20f + match * .55f : .46f + match * .44f) : reveal * .32f);
         }
         if (vintageRevealedBackground != null)
         {
             Color paper = new Color(1f, .88f, .59f, feedbackPaperRest.a);
             vintageRevealedBackground.color = Color.Lerp(feedbackPaperRest, paper,
-                feedbackMatched ? .22f + match * .28f : reveal * .19f);
+                feedbackMatched ? .22f + match * .28f : jolly ? .13f + reveal * .22f : reveal * .19f);
         }
     }
 

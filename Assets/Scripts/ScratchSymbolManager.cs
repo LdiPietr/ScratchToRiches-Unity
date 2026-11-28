@@ -18,6 +18,7 @@ public sealed partial class ScratchSymbolManager : MonoBehaviour
         "CORONA", "QUADRIFOGLIO", "SACCHETTO DI MONETE"
     };
     [SerializeField] private Sprite[] symbolSprites = new Sprite[7];
+    [SerializeField] private Sprite jollyArtwork;
 
 #if UNITY_EDITOR
     [Header("Editor-only deterministic test (Cell 01-04)")]
@@ -145,12 +146,15 @@ public sealed partial class ScratchSymbolManager : MonoBehaviour
         if (forced)
         {
             // These additional patterns are reserved for the isolated QA profile.
-            if (editorTestPattern == TestPattern.NoMatch || editorTestPattern == TestPattern.FiveJolly)
+            if (editorTestPattern == TestPattern.NoMatch || editorTestPattern == TestPattern.FiveJolly ||
+                editorTestPattern == TestPattern.JollyFirst)
             {
                 if (!ScratchGameFeelPrefs.Active || poolSize < 5)
                     return false;
                 for (int i = 0; i < Mathf.Min(5, layout.Length); i++)
-                    layout[i] = editorTestPattern == TestPattern.NoMatch ? pool[i] : (i == 4 ? JollyId : pool[0]);
+                    layout[i] = editorTestPattern == TestPattern.NoMatch ? pool[i] :
+                        editorTestPattern == TestPattern.JollyFirst ? (i == 0 ? JollyId : pool[i - 1]) :
+                        (i == 4 ? JollyId : pool[0]);
             }
             else ApplyEditorTestPattern(layout, editorTestPattern, pool);
         }
@@ -198,7 +202,7 @@ public sealed partial class ScratchSymbolManager : MonoBehaviour
             if (layout[i] == JollyId)
             {
                 JollyCell = cells[i];
-                cells[i].SetSymbol("JOLLY", null);
+                cells[i].SetSymbol("JOLLY", jollyArtwork);
             }
             else
                 cells[i].SetSymbol(symbolLabels[layout[i]], symbolSprites[layout[i]]);

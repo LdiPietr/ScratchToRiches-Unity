@@ -10106,6 +10106,7 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 70a2e481026850348f77e56e34125098, type: 3}
   - {fileID: 21300000, guid: fda45b5ac72d5be3817b4161b07c8419, type: 3}
   - {fileID: 21300000, guid: 382daef8eac3504db2025918d44996d7, type: 3}
+  jollyArtwork: {fileID: 21300000, guid: f4dc9b7e58d844de9321bd09c682fae1, type: 3}
   editorTestPattern: 0
   cellManager: {fileID: 2000000001}
 --- !u!1 &2000010001

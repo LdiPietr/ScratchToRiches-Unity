@@ -24,16 +24,16 @@ internal static partial class ScratchGameFeelQA
     private static IEnumerator Run()
     {
         string[] names = { "01_classico_zero", "02_coppia_base", "03_tris", "04_poker", "05_cinquina",
-            "06_rimborso", "07_jolly_occhio", "08_raggio", "09_passate", "10_ventaglio", "11_titan" };
+            "06_rimborso", "07_jolly_occhio", "08_raggio", "09_passate", "10_ventaglio", "11_titan", "12_jolly_primo" };
         Pattern[] patterns = { Pattern.NoMatch, Pattern.Pair, Pattern.Triple, Pattern.Poker, Pattern.Five,
-            Pattern.NoMatch, Pattern.FiveJolly, Pattern.Pair, Pattern.Pair, Pattern.Pair, Pattern.Pair };
+            Pattern.NoMatch, Pattern.FiveJolly, Pattern.Pair, Pattern.Pair, Pattern.Pair, Pattern.Pair, Pattern.JollyFirst };
         Tier[] tiers = { Tier.None, Tier.Pair, Tier.Triple, Tier.Poker, Tier.Five, Tier.None,
-            Tier.Five, Tier.Pair, Tier.Pair, Tier.Pair, Tier.Pair };
-        int[] extras = { 0,0,0,1,2,0,2,0,0,0,0 };
+            Tier.Five, Tier.Pair, Tier.Pair, Tier.Pair, Tier.Pair, Tier.Pair };
+        int[] extras = { 0,0,0,1,2,0,2,0,0,0,0,0 };
         for (int i = 0; i < names.Length; i++)
         {
             string name = names[i];
-            bool titan = i == 10, inspect = i == 6;
+            bool titan = i == 10, earlyJolly = i == 11, inspect = i == 6 || earlyJolly;
             Kind kind = i == 0 ? Kind.Standard : Kind.Fortunato;
             skills.ConfigureGameFeelQA(extras[i], i == 5, inspect, i == 7 ? 5 : 0, i == 8 ? 2 : 0, i == 9, titan);
             if (game.MaxScratches != 3 + extras[i] || (i == 7 && cells.EffectiveBrushRadius <= cells.BrushRadius) ||
@@ -62,9 +62,10 @@ internal static partial class ScratchGameFeelQA
             if (inspect)
             {
                 if (!game.TryInspectCell(cells.ActiveCells[0]) || !cells.ActiveCells[0].IsPreviewVisible ||
-                    game.SelectedCount != 0 || symbols.JollyCell != cells.ActiveCells[4])
+                    game.SelectedCount != 0 || symbols.JollyCell != cells.ActiveCells[earlyJolly ? 0 : 4] ||
+                    !CheckJollyPresentation(false, false))
                 { Finish(name + ": occhio di falco o Jolly"); yield break; }
-                rows.Add(name + ";PASS;inspection without scratch|Jolly in cell 5");
+                rows.Add(name + ";PASS;inspection without scratch|Jolly in cell " + (earlyJolly ? 1 : 5));
                 yield return Observe(.9f);
             }
             int titanBefore = skills.TitanActivationCount, jollyBefore = skills.JollyActivationCount;
@@ -74,8 +75,13 @@ internal static partial class ScratchGameFeelQA
                 yield return Scratch(cells.ActiveCells[c], titan && c == 0, c == 0);
                 if (!running) yield break;
                 if (!cells.ActiveCells[c].IsComplete) { Finish(name + ": casella " + c); yield break; }
+                if (earlyJolly && !CheckJollyPresentation(true, c > 0))
+                { Finish(name + ": feedback Jolly non coerente"); yield break; }
                 if (c < limit - 1) yield return Observe(.38f);
             }
+            if (inspect && !CheckJollyPresentation(true, true))
+            { Finish(name + ": Jolly finale non coerente"); yield break; }
+            if (inspect) rows.Add(name + ";PASS;jolly artwork|hidden preview|combination link");
             var match = game.CurrentMatch;
             int payout = game.TicketPayout;
             var policy = ScratchRewardPolicy.Calculate(match, true, game.TicketPrize(kind),

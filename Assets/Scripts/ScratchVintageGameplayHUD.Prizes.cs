@@ -111,11 +111,12 @@ public sealed partial class ScratchVintageGameplayHUD
             : final ? "NON VINCENTE" : game.RevealedCount < 2 ? "IN ATTESA" : "NESSUNA COPPIA";
         string detail = voided ? "Biglietto di prova" : refund ? "Paracadute attivo" : validMatch
             ? (realSymbols > 1 ? realSymbols + " × " : "") + SentenceCase(match.Symbol) + (hasJolly ? " + Jolly" : "")
-            : final ? "Nessuna combinazione" : game.RevealedCount < 2
+            : final ? "Nessuna combinazione" : hasJolly ? "Jolly in attesa di un simbolo" : game.RevealedCount < 2
                 ? "Gratta almeno due caselle" : "Prosegui la grattatura";
         Set(matchHeader, final ? "RISULTATO BIGLIETTO" : "COMBINAZIONE ATTUALE");
         Set(matchName, name);
         Set(matchMultiplier, detail);
+        if (matchMultiplier != null) matchMultiplier.color = hasJolly && !voided ? Gold : Cream;
         RefreshPayoutStatus();
         if (payout != null) payout.gameObject.SetActive(showAmount);
         if (matchDivider != null) matchDivider.SetActive(showAmount);
