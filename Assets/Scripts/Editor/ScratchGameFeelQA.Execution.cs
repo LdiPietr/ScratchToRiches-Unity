@@ -61,8 +61,8 @@ internal static partial class ScratchGameFeelQA
             if (!flow.CanScratch || !game.TicketActive) { Finish(name + ": ingresso"); yield break; }
             if (inspect)
             {
-                var help = new SerializedObject(hud).FindProperty("helpSecondary").objectReferenceValue as TMP_Text;
-                if (help == null || !help.text.Contains("Occhio di falco 1/1"))
+                var help = new SerializedObject(hud).FindProperty("abilityCounters").GetArrayElementAtIndex(1).objectReferenceValue as TMP_Text;
+                if (help == null || help.text != "1/1")
                 { Finish(name + ": carica iniziale occhio di falco"); yield break; }
                 if (!game.TryInspectCell(cells.ActiveCells[0]) || !cells.ActiveCells[0].IsPreviewVisible ||
                     game.SelectedCount != 0 || symbols.JollyCell != cells.ActiveCells[earlyJolly ? 0 : 4] ||

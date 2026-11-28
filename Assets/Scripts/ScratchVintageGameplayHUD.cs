@@ -225,10 +225,6 @@ public sealed partial class ScratchVintageGameplayHUD : MonoBehaviour
         RefreshPayoutStatus();
         Set(helpPrimary, live ? (game.RevealedCount == 0 ? "Gratta la prima casella" : "Gratta un'altra casella") : "Scegli il prossimo biglietto");
         string detail = live ? "Tieni premuto e trascina" : "Apri i potenziamenti o scegli un biglietto";
-        if (live && skills.GetLevel("G08") > 0) detail += " · SHIFT: Titan " + skills.TitanCharges;
-        if (live && skills.GetLevel("C06") > 0)
-            detail += game.InspectionUsedThisTicket ? " · <color=#B5C6B9>Occhio di falco 0/1</color>" : " · <color=#EAC25C>Occhio di falco 1/1</color> (Destro/Ctrl)";
-        if (live && skills.GetLevel("G04") > 0) detail += " · F: ventaglio";
         if (live && game.TicketVoided) detail = "Biglietto di prova: nessun premio";
         Set(helpSecondary, detail);
     }

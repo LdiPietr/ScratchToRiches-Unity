@@ -13,6 +13,7 @@ internal static partial class ScratchGameFeelQA
         var so = new SerializedObject(hud);
         Image[] icons = Images(so.FindProperty("abilityIcons"));
         var statuses = so.FindProperty("abilityStatuses");
+        var counters = so.FindProperty("abilityCounters");
         var title = so.FindProperty("abilityTitle").objectReferenceValue as TMP_Text;
         if (icons.Length != 4 || statuses == null || statuses.arraySize != 4 || title == null)
         { Finish("HUD abilita non cablato"); yield break; }
@@ -74,7 +75,7 @@ internal static partial class ScratchGameFeelQA
                 if (visible)
                 {
                     bool dim = expected[state][i].Contains("0/") || expected[state][i].Contains("OFF");
-                    ok &= labels[i].text == expected[state][i] && icons[i].sprite != null &&
+                    ok &= (labels[i].text + " " + (counters.GetArrayElementAtIndex(i).objectReferenceValue as TMP_Text).text) == expected[state][i] && icons[i].sprite != null && Mathf.Abs(icons[i].rectTransform.rect.width - 76f) < .1f &&
                         (dim ? icons[i].color.a < .6f : icons[i].color.a > .9f);
                 }
             }
