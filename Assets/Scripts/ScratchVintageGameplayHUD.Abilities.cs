@@ -43,7 +43,7 @@ public sealed partial class ScratchVintageGameplayHUD
             if ((i == 0 && fanUnlocked) || (i == 1 && hawkUnlocked) || (i == 2 && titanUnlocked)) { slot++; continue; }
             if (abilityIcons[i] != null) Visible(abilityIcons[i].gameObject, false);
             if (abilityStatuses[i] != null) Visible(abilityStatuses[i].gameObject, false);
-            if (abilityCounters[i] != null) Visible(abilityCounters[i].gameObject, false);
+            if (abilityCounters[i] != null) Visible(abilityCounters[i].transform.parent.gameObject, false);
         }
         Visible(abilityTitle.gameObject, slot > 0);
         Visible(abilityTooltip.gameObject, false);
@@ -65,8 +65,8 @@ public sealed partial class ScratchVintageGameplayHUD
         var counter = abilityCounters[slot];
         if (counter != null)
         {
-            Visible(counter.gameObject, true);
-            counter.color = availableNow ? Gold : Muted;
+            Visible(counter.transform.parent.gameObject, true);
+            counter.color = availableNow ? Cream : Muted;
             Set(counter, status);
         }
         Vector2 pointer = Input.mousePosition;
