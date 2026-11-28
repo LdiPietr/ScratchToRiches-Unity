@@ -93485,8 +93485,8 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: c15e42a1d3084c43aa40000000000102, type: 3}
-  m_Type: 1
+  m_Sprite: {fileID: 21300000, guid: ab7f361c19ea4dfda21b5b7020200000, type: 3}
+  m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
   m_FillMethod: 4
@@ -93524,10 +93524,10 @@ MonoBehaviour:
     m_ColorMultiplier: 1
     m_FadeDuration: 0.1
   m_SpriteState:
-    m_HighlightedSprite: {fileID: 21300000, guid: c15e42a1d3084c43aa40000000000103, type: 3}
-    m_PressedSprite: {fileID: 21300000, guid: c15e42a1d3084c43aa40000000000104, type: 3}
-    m_SelectedSprite: {fileID: 21300000, guid: c15e42a1d3084c43aa40000000000103, type: 3}
-    m_DisabledSprite: {fileID: 21300000, guid: c15e42a1d3084c43aa40000000000104, type: 3}
+    m_HighlightedSprite: {fileID: 21300000, guid: ab7f361c19ea4dfda21b5b7020210000, type: 3}
+    m_PressedSprite: {fileID: 21300000, guid: ab7f361c19ea4dfda21b5b7020220000, type: 3}
+    m_SelectedSprite: {fileID: 21300000, guid: ab7f361c19ea4dfda21b5b7020210000, type: 3}
+    m_DisabledSprite: {fileID: 21300000, guid: ab7f361c19ea4dfda21b5b7020230000, type: 3}
   m_AnimationTriggers:
     m_NormalTrigger: Normal
     m_HighlightedTrigger: Highlighted
@@ -95798,15 +95798,15 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   m_Material: {fileID: 0}
-  m_Color: {r: 0.93, g: 0.93, b: 0.93, a: 1}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: fd0fc88014d153ce805192c5451b7fa5, type: 3}
-  m_Type: 1
+  m_Sprite: {fileID: 21300000, guid: ab7f361c19ea4dfda21b5b7020100000, type: 3}
+  m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
   m_FillMethod: 4
@@ -95834,7 +95834,7 @@ MonoBehaviour:
     m_SelectOnDown: {fileID: 0}
     m_SelectOnLeft: {fileID: 0}
     m_SelectOnRight: {fileID: 0}
-  m_Transition: 1
+  m_Transition: 2
   m_Colors:
     m_NormalColor: {r: 1, g: 1, b: 1, a: 1}
     m_HighlightedColor: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
@@ -95844,10 +95844,10 @@ MonoBehaviour:
     m_ColorMultiplier: 1
     m_FadeDuration: 0.1
   m_SpriteState:
-    m_HighlightedSprite: {fileID: 21300000, guid: 5efdd690cdfa5c3b9485da3699914041, type: 3}
-    m_PressedSprite: {fileID: 21300000, guid: 89052893607555f2b79ed99c6136e9ed, type: 3}
-    m_SelectedSprite: {fileID: 21300000, guid: 5efdd690cdfa5c3b9485da3699914041, type: 3}
-    m_DisabledSprite: {fileID: 21300000, guid: 9dc5dbb7a4b855789037df44dd22d03d, type: 3}
+    m_HighlightedSprite: {fileID: 21300000, guid: ab7f361c19ea4dfda21b5b7020110000, type: 3}
+    m_PressedSprite: {fileID: 21300000, guid: ab7f361c19ea4dfda21b5b7020120000, type: 3}
+    m_SelectedSprite: {fileID: 21300000, guid: ab7f361c19ea4dfda21b5b7020110000, type: 3}
+    m_DisabledSprite: {fileID: 21300000, guid: ab7f361c19ea4dfda21b5b7020130000, type: 3}
   m_AnimationTriggers:
     m_NormalTrigger: Normal
     m_HighlightedTrigger: Highlighted
@@ -96045,8 +96045,8 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: c15e42a1d3084c43aa40000000000102, type: 3}
-  m_Type: 1
+  m_Sprite: {fileID: 21300000, guid: ab7f361c19ea4dfda21b5b7020200000, type: 3}
+  m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
   m_FillMethod: 4
@@ -96084,10 +96084,10 @@ MonoBehaviour:
     m_ColorMultiplier: 1
     m_FadeDuration: 0.1
   m_SpriteState:
-    m_HighlightedSprite: {fileID: 21300000, guid: c15e42a1d3084c43aa40000000000103, type: 3}
-    m_PressedSprite: {fileID: 21300000, guid: c15e42a1d3084c43aa40000000000104, type: 3}
-    m_SelectedSprite: {fileID: 21300000, guid: c15e42a1d3084c43aa40000000000103, type: 3}
-    m_DisabledSprite: {fileID: 21300000, guid: c15e42a1d3084c43aa40000000000104, type: 3}
+    m_HighlightedSprite: {fileID: 21300000, guid: ab7f361c19ea4dfda21b5b7020210000, type: 3}
+    m_PressedSprite: {fileID: 21300000, guid: ab7f361c19ea4dfda21b5b7020220000, type: 3}
+    m_SelectedSprite: {fileID: 21300000, guid: ab7f361c19ea4dfda21b5b7020210000, type: 3}
+    m_DisabledSprite: {fileID: 21300000, guid: ab7f361c19ea4dfda21b5b7020230000, type: 3}
   m_AnimationTriggers:
     m_NormalTrigger: Normal
     m_HighlightedTrigger: Highlighted
@@ -96638,7 +96638,7 @@ RectTransform:
   m_GameObject: {fileID: 760000049250}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 0.85, y: 0.85, z: 1}
   m_ConstrainProportionsScale: 1
   m_Children:
   - {fileID: 760000049261}
