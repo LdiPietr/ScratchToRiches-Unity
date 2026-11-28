@@ -20,7 +20,9 @@ internal static partial class ScratchGameFeelQA
     private const string LaunchedKey = "STR.GameFeelQA.Launched";
     private const string BenchmarkKey = "STR.GameFeelQA.Benchmark";
     private static bool Benchmark => SessionState.GetBool(BenchmarkKey, false);
-    private static int ExpectedCases => Benchmark ? 15 : 12;
+    private const string AbilityKey = "STR.GameFeelQA.Abilities";
+    private static bool AbilityMode => SessionState.GetBool(AbilityKey, false);
+    private static int ExpectedCases => AbilityMode ? 7 : Benchmark ? 15 : 12;
     private static ScratchGameManager game;
     private static ScratchFlowPresentation flow;
     private static ScratchEconomyManager wallet;
@@ -60,6 +62,7 @@ internal static partial class ScratchGameFeelQA
                 ScratchGameFeelPrefs.End();
                 SessionState.SetBool(LaunchedKey, false);
                 SessionState.SetBool(BenchmarkKey, false);
+                SessionState.SetBool(AbilityKey, false);
             }
         };
         AssemblyReloadEvents.beforeAssemblyReload += () => { if (running) Finish("Reload script", false); };
@@ -71,7 +74,10 @@ internal static partial class ScratchGameFeelQA
     [MenuItem("Tools/Scratch to Riches/Test comparativo grattatura (video)")]
     public static void StartBenchmark() => StartMode(true);
 
-    private static void StartMode(bool benchmark)
+    [MenuItem("Tools/Scratch to Riches/Test HUD abilita rapido (video)")]
+    public static void StartAbilities() => StartMode(false, true);
+
+    private static void StartMode(bool benchmark, bool abilities = false)
     {
         if (EditorApplication.isPlayingOrWillChangePlaymode || ScratchTransitionQA.Busy ||
             ScratchAutoplayWindow.AnyTestRunning || ScratchManualTelemetry.IsRecording)
@@ -81,7 +87,7 @@ internal static partial class ScratchGameFeelQA
             (EditorSettings.enterPlayModeOptionsEnabled &&
              (EditorSettings.enterPlayModeOptions & EnterPlayModeOptions.DisableSceneReload) != 0))
         { EditorUtility.DisplayDialog("Game Feel QA", "Apri e salva ScratchToRiches. Scene Reload deve essere attivo.", "OK"); return; }
-        string description = benchmark
+        string description = abilities ? "HUD abilita: sette stati su un biglietto reale, video e audit CSV." : benchmark
             ? "15 biglietti Fortunato: 5 configurazioni, 3 punti iniziali identici per ciascuna. La prima casella segue la patina residua. Le altre due completano il biglietto normalmente tramite il percorso QA esistente."
             : "12 biglietti deterministici nella scena reale, incluso Jolly come primo simbolo.";
         if (!EditorUtility.DisplayDialog("Game Feel QA", description +
@@ -89,6 +95,7 @@ internal static partial class ScratchGameFeelQA
         leaving = false;
         ScratchGameFeelPrefs.Begin();
         SessionState.SetBool(BenchmarkKey, benchmark);
+        SessionState.SetBool(AbilityKey, abilities);
         SessionState.SetBool(LaunchedKey, false);
         readyUntil = EditorApplication.timeSinceStartup + 30;
         EditorApplication.EnterPlaymode();
@@ -159,7 +166,7 @@ internal static partial class ScratchGameFeelQA
         symbols = game.GetComponent<ScratchSymbolManager>();
         juice = game.GetComponent<ScratchWinJuice>();
         hud = game.GetComponent<ScratchVintageGameplayHUD>();
-        directory = Path.Combine(Application.persistentDataPath, Benchmark ? "ScratchComparisonQA" : "GameFeelQA",
+        directory = Path.Combine(Application.persistentDataPath, AbilityMode ? "AbilityHudQA" : Benchmark ? "ScratchComparisonQA" : "GameFeelQA",
             DateTime.Now.ToString("yyyyMMdd_HHmmss") + "_" + Guid.NewGuid().ToString("N").Substring(0,6));
         Directory.CreateDirectory(directory);
         rows.Clear(); rows.Add("case;status;detail");
@@ -184,10 +191,10 @@ internal static partial class ScratchGameFeelQA
         { Finish("Pool effetti non conforme"); return; }
         UnityEngine.Random.InitState(41026);
         recorder = new ScratchAutoplayMovieRecorder();
-        if (!recorder.Start(directory,1080,30,false,Benchmark ? "scratch_comparison" : "game_feel",3f,true))
+        if (!recorder.Start(directory,1080,30,false,AbilityMode ? "ability_hud" : Benchmark ? "scratch_comparison" : "game_feel",3f,true))
         { Finish("Recorder: " + recorder.LastError); return; }
         video = recorder.OutputPath;
-        routine = flow.StartCoroutine(Benchmark ? RunComparison() : Run());
+        routine = flow.StartCoroutine(AbilityMode ? RunAbilityHud() : Benchmark ? RunComparison() : Run());
     }
 
     private static Image[] Images(SerializedProperty property)
@@ -226,6 +233,6 @@ internal static partial class ScratchGameFeelQA
         EditorApplication.ExitPlaymode();
     }
 
-    private static void Save() => File.WriteAllLines(Path.Combine(directory, Benchmark ? "scratch_comparison.csv" : "gamefeel_checks.csv"), rows);
+    private static void Save() => File.WriteAllLines(Path.Combine(directory, AbilityMode ? "ability_hud_checks.csv" : Benchmark ? "scratch_comparison.csv" : "gamefeel_checks.csv"), rows);
 }
 #endif
