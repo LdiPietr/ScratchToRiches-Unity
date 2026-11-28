@@ -36,6 +36,20 @@ public sealed partial class ScratchWinJuice : MonoBehaviour
     private ScratchFlowPresentation flow;
     private bool waitingForSettlement, subscribed;
     public bool PayoutAnimating => rewardPulse > 0f;
+    public bool WaitingForPopup { get; private set; }
+
+    public void StartPopupPayout()
+    {
+        if (!WaitingForPopup || rewardPulse <= 0f) return;
+        WaitingForPopup = false;
+        rewardStarted = Time.unscaledTime;
+        if (vintageHud != null)
+            vintageHud.BeginPayoutPresentation(game.TicketPayout, visibleCoinCount,
+                rewardStarted, coinFlightDuration, CoinSpacing);
+        int ordinal = 0;
+        foreach (Image coin in winCoins)
+            if (coin != null) coin.gameObject.SetActive(ordinal++ < visibleCoinCount);
+    }
 
     private void Start()
     {
@@ -73,6 +87,7 @@ public sealed partial class ScratchWinJuice : MonoBehaviour
             feedbackTier = default;
             feedbackSymbol = string.Empty;
             rewardPulse = 0f;
+            WaitingForPopup = false;
             ClearFlakes();
         }
         var match = game.CurrentMatch;
@@ -106,8 +121,9 @@ public sealed partial class ScratchWinJuice : MonoBehaviour
             {
                 rewardPulse = 1f;
                 rewardRank = validMatch ? (int)match.Tier : 0;
-                rewardStarted = Time.unscaledTime;
-                coinFlightDuration = .48f + .035f * rewardRank;
+                WaitingForPopup = flow != null && flow.HasResultPopup;
+                rewardStarted = WaitingForPopup ? float.PositiveInfinity : Time.unscaledTime;
+                coinFlightDuration = .38f + .035f * rewardRank;
                 visibleCoinCount = 0;
                 int limit = 2 + rewardRank * 2;
                 foreach (Image coin in winCoins)
@@ -121,7 +137,8 @@ public sealed partial class ScratchWinJuice : MonoBehaviour
                 foreach (Image coin in winCoins)
                     if (coin != null)
                     {
-                        coin.gameObject.SetActive(ordinal++ < visibleCoinCount);
+                        coin.gameObject.SetActive(!WaitingForPopup && ordinal < visibleCoinCount);
+                        ordinal++;
                         coin.raycastTarget = false;
                         coin.color = new Color(1f, 1f, 1f, 0f);
                     }
@@ -154,8 +171,12 @@ public sealed partial class ScratchWinJuice : MonoBehaviour
         float dt = Time.unscaledDeltaTime;
         scratchPulse = Mathf.MoveTowards(scratchPulse, 0f, dt / 0.28f);
         if (rewardPulse > 0f)
-            rewardPulse = flow != null && !flow.ShowingResult ? 0f :
-                1f - Mathf.Clamp01((Time.unscaledTime - rewardStarted) / rewardDuration);
+        {
+            if (flow != null && !flow.ShowingResult)
+            { rewardPulse = 0f; WaitingForPopup = false; }
+            else if (!WaitingForPopup)
+                rewardPulse = 1f - Mathf.Clamp01((Time.unscaledTime - rewardStarted) / rewardDuration);
+        }
         if (cells != null && cells.ActiveCells != null)
             foreach (ScratchCell cell in cells.ActiveCells)
                 if (cell != null) cell.TickRevealFeedback(Time.unscaledTime);
@@ -177,7 +198,7 @@ public sealed partial class ScratchWinJuice : MonoBehaviour
             Image coin = winCoins[i];
             if (coin == null) continue;
             int ordinal = coinOrdinal++;
-            if (rewardPulse <= 0f || ordinal >= visibleCoinCount)
+            if (WaitingForPopup || rewardPulse <= 0f || ordinal >= visibleCoinCount)
             {
                 if (coin.gameObject.activeSelf) coin.gameObject.SetActive(false);
                 continue;
@@ -185,8 +206,9 @@ public sealed partial class ScratchWinJuice : MonoBehaviour
             RectTransform rt = coin.rectTransform;
             Transform parent = rt.parent;
             float p = Mathf.Clamp01((elapsed - ordinal * CoinSpacing) / coinFlightDuration);
-            Vector3 origin = parent.InverseTransformPoint(ticketArtwork.rectTransform.TransformPoint(
-                ticketArtwork.rectTransform.rect.center));
+            RectTransform source = flow != null ? flow.RewardFlightOrigin : null;
+            if (source == null) source = ticketArtwork.rectTransform;
+            Vector3 origin = parent.InverseTransformPoint(source.TransformPoint(source.rect.center));
             Vector3 destination = parent.InverseTransformPoint(target.TransformPoint(target.rect.center));
             float fan = (ordinal - (visibleCoinCount - 1) * .5f) * 23f;
             Vector3 control = Vector3.Lerp(origin, destination, .42f) +

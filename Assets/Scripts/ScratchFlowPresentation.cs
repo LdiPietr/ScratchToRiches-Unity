@@ -53,6 +53,8 @@ public sealed partial class ScratchFlowPresentation : MonoBehaviour
     private float resultReadyAt, resultOpenedAt;
     private Vector2 nextTicketHome;
     public bool HasResultPopup => resultPopup != null;
+    public RectTransform RewardFlightOrigin => ResultPopupVisible && resultPopupAmount != null
+        ? resultPopupAmount.rectTransform : null;
     public bool ResultPopupVisible => resultPopup != null && resultPopup.activeInHierarchy &&
         (resultPopupPanel == null || resultPopupPanel.gameObject.activeInHierarchy);
     [SerializeField, Range(0.1f, 1.2f)] private float ticketTravelDuration = 0.36f;

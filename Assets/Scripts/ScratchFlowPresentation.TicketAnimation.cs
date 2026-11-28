@@ -45,7 +45,7 @@ public sealed partial class ScratchFlowPresentation
         if (!ResultPopupVisible)
         {
             if (Time.unscaledTime < resultReadyAt ||
-                (resultJuice != null && resultJuice.PayoutAnimating)) return;
+                (resultJuice != null && resultJuice.PayoutAnimating && !resultJuice.WaitingForPopup)) return;
             if (resultDepartureStarted < 0f)
             {
                 resultDepartureStarted = Time.unscaledTime;
@@ -69,8 +69,10 @@ public sealed partial class ScratchFlowPresentation
             ApplyRewardEntrance(0f);
             RefreshResultActions();
         }
-        float duration = rewardVisualRank == 0 ? .26f : .32f + .035f * (rewardVisualRank - 1);
-        ApplyRewardEntrance(Mathf.Clamp01((Time.unscaledTime - resultOpenedAt) / duration));
+        float duration = rewardVisualRank == 0 ? .24f : .30f + .065f * (rewardVisualRank - 1);
+        float entrance = Mathf.Clamp01((Time.unscaledTime - resultOpenedAt) / duration);
+        ApplyRewardEntrance(entrance);
+        if (entrance >= .72f && resultJuice != null) resultJuice.StartPopupPayout();
     }
 
     private void SetResultDimmer(float alpha)
@@ -92,8 +94,9 @@ public sealed partial class ScratchFlowPresentation
     private void ApplyRewardEntrance(float t)
     {
         float body = EaseOut(Mathf.Clamp01(t / .74f));
-        float rise = t < .72f ? Mathf.Lerp(.92f, 1.025f, EaseOut(t / .72f)) :
-            Mathf.Lerp(1.025f, 1f, Mathf.SmoothStep(0f, 1f, (t - .72f) / .28f));
+        float overshoot = 1f + .009f * rewardVisualRank;
+        float rise = t < .72f ? Mathf.Lerp(.94f, overshoot, EaseOut(t / .72f)) :
+            Mathf.Lerp(overshoot, 1f, Mathf.SmoothStep(0f, 1f, (t - .72f) / .28f));
         if (resultPopupPanel != null) resultPopupPanel.localScale = Vector3.one * rise;
         SetRewardGroup(resultCardGroup, body, true);
         SetRewardGroup(rewardHeaderGroup, EaseOut(Mathf.Clamp01((t - .06f) / .55f)));
@@ -106,7 +109,8 @@ public sealed partial class ScratchFlowPresentation
             rewardValueGroup.transform.localScale = Vector3.one * (.96f + .04f * value + pop);
         }
         float actions = EaseOut(Mathf.Clamp01((t - .38f) / .62f));
-        SetRewardGroup(rewardActionsGroup, actions, t >= 1f);
+        bool ready = t >= 1f && (previewingResult || resultJuice == null || !resultJuice.PayoutAnimating);
+        SetRewardGroup(rewardActionsGroup, actions, ready);
         if (rewardActionsGroup != null)
             ((RectTransform)rewardActionsGroup.transform).anchoredPosition = Vector2.down * (12f * (1f - actions));
     }

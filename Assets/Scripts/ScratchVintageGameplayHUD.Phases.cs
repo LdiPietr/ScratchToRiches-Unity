@@ -13,7 +13,7 @@ public sealed partial class ScratchVintageGameplayHUD
         Visible(gameplayRight, board);
         Visible(gameplayFooter, board && !flow.ResultPopupVisible);
         Visible(shopWalletPanel, flow.ShopVisible);
-        Visible(resultHelpGroup, flow.ShowingResult);
+        Visible(resultHelpGroup, flow.ShowingResult && (!flow.HasResultPopup || flow.ResultPopupVisible));
         if (helpPrimary != null) Visible(helpPrimary.gameObject, help);
         if (helpSecondary != null) Visible(helpSecondary.gameObject, help);
     }

@@ -152,6 +152,9 @@ internal static partial class ScratchTransitionQA
             yield return Observe(.85f);
             if (!running) yield break;
             if (!flow.CanScratch) { Finish("Ingresso biglietto"); yield break; }
+            var settlementWallet = game.GetComponent<ScratchEconomyManager>();
+            int beforeScratch = settlementWallet.Coins;
+            long earnedBeforeScratch = settlementWallet.TotalEarned;
             var cells = game.GetComponent<ScratchCellManager>();
             var canvas = game.GetComponent<Canvas>();
             Camera cam = canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
@@ -181,7 +184,30 @@ internal static partial class ScratchTransitionQA
             }
             if (game.TicketActive || !flow.ShowingResult) { Finish("Risultato assente"); yield break; }
             tickets++;
-            yield return Observe(2.25f);
+            int settledPayout = game.TicketPayout;
+            if (settlementWallet.Coins != (long)beforeScratch + settledPayout ||
+                settlementWallet.TotalEarned != earnedBeforeScratch + settledPayout)
+            { Finish("Accredito reale non coerente"); yield break; }
+            float settledAt = Time.unscaledTime;
+            bool sawPopup = false, sawFlight = false;
+            var juice = game.GetComponent<ScratchWinJuice>();
+            while (running && Time.unscaledTime - settledAt < 2.35f)
+            {
+                yield return new WaitForEndOfFrame();
+                if (!Check("reward_sequence")) yield break;
+                sawPopup |= flow.ResultPopupVisible;
+                bool flying = juice != null && juice.PayoutAnimating && !juice.WaitingForPopup;
+                sawFlight |= flying;
+                if (flying && (!flow.ResultPopupVisible || flow.CanAcknowledgeResult))
+                { Finish("Incasso fuori sequenza o azioni abilitate troppo presto"); yield break; }
+            }
+            var walletText = new SerializedObject(hud).FindProperty("wallet").objectReferenceValue as TMPro.TMP_Text;
+            if (!sawPopup || (settledPayout > 0 && !sawFlight) ||
+                (settledPayout == 0 && sawFlight) || !flow.CanAcknowledgeResult ||
+                walletText == null || walletText.text != settlementWallet.Coins.ToString("N0") ||
+                settlementWallet.Coins != (long)beforeScratch + settledPayout)
+            { Finish("Sequenza premio o saldo visualizzato non coerente"); yield break; }
+            rows.Add(frames + ";REWARD_SEQUENCE;PASS|payout=" + settledPayout + "|wallet=" + beforeScratch + "->" + settlementWallet.Coins);
             if (!running) yield break;
             if (game.DemoFinished) { Finish("Finale raggiunto durante test; shop non verificato"); yield break; }
             var serializedFlow = new SerializedObject(flow);
@@ -332,15 +358,18 @@ internal static partial class ScratchTransitionQA
         if (outcome == null || amount == null || unit == null || net == null || heading == null || icons == null || icons.arraySize != 5 ||
             !outcome.gameObject.activeInHierarchy || !amount.gameObject.activeInHierarchy ||
             !heading.gameObject.activeInHierarchy ||
-            outcome.text != ScratchFlowPresentation.PopupOutcome(match.Tier, payout, game.TicketVoided) ||
+            outcome.text != ( !game.TicketVoided && match.Tier == ScratchSymbolManager.MatchTier.None &&
+                payout > 0 && payout < ScratchGameManager.TicketPrice(game.CurrentTicketKind)
+                ? "RIMBORSO PARZIALE" : ScratchFlowPresentation.PopupOutcome(match.Tier, payout, game.TicketVoided)) ||
             heading.text != "BIGLIETTO " + ScratchGameManager.TicketDisplayName(game.CurrentTicketKind) ||
             amount.text != (payout > 0 ? "+" : "") + payout.ToString("N0") ||
             unit.text != "MONETE" ||
             net.text != ScratchFlowPresentation.PopupNet(payout, ScratchGameManager.TicketPrice(game.CurrentTicketKind), game.TicketVoided)) return false;
         bool winning = !game.TicketVoided && payout > 0 && match.IsMatch;
         bool profitable = winning && payout > ScratchGameManager.TicketPrice(game.CurrentTicketKind);
-        Color expected = profitable ? new Color32(234,194,92,255) : new Color32(192,205,195,255);
-        if (outcome.color != expected || amount.color != expected || unit.color != expected) return false;
+        bool refund = !game.TicketVoided && payout > 0 && match.Tier == ScratchSymbolManager.MatchTier.None;
+        Color expected = profitable ? new Color32(234,194,92,255) : refund ? new Color32(238,221,178,255) : new Color32(192,205,195,255);
+        if (outcome.color != expected || amount.color != (winning ? Color.white : expected) || unit.color != expected) return false;
         var sprites = new List<Sprite>();
         var jolly = so.FindProperty("resultJollySprite").objectReferenceValue as Sprite;
         if (winning)
