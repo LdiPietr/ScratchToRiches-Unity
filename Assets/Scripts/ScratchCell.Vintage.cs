@@ -5,6 +5,40 @@ public sealed partial class ScratchCell
 {
     [SerializeField] private Image jollyGlow;
     private float jollyLinkStarted = -10f;
+    private float inspectionStarted = -10f;
+    private bool targetedInspection;
+
+    public void PlayInspectionFeedback()
+    {
+        if (!IsPreviewVisible || preparingTicket) return;
+        CaptureFeedbackRest();
+        targetedInspection = true;
+        inspectionStarted = Time.unscaledTime;
+        RefreshCoverOpacity();
+    }
+
+    private void TickInspectionFeedback(float now)
+    {
+        if (!targetedInspection || !IsPreviewVisible || preparingTicket) return;
+        float t = Mathf.Clamp01((now - inspectionStarted) / .50f);
+        float pulse = Mathf.Max(0f, Mathf.Sin(Mathf.PI * t));
+        if (feedbackFrame != null)
+        {
+            Color amber = new Color(1f, .72f, .30f, feedbackFrameRest.a);
+            Color ivory = new Color(1f, .95f, .76f, feedbackFrameRest.a);
+            feedbackFrame.color = Color.Lerp(Color.Lerp(feedbackFrameRest, amber, .68f), ivory, pulse * .85f);
+        }
+        if (jollyGlow != null)
+        {
+            bool visible = pulse > .005f;
+            if (jollyGlow.gameObject.activeSelf != visible) jollyGlow.gameObject.SetActive(visible);
+            if (visible)
+            {
+                jollyGlow.color = new Color(1f, .81f, .42f, pulse * .65f);
+                jollyGlow.rectTransform.localScale = Vector3.one;
+            }
+        }
+    }
     private Image feedbackFrame;
 
     public void PlayJollyLinkFeedback()
@@ -51,7 +85,12 @@ public sealed partial class ScratchCell
 
     public void TickRevealFeedback(float now)
     {
-        if (!feedbackCaptured || !completed || preparingTicket) return;
+        if (!feedbackCaptured || preparingTicket) return;
+        if (!completed)
+        {
+            TickInspectionFeedback(now);
+            return;
+        }
         bool jolly = currentSymbolLabel == "JOLLY";
         float revealT = Mathf.Clamp01((now - revealStarted) / (jolly ? .48f : .32f));
         float reveal = Mathf.Sin(Mathf.PI * revealT);
@@ -109,7 +148,8 @@ public sealed partial class ScratchCell
             jollyGlow.gameObject.SetActive(false);
             jollyGlow.rectTransform.localScale = Vector3.one;
         }
-        jollyLinkStarted = -10f;
+        jollyLinkStarted = inspectionStarted = -10f;
+        targetedInspection = false;
         feedbackCaptured = feedbackMatched = false;
         feedbackRank = 0;
         revealStarted = matchStarted = -10f;

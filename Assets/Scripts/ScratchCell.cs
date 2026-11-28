@@ -108,7 +108,7 @@ public sealed partial class ScratchCell : MonoBehaviour, IPointerDownHandler, ID
     {
         if (scratchImage != null)
             scratchImage.color = new Color(1f, 1f, 1f,
-                previewActive ? PreviewCoverOpacity : 1f);
+                previewActive ? (targetedInspection ? .60f : PreviewCoverOpacity) : 1f);
     }
 
     /// <summary>

@@ -5,6 +5,20 @@ using UnityEngine.UI;
 
 internal static partial class ScratchGameFeelQA
 {
+    private static bool CheckInspectionPresentation(ScratchCell cell, bool pulsing)
+    {
+        var so = new SerializedObject(cell);
+        var cover = so.FindProperty("scratchImage").objectReferenceValue as RawImage;
+        var glow = so.FindProperty("jollyGlow").objectReferenceValue as Image;
+        var help = new SerializedObject(hud).FindProperty("helpSecondary").objectReferenceValue as TMP_Text;
+        return game.InspectionUsedThisTicket && game.SelectedCount == 0 &&
+            game.RevealedCount == 0 && cell.IsPreviewVisible && !cell.IsComplete &&
+            cell.RevealedArtwork == null && cover != null && cover.enabled && cover.raycastTarget &&
+            UnityEngine.Mathf.Abs(cover.color.a - .60f) < .01f &&
+            glow != null && !glow.raycastTarget && glow.gameObject.activeSelf == pulsing &&
+            help != null && help.text.Contains("Occhio di falco 0/1");
+    }
+
     private static bool CheckJollyPresentation(bool revealed, bool matched)
     {
         var jolly = symbols.JollyCell;

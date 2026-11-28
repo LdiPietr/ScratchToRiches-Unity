@@ -151,6 +151,7 @@ public sealed partial class ScratchGameManager
             return false;
         targetedPreviewUsed = true;
         cell.SetPreview(symbol);
+        cell.PlayInspectionFeedback();
 #if UNITY_EDITOR
         ScratchManualTelemetry.Emit("C06_INSPECTION", "cell=" + cell.name);
 #endif

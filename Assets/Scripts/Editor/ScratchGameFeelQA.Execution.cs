@@ -61,12 +61,21 @@ internal static partial class ScratchGameFeelQA
             if (!flow.CanScratch || !game.TicketActive) { Finish(name + ": ingresso"); yield break; }
             if (inspect)
             {
+                var help = new SerializedObject(hud).FindProperty("helpSecondary").objectReferenceValue as TMP_Text;
+                if (help == null || !help.text.Contains("Occhio di falco 1/1"))
+                { Finish(name + ": carica iniziale occhio di falco"); yield break; }
                 if (!game.TryInspectCell(cells.ActiveCells[0]) || !cells.ActiveCells[0].IsPreviewVisible ||
                     game.SelectedCount != 0 || symbols.JollyCell != cells.ActiveCells[earlyJolly ? 0 : 4] ||
                     !CheckJollyPresentation(false, false))
                 { Finish(name + ": occhio di falco o Jolly"); yield break; }
                 rows.Add(name + ";PASS;inspection without scratch|Jolly in cell " + (earlyJolly ? 1 : 5));
-                yield return Observe(.9f);
+                yield return Observe(.20f);
+                if (!CheckInspectionPresentation(cells.ActiveCells[0], true) || game.TryInspectCell(cells.ActiveCells[1]))
+                { Finish(name + ": impulso o consumo occhio di falco"); yield break; }
+                yield return Observe(.70f);
+                if (!CheckInspectionPresentation(cells.ActiveCells[0], false))
+                { Finish(name + ": stato stabile anteprima"); yield break; }
+                rows.Add(name + ";PASS;hawk eye|1/1 to 0/1|foil 60%|pulse settled|second use blocked");
             }
             int titanBefore = skills.TitanActivationCount, jollyBefore = skills.JollyActivationCount;
             int limit = game.MaxScratches;
