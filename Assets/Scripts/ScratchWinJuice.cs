@@ -27,6 +27,7 @@ public sealed partial class ScratchWinJuice : MonoBehaviour
     private int feedbackTicket = -1;
     private ScratchSymbolManager.MatchTier feedbackTier;
     private string feedbackSymbol = string.Empty;
+    private bool feedbackJollyLinked;
     private ScratchCellManager cells;
     private ScratchVintageGameplayHUD vintageHud;
     private int rewardRank, visibleCoinCount;
@@ -86,6 +87,7 @@ public sealed partial class ScratchWinJuice : MonoBehaviour
             feedbackTicket = game.TicketNumber;
             feedbackTier = default;
             feedbackSymbol = string.Empty;
+            feedbackJollyLinked = false;
             rewardPulse = 0f;
             WaitingForPopup = false;
             ClearFlakes();
@@ -95,6 +97,13 @@ public sealed partial class ScratchWinJuice : MonoBehaviour
         bool stronger = validMatch && (int)match.Tier > (int)feedbackTier;
         bool changedSymbol = validMatch && match.Symbol != feedbackSymbol;
         bool settlement = !game.TicketActive && waitingForSettlement;
+        bool linked = false;
+        if (validMatch && cells != null && cells.ActiveCells != null)
+            foreach (ScratchCell cell in cells.ActiveCells)
+                if (cell != null && cell.IsComplete && game.IsCellSelected(cell) &&
+                    cell.TryGetVisibleSymbol(out string label) && label == "JOLLY") { linked = true; break; }
+        bool linkPulse = linked && (!feedbackJollyLinked || stronger || changedSymbol);
+        feedbackJollyLinked = linked;
         if (cells != null && cells.ActiveCells != null)
         {
             foreach (ScratchCell cell in cells.ActiveCells)
@@ -103,6 +112,7 @@ public sealed partial class ScratchWinJuice : MonoBehaviour
                 bool winner = validMatch && cell.TryGetVisibleSymbol(out string symbol) &&
                     (symbol == match.Symbol || symbol == "JOLLY");
                 cell.SetMatchFeedback(winner, (int)match.Tier, stronger || changedSymbol || settlement);
+                if (winner && linkPulse && game.IsCellSelected(cell)) cell.PlayJollyLinkFeedback();
             }
         }
         feedbackTier = validMatch ? match.Tier : default;

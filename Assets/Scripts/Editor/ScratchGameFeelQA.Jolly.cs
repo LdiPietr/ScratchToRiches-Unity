@@ -15,8 +15,10 @@ internal static partial class ScratchGameFeelQA
         var authored = new SerializedObject(symbols).FindProperty("jollyArtwork").objectReferenceValue as UnityEngine.Sprite;
         if (icon == null || detail == null || authored == null || icon.sprite != authored ||
             icon.gameObject.activeInHierarchy != revealed) return false;
+        var glow = new SerializedObject(jolly).FindProperty("jollyGlow").objectReferenceValue as Image;
+        if (glow == null || glow.sprite == null || glow.raycastTarget || !glow.transform.IsChildOf(jolly.transform)) return false;
         if (!revealed)
-            return jolly.RevealedArtwork == null && !detail.text.Contains("Jolly");
+            return !glow.gameObject.activeSelf && jolly.RevealedArtwork == null && !detail.text.Contains("Jolly");
         if (jolly.RevealedArtwork != authored || game.CurrentMatch.IsMatch != matched) return false;
         return matched ? detail.text.Contains("+ Jolly") : detail.text == "Jolly in attesa di un simbolo";
     }

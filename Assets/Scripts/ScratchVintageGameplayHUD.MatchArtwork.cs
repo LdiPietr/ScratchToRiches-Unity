@@ -9,6 +9,11 @@ public sealed partial class ScratchVintageGameplayHUD
     private readonly bool[] slotWinning = new bool[5];
     private readonly float[] slotRevealAt = new float[5];
     private int artworkTicket = -1, jollySlot = -1;
+    private bool hudJollyLinked;
+    private float hudJollyLinkAt = -10f;
+    private ScratchSymbolManager.MatchTier hudJollyTier;
+    private string hudJollySymbol = string.Empty;
+    private float JollyLinkPulse => Mathf.Max(0f, Mathf.Sin(Mathf.PI * Mathf.Clamp01((Time.unscaledTime - hudJollyLinkAt) / .60f)));
     private static readonly Color EmptyFrame = new Color(.57f, .69f, .62f, .92f);
     private static readonly Color NeutralFrame = new Color(.47f, .58f, .52f, .78f);
     private static readonly Color WinningFrame = new Color(.92f, .76f, .36f, 1f);
@@ -25,6 +30,8 @@ public sealed partial class ScratchVintageGameplayHUD
         if (artworkTicket != game.TicketNumber || game.RevealedCount == 0)
         {
             artworkTicket = game.TicketNumber;
+            hudJollyLinked = false;
+            hudJollyLinkAt = -10f;
             displayedCells.Clear();
             for (int i = 0; i < slotRevealAt.Length; i++) slotRevealAt[i] = -10f;
         }
@@ -87,6 +94,12 @@ public sealed partial class ScratchVintageGameplayHUD
                 question.gameObject.SetActive(i < total && !revealed && game.TicketActive);
             }
         }
+        bool linked = hasJolly && winning;
+        if (linked && (!hudJollyLinked || match.Tier != hudJollyTier || match.Symbol != hudJollySymbol))
+            hudJollyLinkAt = Time.unscaledTime;
+        hudJollyLinked = linked;
+        hudJollyTier = match.Tier;
+        hudJollySymbol = match.Symbol;
         return matching;
     }
 
@@ -108,10 +121,11 @@ public sealed partial class ScratchVintageGameplayHUD
                 slotWinning[i] ? WinningFrame : visible ? NeutralFrame : EmptyFrame;
             int rank = (int)feedbackTier;
             float winPulse = MatchWinPulse(rank >= 3 ? i * .025f : 0f);
-            frame.color = Color.Lerp(rest, Cream, slotWinning[i] ? winPulse * (.40f + .06f * rank) : reveal * .25f);
+            float link = slotWinning[i] && hudJollyLinked ? JollyLinkPulse : 0f;
+            frame.color = Color.Lerp(rest, Cream, slotWinning[i] ? Mathf.Max(winPulse * (.40f + .06f * rank), link * .90f) : reveal * .25f);
             if (visible)
                 FitMatchArtwork(artwork, frame.rectTransform.anchoredPosition,
-                    1f + Mathf.Max(reveal * (jolly ? .14f : .085f), slotWinning[i] ? winPulse * (.035f + .013f * (int)feedbackTier + (jolly ? .025f : 0f)) : 0f));
+                    1f + Mathf.Max(link * (jolly ? .16f : .11f), Mathf.Max(reveal * (jolly ? .14f : .085f), slotWinning[i] ? winPulse * (.035f + .013f * (int)feedbackTier + (jolly ? .025f : 0f)) : 0f)));
         }
     }
 

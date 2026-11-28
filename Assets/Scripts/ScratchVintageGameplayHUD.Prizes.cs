@@ -222,6 +222,8 @@ public sealed partial class ScratchVintageGameplayHUD
         if (matchAccent != null && feedbackValue > 0)
             matchAccent.color = Color.Lerp(Gold, Cream, pulse * .7f);
         TickMatchSlotFeedback();
+        if (matchMultiplier != null && jollySlot >= 0)
+            matchMultiplier.color = Color.Lerp(Gold, Cream, hudJollyLinked ? JollyLinkPulse : 0f);
         if (prizeHighlights == null) return;
         for (int i = 0; i < prizeHighlights.Length; i++)
         {

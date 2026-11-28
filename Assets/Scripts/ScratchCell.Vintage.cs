@@ -3,7 +3,15 @@ using UnityEngine.UI;
 
 public sealed partial class ScratchCell
 {
+    [SerializeField] private Image jollyGlow;
+    private float jollyLinkStarted = -10f;
     private Image feedbackFrame;
+
+    public void PlayJollyLinkFeedback()
+    {
+        if (!completed || preparingTicket) return;
+        jollyLinkStarted = Time.unscaledTime;
+    }
     private Color feedbackFrameRest, feedbackPaperRest;
     private Vector3 feedbackSymbolRest, feedbackJollyRest;
     private bool feedbackCaptured, feedbackMatched;
@@ -50,9 +58,21 @@ public sealed partial class ScratchCell
         float jollyAccent = jolly ? Mathf.Sin(Mathf.PI * Mathf.Clamp01((revealT - .40f) / .60f)) : 0f;
         float match = Mathf.Sin(Mathf.PI * Mathf.Clamp01((now - matchStarted) /
             (.34f + .08f * feedbackRank)));
-        float emphasis = feedbackMatched ? match * (.055f + .012f * feedbackRank) : 0f;
+        float link = Mathf.Max(0f, Mathf.Sin(Mathf.PI * Mathf.Clamp01((now - jollyLinkStarted) / .60f)));
+        float emphasis = feedbackMatched ? Mathf.Max(match * (.055f + .012f * feedbackRank), link * (jolly ? .16f : .11f)) : 0f;
         float scale = 1f + Mathf.Max(reveal * (jolly ? .19f : .12f), emphasis);
         if (jolly) scale += jollyAccent * .035f;
+        if (jollyGlow != null)
+        {
+            float glow = Mathf.Max(jolly ? reveal * .80f : 0f, feedbackMatched ? link * (jolly ? .90f : .56f) : 0f);
+            bool visible = glow > .005f;
+            if (jollyGlow.gameObject.activeSelf != visible) jollyGlow.gameObject.SetActive(visible);
+            if (visible)
+            {
+                jollyGlow.color = new Color(1f, .74f, .32f, glow);
+                jollyGlow.rectTransform.localScale = Vector3.one * (1f + .08f * Mathf.Max(reveal, link));
+            }
+        }
         if (symbolImage != null) symbolImage.rectTransform.localScale = feedbackSymbolRest * scale;
         if (indexText != null && currentSymbolLabel == "JOLLY")
             indexText.rectTransform.localScale = feedbackJollyRest * scale;
@@ -64,6 +84,8 @@ public sealed partial class ScratchCell
             Color rest = jolly ? Color.Lerp(feedbackFrameRest, special, feedbackMatched ? .72f : .42f) : feedbackFrameRest;
             feedbackFrame.color = Color.Lerp(rest, gold,
                 feedbackMatched ? (jolly ? .20f + match * .55f : .46f + match * .44f) : reveal * .32f);
+            if (feedbackMatched && link > 0f)
+                feedbackFrame.color = Color.Lerp(feedbackFrame.color, new Color(1f, .93f, .68f, feedbackFrameRest.a), link * .75f);
         }
         if (vintageRevealedBackground != null)
         {
@@ -82,6 +104,12 @@ public sealed partial class ScratchCell
             if (symbolImage != null) symbolImage.rectTransform.localScale = feedbackSymbolRest;
             if (indexText != null) indexText.rectTransform.localScale = feedbackJollyRest;
         }
+        if (jollyGlow != null)
+        {
+            jollyGlow.gameObject.SetActive(false);
+            jollyGlow.rectTransform.localScale = Vector3.one;
+        }
+        jollyLinkStarted = -10f;
         feedbackCaptured = feedbackMatched = false;
         feedbackRank = 0;
         revealStarted = matchStarted = -10f;
@@ -111,6 +139,11 @@ public sealed partial class ScratchCell
             vintageRevealedBackground.color = Color.white;
             SetRect(vintageRevealedBackground.rectTransform, art.coverSize * scale);
             vintageRevealedBackground.transform.SetAsFirstSibling();
+        }
+        if (jollyGlow != null)
+        {
+            SetRect(jollyGlow.rectTransform, art.coverSize * scale);
+            jollyGlow.transform.SetSiblingIndex(1);
         }
         if (symbolImage != null)
         {
