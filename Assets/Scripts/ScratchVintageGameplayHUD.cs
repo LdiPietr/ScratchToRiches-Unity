@@ -251,6 +251,7 @@ public sealed partial class ScratchVintageGameplayHUD : MonoBehaviour
             }
         }
         SyncPhaseVisibility();
+        RefreshActiveAbilities();
         if (shadow == null || ticket == null || ticketGroup == null) return;
         var rt = shadow.rectTransform;
         rt.sizeDelta = ticket.sizeDelta + new Vector2(48f, 48f);
