@@ -104871,8 +104871,8 @@ MonoBehaviour:
   m_fontSizeBase: 20
   m_fontWeight: 400
   m_enableAutoSizing: 1
-  m_fontSizeMin: 22
-  m_fontSizeMax: 34
+  m_fontSizeMin: 16
+  m_fontSizeMax: 21
   m_fontStyle: 1
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 512
@@ -105220,8 +105220,8 @@ MonoBehaviour:
   m_fontSizeBase: 20
   m_fontWeight: 400
   m_enableAutoSizing: 1
-  m_fontSizeMin: 22
-  m_fontSizeMax: 34
+  m_fontSizeMin: 16
+  m_fontSizeMax: 21
   m_fontStyle: 1
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 512
@@ -105569,8 +105569,8 @@ MonoBehaviour:
   m_fontSizeBase: 20
   m_fontWeight: 400
   m_enableAutoSizing: 1
-  m_fontSizeMin: 22
-  m_fontSizeMax: 34
+  m_fontSizeMin: 16
+  m_fontSizeMax: 21
   m_fontStyle: 1
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 512
@@ -105918,8 +105918,8 @@ MonoBehaviour:
   m_fontSizeBase: 20
   m_fontWeight: 400
   m_enableAutoSizing: 1
-  m_fontSizeMin: 22
-  m_fontSizeMax: 34
+  m_fontSizeMin: 16
+  m_fontSizeMax: 21
   m_fontStyle: 1
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 512
@@ -106267,8 +106267,8 @@ MonoBehaviour:
   m_fontSizeBase: 20
   m_fontWeight: 400
   m_enableAutoSizing: 1
-  m_fontSizeMin: 22
-  m_fontSizeMax: 34
+  m_fontSizeMin: 16
+  m_fontSizeMax: 21
   m_fontStyle: 1
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 512
@@ -106418,7 +106418,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 530, y: 0}
-  m_SizeDelta: {x: 235, y: 120}
+  m_SizeDelta: {x: 219, y: 290}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &9520000062
 CanvasRenderer:
@@ -106448,7 +106448,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "SOLO NEL\nGIOCO COMPLETO"
+  m_text: "<color=#C7B6E7>SOLO NEL\nGIOCO COMPLETO</color>\n\n<size=75%>Automazione progressiva.\nIl controllo manuale resta una scelta.</size>"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -106479,9 +106479,9 @@ MonoBehaviour:
   m_fontSizeBase: 20
   m_fontWeight: 400
   m_enableAutoSizing: 1
-  m_fontSizeMin: 22
-  m_fontSizeMax: 34
-  m_fontStyle: 1
+  m_fontSizeMin: 18
+  m_fontSizeMax: 27
+  m_fontStyle: 0
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 512
   m_textAlignment: 65535
@@ -116935,7 +116935,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 119, y: 0}
-  m_SizeDelta: {x: 5, y: 526}
+  m_SizeDelta: {x: 7, y: 526}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &9561000002
 CanvasRenderer:
@@ -116958,7 +116958,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   m_Material: {fileID: 0}
-  m_Color: {r: 0.07, g: 0.14, b: 0.11, a: 1}
+  m_Color: {r: 0.12, g: 0.19, b: 0.15, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -117010,7 +117010,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 119, y: 0}
-  m_SizeDelta: {x: 5, y: 120}
+  m_SizeDelta: {x: 7, y: 120}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &9561000006
 CanvasRenderer:
@@ -117033,7 +117033,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   m_Material: {fileID: 0}
-  m_Color: {r: 0.58, g: 0.68, b: 0.60, a: 1}
+  m_Color: {r: 0.77, g: 0.62, b: 0.36, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -117085,7 +117085,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 119, y: 0}
-  m_SizeDelta: {x: 5, y: 526}
+  m_SizeDelta: {x: 7, y: 526}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &9561000010
 CanvasRenderer:
@@ -117108,7 +117108,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   m_Material: {fileID: 0}
-  m_Color: {r: 0.07, g: 0.14, b: 0.11, a: 1}
+  m_Color: {r: 0.12, g: 0.19, b: 0.15, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -117160,7 +117160,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 119, y: 0}
-  m_SizeDelta: {x: 5, y: 120}
+  m_SizeDelta: {x: 7, y: 120}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &9561000014
 CanvasRenderer:
@@ -117183,7 +117183,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   m_Material: {fileID: 0}
-  m_Color: {r: 0.58, g: 0.68, b: 0.60, a: 1}
+  m_Color: {r: 0.77, g: 0.62, b: 0.36, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -117235,7 +117235,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 119, y: 0}
-  m_SizeDelta: {x: 5, y: 526}
+  m_SizeDelta: {x: 7, y: 526}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &9561000018
 CanvasRenderer:
@@ -117258,7 +117258,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   m_Material: {fileID: 0}
-  m_Color: {r: 0.07, g: 0.14, b: 0.11, a: 1}
+  m_Color: {r: 0.12, g: 0.19, b: 0.15, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -117310,7 +117310,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 119, y: 0}
-  m_SizeDelta: {x: 5, y: 120}
+  m_SizeDelta: {x: 7, y: 120}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &9561000022
 CanvasRenderer:
@@ -117333,7 +117333,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   m_Material: {fileID: 0}
-  m_Color: {r: 0.58, g: 0.68, b: 0.60, a: 1}
+  m_Color: {r: 0.77, g: 0.62, b: 0.36, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -117385,7 +117385,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 119, y: 0}
-  m_SizeDelta: {x: 5, y: 526}
+  m_SizeDelta: {x: 7, y: 526}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &9561000026
 CanvasRenderer:
@@ -117408,7 +117408,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   m_Material: {fileID: 0}
-  m_Color: {r: 0.07, g: 0.14, b: 0.11, a: 1}
+  m_Color: {r: 0.12, g: 0.19, b: 0.15, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -117460,7 +117460,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 119, y: 0}
-  m_SizeDelta: {x: 5, y: 120}
+  m_SizeDelta: {x: 7, y: 120}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &9561000030
 CanvasRenderer:
@@ -117483,7 +117483,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   m_Material: {fileID: 0}
-  m_Color: {r: 0.58, g: 0.68, b: 0.60, a: 1}
+  m_Color: {r: 0.77, g: 0.62, b: 0.36, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
