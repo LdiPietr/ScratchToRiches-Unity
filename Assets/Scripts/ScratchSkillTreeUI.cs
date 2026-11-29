@@ -265,7 +265,7 @@ public sealed partial class ScratchSkillTreeUI : MonoBehaviour
         if (entry == null) return;
         hoveredId = id;
         branchIndex = BranchOf(id);
-        navigation.CenterOn(ScratchRadialLinks.PositionOf(id));
+        if (byId.TryGetValue(id, out var node)) navigation.RevealNode(node.GetComponent<RectTransform>());
         DrawDetails();
     }
 
@@ -274,6 +274,7 @@ public sealed partial class ScratchSkillTreeUI : MonoBehaviour
         hoveredId = null;
         availableFocusIndex = -1;
         navigation.CenterOn(Vector2.zero);
+        navigation.ResetColumns();
         DrawDetails();
     }
 

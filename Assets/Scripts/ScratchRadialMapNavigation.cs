@@ -20,9 +20,7 @@ public sealed class ScratchRadialMapNavigation : MonoBehaviour,
     [SerializeField, Range(0.25f, 1.2f)] private float initialZoom = 0.66f;
     [SerializeField] private float wheelFactor = 1.15f;
 
-    private bool dragging;
     private float zoom = 1f;
-    private Vector2 lastPointer;
 
     private void Awake()
     {
@@ -54,49 +52,40 @@ public sealed class ScratchRadialMapNavigation : MonoBehaviour,
         if (zoomOutButton != null) zoomOutButton.onClick.RemoveListener(ZoomOut);
     }
 
-    public void OnBeginDrag(PointerEventData data)
+    // The four authored ScrollRects handle wheel and drag independently.
+    // The outer map no longer pans or zooms.
+    public void OnBeginDrag(PointerEventData data) { }
+    public void OnDrag(PointerEventData data) { }
+    public void OnEndDrag(PointerEventData data) { }
+    public void OnScroll(PointerEventData data) { }
+
+    public void RevealNode(RectTransform node)
     {
-        if (data.button != PointerEventData.InputButton.Left || content == null)
-            return;
-        // Dragging a node must never accidentally finish a hold-to-buy.
-        ScratchHoldToBuy hold = data.pointerPress != null
-            ? data.pointerPress.GetComponent<ScratchHoldToBuy>() : null;
-        if (hold != null) hold.CancelForMapPan();
-        dragging = RectTransformUtility.ScreenPointToLocalPointInRectangle(
-            viewport, data.position, data.pressEventCamera, out lastPointer);
+        if (node == null || !node.gameObject.activeInHierarchy) return;
+        var scroll = node.GetComponentInParent<ScrollRect>();
+        if (scroll == null || scroll.content == null || scroll.viewport == null) return;
+        Canvas.ForceUpdateCanvases();
+        var corners = new Vector3[4];
+        node.GetWorldCorners(corners);
+        Rect view = scroll.viewport.rect;
+        float bottom = scroll.viewport.InverseTransformPoint(corners[0]).y;
+        float top = scroll.viewport.InverseTransformPoint(corners[1]).y;
+        float shift = top > view.yMax ? view.yMax - top : bottom < view.yMin ? view.yMin - bottom : 0f;
+        float range = scroll.content.rect.height - view.height;
+        if (range > .01f && Mathf.Abs(shift) > .01f)
+        {
+            scroll.StopMovement();
+            scroll.verticalNormalizedPosition = Mathf.Clamp01(scroll.verticalNormalizedPosition - shift / range);
+        }
     }
 
-    public void OnDrag(PointerEventData data)
+    public void ResetColumns()
     {
-        if (!dragging || content == null) return;
-        if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(
-            viewport, data.position, data.pressEventCamera, out Vector2 now)) return;
-        content.anchoredPosition += now - lastPointer;
-        lastPointer = now;
-        ClampPosition();
-    }
-
-    public void OnEndDrag(PointerEventData data)
-    {
-#if UNITY_EDITOR
-        if (dragging)
-            ScratchManualTelemetry.Emit("MAP_PAN", "zoom=" + zoom.ToString("F2") +
-                "|x=" + content.anchoredPosition.x.ToString("F0") +
-                "|y=" + content.anchoredPosition.y.ToString("F0"));
-#endif
-        dragging = false;
-    }
-
-    public void OnScroll(PointerEventData data)
-    {
-        if (data.scrollDelta.y == 0f || content == null) return;
-        if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(
-            viewport, data.position, data.pressEventCamera, out Vector2 point))
-            point = Vector2.zero;
-        SetZoom(zoom * Mathf.Pow(wheelFactor, data.scrollDelta.y), point);
-#if UNITY_EDITOR
-        ScratchManualTelemetry.Emit("MAP_ZOOM", "zoom=" + zoom.ToString("F2"));
-#endif
+        foreach (var scroll in GetComponentsInChildren<ScrollRect>(true))
+        {
+            scroll.StopMovement();
+            scroll.verticalNormalizedPosition = 1f;
+        }
     }
 
     public void ZoomIn() => SetZoom(zoom * 1.2f, Vector2.zero);

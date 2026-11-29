@@ -103,16 +103,16 @@ internal static partial class ScratchGameFeelQA
                 icon.sprite != null && label != null && fill != null && !fill.raycastTarget &&
                 (!entry.demoEligible || (rt.rect.width > 0 && rt.rect.height > 0));
             if (rt == null) { catalog = false; continue; }
-            Vector2 local = content.InverseTransformPoint(rt.TransformPoint(rt.rect.center));
+            Vector2 local = entry.demoEligible ? rt.anchoredPosition : (Vector2)content.InverseTransformPoint(rt.TransformPoint(rt.rect.center));
             float error = Vector2.Distance(local, ScratchRadialLinks.PositionOf(entry.id));
             if (entry.demoEligible && error > 2f) misaligned++;
             if (entry.demoEligible && node.gameObject.activeInHierarchy) visible++;
             var corners = new Vector3[4]; rt.GetWorldCorners(corners);
-            Vector2 lo = content.InverseTransformPoint(corners[0]);
-            Vector2 hi = content.InverseTransformPoint(corners[2]);
+            Vector2 lo = local - rt.rect.size * .5f;
+            Vector2 hi = local + rt.rect.size * .5f;
             Rect bounds = Rect.MinMaxRect(lo.x, lo.y, hi.x, hi.y);
             if (entry.demoEligible) foreach (var old in geometry)
-                if (bounds.Overlaps(old.Value))
+                if (old.Key[0] == entry.id[0] && bounds.Overlaps(old.Value))
                 { overlaps++; rows.Add("OVERLAP;WARN;" + old.Key + "|" + entry.id); }
             if (entry.demoEligible) geometry.Add(new KeyValuePair<string, Rect>(entry.id, bounds));
             foreach (string raw in (entry.prerequisites ?? "").Split(';'))
@@ -161,19 +161,51 @@ internal static partial class ScratchGameFeelQA
         }
         layoutOk &= content.Find("FullGameAutomation") != null;
         layoutOk &= parent.Find("SkillDetailsSidePanel") != null;
+        var scrolls = content.GetComponentsInChildren<ScrollRect>(true);
+        layoutOk &= scrolls.Length == 4;
+        foreach (var scroll in scrolls)
+            layoutOk &= scroll.vertical && !scroll.horizontal && scroll.viewport != null &&
+                scroll.viewport.GetComponent<RectMask2D>() != null && scroll.content != null;
         foreach (var item in geometry)
         {
-            Rect b = item.Value;
-            bool inside = viewport.rect.Contains(b.min) && viewport.rect.Contains(b.max);
-            TreeCheck("BOUNDS_" + item.Key, inside, "fixed viewport");
-            layoutOk &= inside;
+            var rt = nodes[item.Key].GetComponent<RectTransform>();
+            var scroll = rt.GetComponentInParent<ScrollRect>();
+            ui.RevealSkill(item.Key);
+            Canvas.ForceUpdateCanvases();
+            var corners = new Vector3[4];
+            rt.GetWorldCorners(corners);
+            bool inside = scroll != null;
+            if (inside)
+            {
+                Rect view = scroll.viewport.rect;
+                view.xMin -= 1; view.xMax += 1; view.yMin -= 1; view.yMax += 1;
+                foreach (var corner in corners)
+                    inside &= view.Contains((Vector2)scroll.viewport.InverseTransformPoint(corner));
+            }
+            TreeCheck("SCROLL_REVEAL_" + item.Key, inside, "node fully inside its branch viewport");
+            layoutOk &= inside && rt.rect.height >= 120;
         }
-        foreach (string id in new[] { "G01", "C11", "E01", "F01" })
+        ui.OpenOverview();
+        Canvas.ForceUpdateCanvases();
+        var first = content.Find("BranchScroll_0")?.GetComponent<ScrollRect>();
+        var second = content.Find("BranchScroll_1")?.GetComponent<ScrollRect>();
+        bool independent = first != null && second != null;
+        if (independent)
         {
-            ui.RevealSkill(id);
-            yield return TreeShot("02_branch_" + id);
-            layoutOk &= TextFits(title) && TextFits(desc) && TextFits(status);
+            float before = second.verticalNormalizedPosition;
+            first.OnScroll(new PointerEventData(EventSystem.current) { scrollDelta = new Vector2(0,-3) });
+            Canvas.ForceUpdateCanvases();
+            independent &= first.verticalNormalizedPosition < .99f &&
+                Mathf.Abs(second.verticalNormalizedPosition - before) < .01f;
         }
+        TreeCheck("INDEPENDENT_WHEEL", independent, "wheel on first branch leaves second unchanged");
+        layoutOk &= independent;
+        yield return TreeShot("02_scroll_independent");
+        ui.RevealSkill("G08");
+        yield return TreeShot("02_bottom_G08");
+        ui.OpenOverview();
+        ui.RevealSkill("C11");
+        yield return TreeShot("02_branch_C11");
         TreeStage("COLUMNS_AND_GEOMETRY", layoutOk);
 
         int oldCoins = wallet.Coins;

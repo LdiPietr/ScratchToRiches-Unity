@@ -19,6 +19,8 @@ public sealed class ScratchRadialLinks : MaskableGraphic
         new Color32(152, 129, 248, 150)
     };
 
+    [SerializeField] private int column = -1;
+
     protected override void Awake()
     {
         base.Awake();
@@ -30,31 +32,31 @@ public sealed class ScratchRadialLinks : MaskableGraphic
     {
         switch (stableId)
         {
-            case "G01": return new Vector2(-530, 225);
-            case "G02": return new Vector2(-530, 134);
-            case "G03": return new Vector2(-530, 43);
-            case "G04": return new Vector2(-591, -48);
-            case "G05": return new Vector2(-469, -48);
-            case "G06": return new Vector2(-591, -139);
-            case "G07": return new Vector2(-469, -139);
-            case "G08": return new Vector2(-530, -230);
-            case "C01": return new Vector2(-265, 225);
-            case "C03": return new Vector2(-326, 134);
-            case "C11": return new Vector2(-204, 134);
-            case "C02": return new Vector2(-265, 43);
-            case "C04": return new Vector2(-265, -48);
-            case "C05": return new Vector2(-265, -139);
-            case "C06": return new Vector2(-265, -230);
-            case "E01": return new Vector2(0, 225);
-            case "E02": return new Vector2(-61, 134);
-            case "E05": return new Vector2(61, 134);
-            case "E03": return new Vector2(-61, 43);
-            case "E06": return new Vector2(61, 43);
-            case "E04": return new Vector2(0, -48);
-            case "F01": return new Vector2(265, 225);
-            case "F02": return new Vector2(265, 134);
-            case "F03": return new Vector2(265, 43);
-            case "F04": return new Vector2(265, -48);
+            case "G01": return new Vector2(0, 385);
+            case "G02": return new Vector2(0, 235);
+            case "G03": return new Vector2(0, 85);
+            case "G04": return new Vector2(-61, -65);
+            case "G05": return new Vector2(61, -65);
+            case "G06": return new Vector2(-61, -215);
+            case "G07": return new Vector2(61, -215);
+            case "G08": return new Vector2(0, -365);
+            case "C01": return new Vector2(0, 385);
+            case "C03": return new Vector2(-61, 235);
+            case "C11": return new Vector2(61, 235);
+            case "C02": return new Vector2(0, 85);
+            case "C04": return new Vector2(0, -65);
+            case "C05": return new Vector2(0, -215);
+            case "C06": return new Vector2(0, -365);
+            case "E01": return new Vector2(0, 235);
+            case "E02": return new Vector2(-61, 85);
+            case "E05": return new Vector2(61, 85);
+            case "E03": return new Vector2(-61, -65);
+            case "E06": return new Vector2(61, -65);
+            case "E04": return new Vector2(0, -215);
+            case "F01": return new Vector2(0, 235);
+            case "F02": return new Vector2(0, 85);
+            case "F03": return new Vector2(0, -65);
+            case "F04": return new Vector2(0, -215);
             default: return Vector2.zero;
         }
     }
@@ -89,15 +91,15 @@ public sealed class ScratchRadialLinks : MaskableGraphic
         vh.Clear();
         foreach (var entry in ScratchSkillCatalogV2.All)
         {
-            if (!entry.demoEligible) continue;
+            if (!entry.demoEligible || BranchIndex(entry.id) != column) continue;
             foreach (string raw in (entry.prerequisites ?? "").Split(';'))
             {
                 if (string.IsNullOrEmpty(raw)) continue;
                 var parts = raw.Split(':');
                 var parent = ScratchSkillCatalogV2.Find(parts[0]);
                 if (parent == null || !parent.demoEligible || BranchIndex(parent.id) != BranchIndex(entry.id)) continue;
-                Vector2 start = PositionOf(parent.id) + Vector2.down * 41f;
-                Vector2 end = PositionOf(entry.id) + Vector2.up * 41f;
+                Vector2 start = PositionOf(parent.id) + Vector2.down * 62f;
+                Vector2 end = PositionOf(entry.id) + Vector2.up * 62f;
                 float mid = (start.y + end.y) * .5f;
                 var a = new Vector2(start.x, mid);
                 var b = new Vector2(end.x, mid);
