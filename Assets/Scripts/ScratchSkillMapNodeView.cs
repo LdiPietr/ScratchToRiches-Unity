@@ -51,7 +51,15 @@ internal static class ScratchSkillMapNodeView
                 default: state = "Bloccato"; break;
             }
             string stateColor = completed ? "#A9D7A0" : canBuy ? "#F2D28A" : unavailable ? "#A7B5AC" : "#C8D0C5";
-            smallLabel.text = "<b>" + entry.title + "</b>\n<size=85%>LV " + level + "/" + entry.maxLevel + "\n<color=" + stateColor + ">" + state + "</color></size>";
+            string sources = "";
+            foreach (string raw in (entry.prerequisites ?? "").Split(';'))
+            {
+                if (string.IsNullOrEmpty(raw)) continue;
+                sources += (sources.Length == 0 ? "" : " ") + raw.Split(':')[0];
+            }
+            smallLabel.text = "<b>" + entry.title + "</b>\n<size=80%>" + entry.id + " · LV " + level + "/" + entry.maxLevel +
+                "\n<color=" + stateColor + ">" + state + "</color></size>" +
+                (sources.Length == 0 ? "" : "\n<size=75%><color=#B9CFD9>Da " + sources + "</color></size>");
             smallLabel.color = unavailable ? new Color(.74f,.79f,.75f) : new Color(.98f,.94f,.85f);
             smallLabel.fontStyle = FontStyles.Normal;
         }
