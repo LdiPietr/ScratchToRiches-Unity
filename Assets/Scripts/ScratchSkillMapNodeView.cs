@@ -9,14 +9,17 @@ internal static class ScratchSkillMapNodeView
         int branch, Color branchColor, int level, bool unavailable, bool locked,
         bool canBuy, bool completed, Sprite[] upgradeSprites, ScratchPurchaseStatus status, int price)
     {
-        Color tint = locked || unavailable ? new Color(.15f,.23f,.20f) : new Color(.25f,.37f,.29f);
+        Color tint = unavailable ? new Color(.12f,.19f,.17f) :
+            completed ? new Color(.23f,.36f,.27f) :
+            canBuy ? Color.Lerp(new Color(.20f,.29f,.23f), branchColor, .18f) :
+            locked ? new Color(.16f,.24f,.21f) : new Color(.22f,.31f,.25f);
         Image backdrop = control.GetComponent<Image>();
         if (backdrop != null)
             backdrop.color = tint;
         var border = control.transform.Find("StateBorder")?.GetComponent<Image>();
         var face = control.transform.Find("CardFace")?.GetComponent<Image>();
         if (border != null) border.color = canBuy ? new Color(.91f,.73f,.35f) :
-            completed ? new Color(.49f,.73f,.50f) : Color.Lerp(branchColor, tint, .65f);
+            completed ? new Color(.49f,.73f,.50f) : unavailable ? Color.Lerp(branchColor, tint, .80f) : Color.Lerp(branchColor, tint, .38f);
         if (face != null) face.color = tint;
         // All structural graphics are authored in the scene.
         Transform iconTransform = control.transform.Find("Icon");
@@ -28,8 +31,8 @@ internal static class ScratchSkillMapNodeView
                 int artIndex = ArtIndex(entry.id);
                 if (upgradeSprites != null && artIndex >= 0 && artIndex < upgradeSprites.Length)
                     icon.sprite = upgradeSprites[artIndex];
-                icon.color = unavailable ? new Color(1, 1, 1, .24f)
-                    : locked ? new Color(1, 1, 1, .54f)
+                icon.color = unavailable ? new Color(1, 1, 1, .40f)
+                    : locked ? new Color(1, 1, 1, .72f)
                     : Color.white;
             }
         }
@@ -44,10 +47,12 @@ internal static class ScratchSkillMapNodeView
                 case ScratchPurchaseStatus.PrerequisiteLocked: state = "Requisiti"; break;
                 case ScratchPurchaseStatus.Available: state = price.ToString("N0") + " monete"; break;
                 case ScratchPurchaseStatus.InsufficientCoins: state = price.ToString("N0") + " monete"; break;
+                case ScratchPurchaseStatus.FullGameOnly: state = "Gioco completo"; break;
                 default: state = "Bloccato"; break;
             }
-            smallLabel.text = entry.title + "\n<size=85%>LV " + level + "/" + entry.maxLevel + "\n" + state + "</size>";
-            smallLabel.color = locked ? new Color(.66f,.73f,.68f) : new Color(.98f,.94f,.80f);
+            string stateColor = completed ? "#A9D7A0" : canBuy ? "#F2D28A" : unavailable ? "#A7B5AC" : "#C8D0C5";
+            smallLabel.text = "<b>" + entry.title + "</b>\n<size=85%>LV " + level + "/" + entry.maxLevel + "\n<color=" + stateColor + ">" + state + "</color></size>";
+            smallLabel.color = unavailable ? new Color(.74f,.79f,.75f) : new Color(.98f,.94f,.85f);
             smallLabel.fontStyle = FontStyles.Normal;
         }
     }
