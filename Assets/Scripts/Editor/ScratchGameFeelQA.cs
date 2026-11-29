@@ -19,6 +19,9 @@ internal static partial class ScratchGameFeelQA
 {
     private const string LaunchedKey = "STR.GameFeelQA.Launched";
     private const int ExpectedCases = 6;
+    private const string SkillTreeKey = "STR.GameFeelQA.SkillTree";
+    private static bool SkillTreeMode => SessionState.GetBool(SkillTreeKey, false);
+    private static string TestName => SkillTreeMode ? "SKILL TREE QA" : "TICKET SELECTION QA";
     private static ScratchGameManager game;
     private static ScratchFlowPresentation flow;
     private static ScratchEconomyManager wallet;
@@ -45,13 +48,19 @@ internal static partial class ScratchGameFeelQA
                 leaving = false;
                 ScratchGameFeelPrefs.End();
                 SessionState.SetBool(LaunchedKey, false);
+                SessionState.SetBool(SkillTreeKey, false);
             }
         };
         AssemblyReloadEvents.beforeAssemblyReload += () => { if (running) Finish("Reload script", false); };
     }
 
     [MenuItem("Tools/Scratch to Riches/Test selezione biglietti (video)")]
-    public static void Start()
+    public static void Start() => Launch(false);
+
+    [MenuItem("Tools/Scratch to Riches/Audit albero potenziamenti (video + report)")]
+    public static void StartSkillTree() => Launch(true);
+
+    private static void Launch(bool treeMode)
     {
         if (EditorApplication.isPlayingOrWillChangePlaymode || ScratchTransitionQA.Busy ||
             ScratchAutoplayWindow.AnyTestRunning || ScratchManualTelemetry.IsRecording)
@@ -61,10 +70,11 @@ internal static partial class ScratchGameFeelQA
             (EditorSettings.enterPlayModeOptionsEnabled &&
              (EditorSettings.enterPlayModeOptions & EnterPlayModeOptions.DisableSceneReload) != 0))
         { EditorUtility.DisplayDialog("Ticket Selection QA", "Apri e salva ScratchToRiches. Scene Reload deve essere attivo.", "OK"); return; }
-        string description = "Sei scenari selezione, blocchi, saldo e acquisto. ";
+        string description = treeMode ? "Audit diagnostico di 90 nodi, stati, geometria, zoom e hold-to-buy. " : "Sei scenari selezione, blocchi, saldo e acquisto. ";
         if (!EditorUtility.DisplayDialog("Ticket Selection QA", description +
             " Profilo temporaneo in memoria. Il test entra ed esce dal Play Mode automaticamente. Lascia attiva la Game View.", "Avvia", "Annulla")) return;
         leaving = false;
+        SessionState.SetBool(SkillTreeKey, treeMode);
         ScratchGameFeelPrefs.Begin();
         SessionState.SetBool(LaunchedKey, false);
         readyUntil = EditorApplication.timeSinceStartup + 30;
@@ -85,15 +95,15 @@ internal static partial class ScratchGameFeelQA
                     rows.Add("VIDEO;" + (ok ? "PASS" : "FAIL") + ";bytes=" + bytes + "|seconds=" + duration.ToString("F2", CultureInfo.InvariantCulture));
                     Save();
                     validating = false;
-                    if (ok) Debug.Log("TICKET SELECTION QA PASS: " + directory);
-                    else Debug.LogError("TICKET SELECTION QA FAIL: " + failure + " " + directory);
+                    if (ok) Debug.Log(TestName + " PASS: " + directory);
+                    else Debug.LogError(TestName + " FAIL: " + failure + " " + directory);
                     ExitTestPlayMode();
                 }
                 else if (EditorApplication.timeSinceStartup >= verifyUntil)
                 {
                     rows.Add("VIDEO;FAIL;MP4 non finalizzato");
                     Save(); validating = false;
-                    Debug.LogError("TICKET SELECTION QA: MP4 non finalizzato " + directory);
+                    Debug.LogError(TestName + ": MP4 non finalizzato " + directory);
                     ExitTestPlayMode();
                 }
             }
@@ -132,25 +142,25 @@ internal static partial class ScratchGameFeelQA
     {
         wallet = game.GetComponent<ScratchEconomyManager>();
         skills = game.GetComponent<ScratchSkillTree>();
-        directory = Path.Combine(Application.persistentDataPath, "TicketSelectionQA",
+        directory = Path.Combine(Application.persistentDataPath, SkillTreeMode ? "SkillTreeQA" : "TicketSelectionQA",
             DateTime.Now.ToString("yyyyMMdd_HHmmss") + "_" + Guid.NewGuid().ToString("N").Substring(0,6));
         Directory.CreateDirectory(directory);
         rows.Clear(); rows.Add("case;status;detail");
-        rows.Add("PROFILE;INFO;isolated in-memory save|selection fixtures");
+        rows.Add("PROFILE;INFO;isolated in-memory save|" + (SkillTreeMode ? "skill tree fixtures" : "selection fixtures"));
         previousBackground = Application.runInBackground;
         Application.runInBackground = true;
         frameCount = passed = 0; failure = "";
         video = null; recorder = null; stopOk = false;
-        deadline = EditorApplication.timeSinceStartup + 120;
+        deadline = EditorApplication.timeSinceStartup + (SkillTreeMode ? 240 : 120);
         running = true;
         if (wallet == null || skills == null || wallet.Coins != 500 || skills.GetLevel("C03") != 1)
         { Finish("Profilo QA non valido"); return; }
         UnityEngine.Random.InitState(41026);
         recorder = new ScratchAutoplayMovieRecorder();
-        if (!recorder.Start(directory,1080,30,false,"ticket_selection",3f,true))
+        if (!recorder.Start(directory,1080,30,false,SkillTreeMode ? "skill_tree" : "ticket_selection",3f,true))
         { Finish("Recorder: " + recorder.LastError); return; }
         video = recorder.OutputPath;
-        routine = flow.StartCoroutine(RunSelection());
+        routine = flow.StartCoroutine(SkillTreeMode ? RunSkillTree() : RunSelection());
     }
 
     private static void Finish(string reason, bool validate = true)
@@ -169,7 +179,7 @@ internal static partial class ScratchGameFeelQA
         verifyUntil = EditorApplication.timeSinceStartup + 45;
         if (!validating)
         {
-            Debug.LogError("TICKET SELECTION QA FAIL: " + reason + " " + directory);
+            Debug.LogError(TestName + " FAIL: " + reason + " " + directory);
             if (validate && EditorApplication.isPlaying) ExitTestPlayMode();
         }
     }
@@ -181,6 +191,6 @@ internal static partial class ScratchGameFeelQA
         EditorApplication.ExitPlaymode();
     }
 
-    private static void Save() => File.WriteAllLines(Path.Combine(directory, "ticket_selection_checks.csv"), rows);
+    private static void Save() => File.WriteAllLines(Path.Combine(directory, SkillTreeMode ? "skill_tree_checks.csv" : "ticket_selection_checks.csv"), rows);
 }
 #endif
