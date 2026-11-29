@@ -33,6 +33,16 @@ internal static partial class ScratchGameFeelQA
         var cards = new Button[4];
         for (int i = 0; i < 4; i++) cards[i] = buttons.GetArrayElementAtIndex(i).objectReferenceValue as Button;
         if (Array.Exists(cards, b => b == null)) { Finish("Card mancante"); yield break; }
+        var previews = so.FindProperty("previewRoots");
+        if (previews == null || previews.arraySize != 4)
+        { Finish("Anteprime non cablate"); yield break; }
+        var previewRoots = new RectTransform[4];
+        for (int i = 0; i < 4; i++)
+        {
+            previewRoots[i] = previews.GetArrayElementAtIndex(i).objectReferenceValue as RectTransform;
+            if (previewRoots[i] == null || !previewRoots[i].IsChildOf(cards[i].transform))
+            { Finish("Anteprima mancante o fuori card"); yield break; }
+        }
         var walletParts = so.FindProperty("walletParts");
         var upgrade = so.FindProperty("selectionUpgradeGroup").objectReferenceValue as RectTransform;
         if (walletParts == null || walletParts.arraySize != 3 || upgrade == null)
@@ -78,6 +88,22 @@ internal static partial class ScratchGameFeelQA
                     ok &= !label.isTextOverflowing;
                     ok &= allowed ? label.text == "SCEGLI" : !string.IsNullOrEmpty(label.text);
                 }
+                bool unlocked = game.IsTicketUnlocked(kind);
+                var unlock = ScratchSkillCatalogV2.Find(new[] { "", "C03", "C05", "C07" }[i]);
+                bool fullGameOnly = ScratchSkillTree.DemoEdition && unlock != null && !unlock.demoEligible;
+                float expected = !unlocked ? (fullGameOnly ? .38f : .55f) : allowed ? 1f : .8f;
+                var images = previewRoots[i].GetComponentsInChildren<Image>(true);
+                bool previewOk = images.Length > 1;
+                foreach (var image in images)
+                {
+                    Color color = image.color;
+                    previewOk &= Mathf.Abs(color.r - expected) < .01f && Mathf.Abs(color.g - expected) < .01f &&
+                        Mathf.Abs(color.b - expected) < .01f && Mathf.Abs(color.a - 1f) < .01f;
+                }
+                var cardImage = cards[i].GetComponent<Image>();
+                previewOk &= cardImage != null && cardImage.color.r > .95f && cardImage.color.a > .95f;
+                rows.Add(names[state]+"_PREVIEW"+i+";"+(previewOk?"PASS":"FAIL")+";brightness="+expected+"|images="+images.Length);
+                ok &= previewOk;
                 var rect = cards[i].transform as RectTransform;
                 if (rect == null) { ok = false; continue; }
                 rows.Add(names[state]+"_CARD"+i+";INFO;enabled="+cards[i].interactable+

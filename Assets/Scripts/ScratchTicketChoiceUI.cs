@@ -19,6 +19,12 @@ public sealed class ScratchTicketChoiceUI : MonoBehaviour
     [SerializeField] private TMP_Text statusLabel;
     [SerializeField] private Sprite chooseSprite, lockedSprite;
     [SerializeField] private RectTransform selectionHeader, selectionUpgradeGroup;
+    [Header("Scene-authored ticket previews")]
+    [SerializeField] private RectTransform[] previewRoots = new RectTransform[4];
+    [SerializeField, Range(0f, 1f)] private float lockedPreviewBrightness = .55f;
+    [SerializeField, Range(0f, 1f)] private float demoOnlyPreviewBrightness = .38f;
+    [SerializeField, Range(0f, 1f)] private float unaffordablePreviewBrightness = .8f;
+    private readonly Image[][] previewImages = new Image[4][];
     [SerializeField] private RectTransform[] walletParts;
     private readonly TMP_Text[,] prizeLabels = new TMP_Text[4, 4];
     private static readonly Color Muted = new Color32(149, 168, 155, 255);
@@ -49,7 +55,8 @@ public sealed class ScratchTicketChoiceUI : MonoBehaviour
     {
         if (game == null || economy == null || choicePanel == null ||
             ticketButtons == null || ticketButtons.Length != 4 ||
-            ticketDetails == null || ticketDetails.Length != 4)
+            ticketDetails == null || ticketDetails.Length != 4 ||
+            previewRoots == null || previewRoots.Length != 4)
         {
             Debug.LogError("ScratchTicketChoiceUI: missing managers or card references.", this);
             enabled = false;
@@ -60,13 +67,15 @@ public sealed class ScratchTicketChoiceUI : MonoBehaviour
         buttonActions = new UnityAction[4];
         for (int i = 0; i < 4; i++)
         {
-            if (ticketButtons[i] == null || ticketDetails[i] == null)
+            if (ticketButtons[i] == null || ticketDetails[i] == null || previewRoots[i] == null ||
+                !previewRoots[i].IsChildOf(ticketButtons[i].transform))
             {
                 Debug.LogError("ScratchTicketChoiceUI: ticket card reference is missing.", this);
                 enabled = false;
                 return;
             }
 
+            previewImages[i] = previewRoots[i].GetComponentsInChildren<Image>(true);
             var card = ticketButtons[i].transform;
             actionLabels[i] = card.Find("SelectHint")?.GetComponent<TMP_Text>();
             actionBackgrounds[i] = card.Find("ChoiceActionBackground")?.GetComponent<Image>();
@@ -146,10 +155,11 @@ public sealed class ScratchTicketChoiceUI : MonoBehaviour
                     prizeLabels[i, j].color = attainable ? Cream : Muted;
             }
             bool selectable = unlocked && affordable;
+            var unlock = ScratchSkillCatalogV2.Find(UnlockIds[i]);
+            bool fullGameOnly = ScratchSkillTree.DemoEdition && unlock != null && !unlock.demoEligible;
+            RefreshPreview(i, unlocked, affordable, fullGameOnly);
             if (actionLabels[i] != null)
             {
-                var unlock = ScratchSkillCatalogV2.Find(UnlockIds[i]);
-                bool fullGameOnly = ScratchSkillTree.DemoEdition && unlock != null && !unlock.demoEligible;
                 actionLabels[i].text = !unlocked ? (fullGameOnly
                     ? "SOLO NEL GIOCO COMPLETO"
                     : "BLOCCATO\n<size=18>Nei potenziamenti</size>")
@@ -175,6 +185,19 @@ public sealed class ScratchTicketChoiceUI : MonoBehaviour
         if (choicePanel.activeSelf != show)
             choicePanel.SetActive(show);
     }
+    // Only the existing artwork and its foil/frame images change tint.
+    private void RefreshPreview(int index, bool unlocked, bool affordable, bool fullGameOnly)
+    {
+        float brightness = !unlocked ? (fullGameOnly ? demoOnlyPreviewBrightness : lockedPreviewBrightness)
+            : affordable ? 1f : unaffordablePreviewBrightness;
+        foreach (Image image in previewImages[index])
+        {
+            if (image == null) continue;
+            Color color = new Color(brightness, brightness, brightness, image.color.a);
+            if (image.color != color) image.color = color;
+        }
+    }
+
     private int Level(ScratchSkillTree.SkillId id) => skills != null ? skills.GetLevel(id) : 0;
 
 }
