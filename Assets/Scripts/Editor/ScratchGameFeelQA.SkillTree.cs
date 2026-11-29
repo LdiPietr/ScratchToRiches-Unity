@@ -229,8 +229,9 @@ internal static partial class ScratchGameFeelQA
             if (target == null && buy) target = e.id;
             if (!nodes.TryGetValue(e.id, out var node)) { statesOk = false; continue; }
             var outline = node.GetComponent<Outline>();
-            bool bright = node.GetComponent<Image>() != null && node.GetComponent<Image>().color.r > .8f;
-            statesOk &= bright == buy && (e.demoEligible || !buy);
+            var border = node.transform.Find("StateBorder")?.GetComponent<Image>();
+            bool bright = border != null && border.color.r > .8f;
+            statesOk &= bright == buy && (e.demoEligible || !buy) && (!e.demoEligible || border != null);
             var small = node.GetComponentInChildren<TMP_Text>(true);
             stateRows.Add(e.id + ";" + ScratchRadialProgression.ChapterOf(e.id) + ";" + skills.GetLevel(e.id) +
                 ";" + skills.GetPrice(e.id) + ";" + st + ";" + buy + ";" + bright + ";" + Safe(small != null ? small.text : ""));
@@ -256,6 +257,10 @@ internal static partial class ScratchGameFeelQA
             node.OnPointerClick(pointer);
             yield return TreeShot("06_selected");
             clickOk &= skills.GetLevel(target) == level && wallet.Coins == coins;
+            var selection = node.transform.Find("SelectionBorder");
+            bool selected = selection != null && selection.gameObject.activeInHierarchy;
+            TreeCheck("SELECTION_BORDER", selected, target);
+            clickOk &= selected;
             clickOk &= ui.QaClickSelectedPurchase();
             clickOk &= skills.GetLevel(target) == level + 1 && wallet.Coins == coins - price;
             yield return TreeShot("07_purchased");

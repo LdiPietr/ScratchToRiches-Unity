@@ -45,6 +45,40 @@ public sealed partial class ScratchSkillTreeUI
                     level, unavailable, locked, canBuy, completed, upgradeSprites);
             }
         }
+        if (navigation != null)
+        {
+            var map = navigation.transform.Find("RadialMapContent");
+            if (map == null && navigation.transform.childCount > 0) map = navigation.transform.GetChild(0);
+            if (map != null)
+                for (int b = 0; b < 4; b++)
+                {
+                    int total = 0, unlocked = 0;
+                    foreach (var e in ScratchSkillCatalogV2.All)
+                        if (e.demoEligible && BranchOf(e.id) == b)
+                        { total++; if (skills.GetLevel(e.id) > 0) unlocked++; }
+                    var header = map.Find("BranchHeader_" + b)?.GetComponent<TMP_Text>();
+                    string[] names = { "GRATTATURA", "BIGLIETTI", "ECONOMIA", "FORTUNA" };
+                    if (header != null) header.text = names[b] + "\n" + unlocked + " / " + total + " abilità";
+                    var progress = map.Find("BranchProgress_" + b)?.GetComponent<RectTransform>();
+                    if (progress != null)
+                    {
+                        float fraction = total == 0 ? 0f : (float)unlocked / total;
+                        progress.localScale = new Vector3(fraction, 1f, 1f);
+                        progress.anchoredPosition = new Vector2(-530 + b * 265 - 95 * (1f - fraction), 273);
+                    }
+                }
+        }
+        if (selectedTitle != null && selectedTitle.transform.parent != null)
+        {
+            var root = selectedTitle.transform.parent.parent;
+            if (root != null)
+            {
+                var chapterText = root.Find("SkillChapter")?.GetComponent<TMP_Text>();
+                var balance = root.Find("ShopWallet")?.GetComponent<TMP_Text>();
+                if (chapterText != null) chapterText.text = "CAPITOLO " + chapter.ToString("D2");
+                if (balance != null) balance.text = economy.Coins.ToString("N0") + " MONETE";
+            }
+        }
         DrawDetails();
     }
 }

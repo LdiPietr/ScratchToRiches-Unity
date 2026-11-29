@@ -41,7 +41,7 @@ public sealed partial class ScratchSkillTreeUI
         if (entry == null)
         {
             int chapter = ScratchRadialProgression.UnlockedChapter(game, skills);
-            selectedTitle.text = "NUCLEO · CAPITOLO " + chapter +
+            selectedTitle.text = "CAPITOLO " + chapter +
                 " · " + ScratchRadialProgression.ChapterNames[chapter - 1];
             selectedDescription.text =
                 "SELEZIONA UN POTENZIAMENTO E CLICCA ACQUISTA. TAB PER TROVARE IL PROSSIMO NODO ACQUISTABILE.";
@@ -76,7 +76,7 @@ public sealed partial class ScratchSkillTreeUI
             if (!selectedBuy && purchasableIds.Count > 0)
             {
                 string id = purchasableIds[0];
-                statusLabel.text = "● ORA PUOI COMPRARE " + id +
+                statusLabel.text = "ORA PUOI COMPRARE " + id +
                     " (" + skills.GetPrice(id).ToString("N0") +
                     ") · TAB PER TROVARLO  |  " + selectedStatus;
             }
@@ -88,7 +88,34 @@ public sealed partial class ScratchSkillTreeUI
                     ? new Color(0.49f, 0.83f, 1f)
                     : new Color(1f, 0.79f, 0.38f);
         }
-        statusLabel.fontStyle = FontStyles.Bold;
+        statusLabel.fontStyle = FontStyles.Normal;
+        statusLabel.color = new Color(.91f,.80f,.54f);
+        var panel = selectedTitle.transform.parent;
+        var skillIcon = panel.Find("SelectedSkillIcon")?.GetComponent<Image>();
+        var nextLevel = panel.Find("SkillNextLevel")?.GetComponent<TMP_Text>();
+        var cost = panel.Find("SkillCost")?.GetComponent<TMP_Text>();
+        if (skillIcon != null)
+        {
+            skillIcon.enabled = entry != null;
+            if (entry != null && byId.TryGetValue(entry.id, out var selectedNode))
+                skillIcon.sprite = selectedNode.transform.Find("Icon")?.GetComponent<Image>()?.sprite;
+        }
+        if (nextLevel != null)
+            nextLevel.text = entry == null ? "" : skills.GetLevel(entry.id) >= entry.maxLevel ?
+                "LIVELLO MASSIMO" : "PROSSIMO LIVELLO   " + skills.GetLevel(entry.id) + " / " + entry.maxLevel +
+                "  >  " + (skills.GetLevel(entry.id) + 1) + " / " + entry.maxLevel;
+        if (cost != null)
+            cost.text = entry != null && entry.demoEligible && skills.GetLevel(entry.id) < entry.maxLevel ?
+                "COSTO   " + skills.GetPrice(entry.id).ToString("N0") + " MONETE" : "";
+        if (authoredMapNodes != null)
+            foreach (var node in authoredMapNodes)
+            {
+                bool selected = entry != null && node.StableSkillId == entry.id;
+                var ring = node.transform.Find("SelectionBorder");
+                var face = node.transform.Find("SelectionFace");
+                if (ring != null) ring.gameObject.SetActive(selected);
+                if (face != null) face.gameObject.SetActive(selected);
+            }
         bool buy = entry != null && skills.CanPurchase(entry.id);
         if (purchaseButton != null)
         {

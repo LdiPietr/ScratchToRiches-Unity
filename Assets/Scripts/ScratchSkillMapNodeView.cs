@@ -12,7 +12,12 @@ internal static class ScratchSkillMapNodeView
         Color tint = locked || unavailable ? new Color(.15f,.23f,.20f) : new Color(.25f,.37f,.29f);
         Image backdrop = control.GetComponent<Image>();
         if (backdrop != null)
-            backdrop.color = canBuy ? new Color(.83f,.70f,.36f) : completed ? new Color(.52f,.72f,.54f) : tint;
+            backdrop.color = tint;
+        var border = control.transform.Find("StateBorder")?.GetComponent<Image>();
+        var face = control.transform.Find("CardFace")?.GetComponent<Image>();
+        if (border != null) border.color = canBuy ? new Color(.91f,.73f,.35f) :
+            completed ? new Color(.49f,.73f,.50f) : Color.Lerp(branchColor, tint, .65f);
+        if (face != null) face.color = tint;
         // All structural graphics are authored in the scene.
         Transform iconTransform = control.transform.Find("Icon");
         if (iconTransform != null)
@@ -37,7 +42,7 @@ internal static class ScratchSkillMapNodeView
         {
             smallLabel.text = entry.title + "\n" + (completed ? "MAX" : locked ? "BLOCCATO" : "LV " + level + "/" + entry.maxLevel);
             smallLabel.color = locked ? new Color(.66f,.73f,.68f) : new Color(.98f,.94f,.80f);
-            smallLabel.fontStyle = FontStyles.Bold;
+            smallLabel.fontStyle = FontStyles.Normal;
         }
     }
 }
