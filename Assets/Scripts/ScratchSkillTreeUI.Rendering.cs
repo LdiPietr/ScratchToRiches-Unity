@@ -23,20 +23,7 @@ public sealed partial class ScratchSkillTreeUI
 
         if (pageLabel != null)
         {
-            if (purchasableIds.Count == 0)
-                pageLabel.text = "<color=#AB6222>NESSUN ACQUISTO ORA</color>  ·  " +
-                    ScratchRadialProgression.NextGoal(game, skills) +
-                    "  ·  VERDE = ACQUISTABILE";
-            else
-            {
-                string id = purchasableIds[0];
-                ScratchSkillCatalogV2.Entry next = ScratchSkillCatalogV2.Find(id);
-                pageLabel.text = "● " + purchasableIds.Count +
-                    " ACQUISTABILI   ·   " + id + " " +
-                    next.title.ToUpperInvariant() + " · " +
-                    skills.GetPrice(id).ToString("N0") +
-                    " MONETE   ·   CLICCA QUI / TAB PER TROVARLE";
-            }
+            pageLabel.text = purchasableIds.Count + " POTENZIAMENTI ACQUISTABILI";
             if (availableJumpButton != null)
                 availableJumpButton.interactable = purchasableIds.Count > 0;
         }

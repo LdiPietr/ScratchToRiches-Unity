@@ -9,32 +9,11 @@ internal static class ScratchSkillMapNodeView
         int branch, Color branchColor, int level, bool unavailable, bool locked,
         bool canBuy, bool completed, Sprite[] upgradeSprites)
     {
-        Color tint = branchColor;
-        // Preserve branch identity, while making affordance unambiguous.
-        if (unavailable) tint = Color.Lerp(tint, Color.black, .76f);
-        else if (locked) tint = Color.Lerp(tint, Color.gray, .66f);
-        else if (completed) tint = Color.Lerp(tint, Color.white, .30f);
-        else if (canBuy) tint = Color.Lerp(tint, Color.white, .16f);
+        Color tint = locked || unavailable ? new Color(.15f,.23f,.20f) : new Color(.25f,.37f,.29f);
         Image backdrop = control.GetComponent<Image>();
         if (backdrop != null)
-        {
-            backdrop.color = tint;
-            // A bright green border, not a different branch-colored icon.
-            // Add only a UI effect to an existing authored square node.
-            Outline outline = backdrop.GetComponent<Outline>();
-            if (canBuy && outline == null)
-                outline = backdrop.gameObject.AddComponent<Outline>();
-            if (outline != null)
-            {
-                outline.enabled = canBuy;
-                if (canBuy)
-                {
-                    outline.effectColor = new Color(0.25f, 1f, 0.32f, 1f);
-                    outline.effectDistance = new Vector2(4f, 4f);
-                    outline.useGraphicAlpha = false;
-                }
-            }
-        }
+            backdrop.color = canBuy ? new Color(.83f,.70f,.36f) : completed ? new Color(.52f,.72f,.54f) : tint;
+        // All structural graphics are authored in the scene.
         Transform iconTransform = control.transform.Find("Icon");
         if (iconTransform != null)
         {
@@ -56,12 +35,9 @@ internal static class ScratchSkillMapNodeView
         TMP_Text smallLabel = control.GetComponentInChildren<TMP_Text>(true);
         if (smallLabel != null)
         {
-            smallLabel.text = (canBuy ? "● " : "") + entry.id +
-                (level > 0 ? "  " + level + "/" + entry.maxLevel : "");
-            smallLabel.color = canBuy ? new Color(.27f, 1f, .41f)
-                : unavailable ? new Color(.61f, .62f, .65f)
-                : Color.white;
-            smallLabel.fontStyle = canBuy ? FontStyles.Bold : FontStyles.Normal;
+            smallLabel.text = entry.title + "\n" + (completed ? "MAX" : locked ? "BLOCCATO" : "LV " + level + "/" + entry.maxLevel);
+            smallLabel.color = locked ? new Color(.66f,.73f,.68f) : new Color(.98f,.94f,.80f);
+            smallLabel.fontStyle = FontStyles.Bold;
         }
     }
 }

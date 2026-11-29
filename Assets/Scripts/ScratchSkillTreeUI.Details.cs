@@ -64,10 +64,8 @@ public sealed partial class ScratchSkillTreeUI
         else
         {
             int level = skills.GetLevel(entry.id);
-            selectedTitle.text = entry.id + " · " + entry.title.ToUpperInvariant() +
-                " · LV " + level + "/" + entry.maxLevel +
-                " · " + entry.branch.ToUpperInvariant();
-            selectedDescription.text = entry.description;
+            selectedTitle.text = entry.title + "\nLivello " + level + " / " + entry.maxLevel;
+            selectedDescription.text = "EFFETTO\n" + entry.description + "\n\nREQUISITI\n" + skills.RequirementText(entry.id);
             if (entry.id == "G04") selectedDescription.text += "  [F: VENTAGLIO]";
             if (entry.id == "G08") selectedDescription.text += "  [SHIFT + GRATTA: TITANICO]";
             if (entry.id == "C06") selectedDescription.text += "  [DESTRO/CTRL+CLIC: ISPEZIONA]";

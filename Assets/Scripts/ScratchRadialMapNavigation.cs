@@ -44,7 +44,7 @@ public sealed class ScratchRadialMapNavigation : MonoBehaviour,
         if (zoomOutButton != null) zoomOutButton.onClick.AddListener(ZoomOut);
         // Start by showing the nucleus and the first ring of ALL five
         // branches, while still keeping the icons readable.
-        SetZoom(Mathf.Min(initialZoom, 0.52f), Vector2.zero);
+        SetZoom(1f, Vector2.zero);
         CenterOn(Vector2.zero);
     }
 
@@ -106,7 +106,7 @@ public sealed class ScratchRadialMapNavigation : MonoBehaviour,
     public void SetZoom(float requested, Vector2 pivotInViewport)
     {
         if (content == null || viewport == null) return;
-        float target = Mathf.Clamp(requested, minimumZoom, maximumZoom);
+        float target = 1f;
         float oldScale = content.localScale.x;
         if (oldScale <= 0f) oldScale = 1f;
         Vector2 pointInContent = (pivotInViewport - content.anchoredPosition) / oldScale;

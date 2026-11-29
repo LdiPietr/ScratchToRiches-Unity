@@ -28,16 +28,35 @@ public sealed class ScratchRadialLinks : MaskableGraphic
     /// <summary>Positions each branch in a 72-degree wedge around one nucleus.</summary>
     public static Vector2 PositionOf(string stableId)
     {
-        if (string.IsNullOrEmpty(stableId)) return Vector2.zero;
-        int branch = BranchIndex(stableId);
-        int count = ScratchSkillCatalogV2.CountForBranch(branch);
-        for (int i = 0; i < count; i++)
+        switch (stableId)
         {
-            ScratchSkillCatalogV2.Entry entry = ScratchSkillCatalogV2.At(branch, i);
-            if (entry != null && entry.id == stableId)
-                return Position(branch, i);
+            case "G01": return new Vector2(-530, 225);
+            case "G02": return new Vector2(-530, 134);
+            case "G03": return new Vector2(-530, 43);
+            case "G04": return new Vector2(-591, -48);
+            case "G05": return new Vector2(-469, -48);
+            case "G06": return new Vector2(-591, -139);
+            case "G07": return new Vector2(-469, -139);
+            case "G08": return new Vector2(-530, -230);
+            case "C01": return new Vector2(-265, 225);
+            case "C03": return new Vector2(-326, 134);
+            case "C11": return new Vector2(-204, 134);
+            case "C02": return new Vector2(-265, 43);
+            case "C04": return new Vector2(-265, -48);
+            case "C05": return new Vector2(-265, -139);
+            case "C06": return new Vector2(-265, -230);
+            case "E01": return new Vector2(0, 225);
+            case "E02": return new Vector2(-61, 134);
+            case "E05": return new Vector2(61, 134);
+            case "E03": return new Vector2(-61, 43);
+            case "E06": return new Vector2(61, 43);
+            case "E04": return new Vector2(0, -48);
+            case "F01": return new Vector2(265, 225);
+            case "F02": return new Vector2(265, 134);
+            case "F03": return new Vector2(265, 43);
+            case "F04": return new Vector2(265, -48);
+            default: return Vector2.zero;
         }
-        return Vector2.zero;
     }
 
     private static int BranchIndex(string id)
@@ -68,39 +87,24 @@ public sealed class ScratchRadialLinks : MaskableGraphic
     protected override void OnPopulateMesh(VertexHelper vh)
     {
         vh.Clear();
-        DrawRing(vh, Vector2.zero, 121, 5,
-            new Color32(246, 200, 112, 170), 64);
-        DrawRing(vh, Vector2.zero, 138, 2,
-            new Color32(246, 200, 112, 52), 64);
-        for (int branch = 0; branch < 5; branch++)
+        foreach (var entry in ScratchSkillCatalogV2.All)
         {
-            int count = ScratchSkillCatalogV2.CountForBranch(branch);
-            int lanes = branch == 4 ? 2 : 4;
-            Color32 color = BranchColors[branch];
-            for (int i = 0; i < count; i++)
+            if (!entry.demoEligible) continue;
+            foreach (string raw in (entry.prerequisites ?? "").Split(';'))
             {
-                ScratchSkillCatalogV2.Entry entry =
-                    ScratchSkillCatalogV2.At(branch, i);
-                if (entry == null) continue;
-                Vector2 end = Position(branch, i);
-                if (i < lanes)
-                    DrawLine(vh, Vector2.zero, end, 5, color);
-                else
-                    DrawLine(vh, Position(branch, i - lanes), end, 3.5f,
-                        new Color32(color.r, color.g, color.b, 110));
-                // Render genuine prerequisites even when both skills lie
-                // in the first ring of the same branch (C01-C03-C02 etc.).
-                string[] prerequisites = (entry.prerequisites ?? "").Split(';');
-                foreach (string raw in prerequisites)
-                {
-                    if (string.IsNullOrEmpty(raw)) continue;
-                    string[] parts = raw.Split(':');
-                    if (parts.Length != 2) continue;
-                    Vector2 start = PositionOf(parts[0]);
-                    bool cross = BranchIndex(parts[0]) != branch;
-                    DrawLine(vh, start, end, cross ? 1.2f : 2.5f,
-                        new Color32(color.r, color.g, color.b, (byte)(cross ? 34 : 105)));
-                }
+                if (string.IsNullOrEmpty(raw)) continue;
+                var parts = raw.Split(':');
+                var parent = ScratchSkillCatalogV2.Find(parts[0]);
+                if (parent == null || !parent.demoEligible || BranchIndex(parent.id) != BranchIndex(entry.id)) continue;
+                Vector2 start = PositionOf(parent.id) + Vector2.down * 41f;
+                Vector2 end = PositionOf(entry.id) + Vector2.up * 41f;
+                float mid = (start.y + end.y) * .5f;
+                var a = new Vector2(start.x, mid);
+                var b = new Vector2(end.x, mid);
+                var tint = new Color32(145, 173, 157, 185);
+                DrawLine(vh, start, a, 2f, tint);
+                DrawLine(vh, a, b, 2f, tint);
+                DrawLine(vh, b, end, 2f, tint);
             }
         }
     }
