@@ -66,8 +66,8 @@ public sealed partial class ScratchSkillTreeUI
         else
         {
             int level = skills.GetLevel(entry.id);
-            selectedTitle.text = "<b>" + entry.title + "</b>\n<size=80%>Livello " + level + " / " + entry.maxLevel + "</size>";
-            string requirements = skills.RequirementText(entry.id);
+            selectedTitle.text = "<b>" + entry.title + "</b>\n<size=80%>" + entry.id + " · Livello " + level + " / " + entry.maxLevel + "</size>";
+            string requirements = AllPrerequisites(entry);
             selectedDescription.text = "<color=#E9C879><b>COSA FA</b></color>\n" + entry.description + "\n\n<color=#E9C879><b>REQUISITI</b></color>\n" + (string.IsNullOrWhiteSpace(requirements) ? "Nessuno" : requirements);
             if (entry.id == "G04") selectedDescription.text += "  [F: VENTAGLIO]";
             if (entry.id == "G08") selectedDescription.text += "  [SHIFT + GRATTA: TITANICO]";
@@ -93,7 +93,7 @@ public sealed partial class ScratchSkillTreeUI
                 skillIcon.sprite = selectedNode.transform.Find("Icon")?.GetComponent<Image>()?.sprite;
         }
         if (nextLevel != null)
-            nextLevel.text = entry == null ? "" : skills.GetLevel(entry.id) >= entry.maxLevel ?
+            nextLevel.text = entry == null ? "<size=75%>COME FUNZIONANO I REQUISITI</size>\n<b>Da = abilità necessarie</b>" : skills.GetLevel(entry.id) >= entry.maxLevel ?
                 "LIVELLO MASSIMO" : "<size=70%><color=#E9C879>DOPO IL POTENZIAMENTO</color></size>\n<b>" + NextEffect(entry.id, skills.GetLevel(entry.id)) + "</b>";
         if (cost != null)
             cost.text = entry != null && entry.demoEligible && skills.GetLevel(entry.id) < entry.maxLevel ?
@@ -104,7 +104,13 @@ public sealed partial class ScratchSkillTreeUI
                 bool selected = entry != null && node.StableSkillId == entry.id;
                 var ring = node.transform.Find("SelectionBorder");
                 var face = node.transform.Find("SelectionFace");
-                if (ring != null) ring.gameObject.SetActive(selected);
+                if (ring != null)
+                {
+                    bool prerequisite = entry != null && IsPrerequisite(entry, node.StableSkillId);
+                    ring.gameObject.SetActive(selected || prerequisite);
+                    var image = ring.GetComponent<Image>();
+                    if (image != null) image.color = prerequisite ? new Color32(124,203,225,255) : new Color32(234,194,92,255);
+                }
                 if (face != null) face.gameObject.SetActive(selected);
             }
         bool buy = entry != null && skills.CanPurchase(entry.id);
@@ -121,6 +127,26 @@ public sealed partial class ScratchSkillTreeUI
             purchaseLabel.color = buy ? new Color32(30,57,49,255) : new Color32(249,239,216,255);
         }
     }
+    private static bool IsPrerequisite(ScratchSkillCatalogV2.Entry entry, string id)
+    {
+        foreach (string raw in (entry.prerequisites ?? "").Split(';'))
+            if (raw.Split(':')[0] == id) return true;
+        return false;
+    }
+
+    private static string AllPrerequisites(ScratchSkillCatalogV2.Entry entry)
+    {
+        var lines = new List<string>();
+        foreach (string raw in (entry.prerequisites ?? "").Split(';'))
+        {
+            var parts = raw.Split(':');
+            if (parts.Length != 2) continue;
+            var source = ScratchSkillCatalogV2.Find(parts[0]);
+            if (source != null) lines.Add(source.id + " " + source.title + " Lv " + parts[1]);
+        }
+        return string.Join("\n", lines);
+    }
+
     private static string NextEffect(string id, int lv)
     {
         switch (id)
