@@ -101,22 +101,29 @@ public sealed class ScratchRadialLinks : MaskableGraphic
                 Vector2 start = PositionOf(parent.id) + Vector2.down * 53f;
                 Vector2 end = PositionOf(entry.id) + Vector2.up * 53f;
                 var tint = BranchColors[column];
+                tint.a = 205;
                 if (Mathf.Abs(start.y - end.y) < 25f)
-                    DrawLine(vh, start, end, 2f, tint);
+                    DrawConnector(vh, start, end, tint);
                 else
                 {
                     // Nonadjacent dependencies route beside cards, not behind them.
                     float lane = 113f;
                     var a = new Vector2(lane, start.y - 8f);
                     var b = new Vector2(lane, end.y + 8f);
-                    DrawLine(vh, start, new Vector2(start.x, a.y), 2f, tint);
-                    DrawLine(vh, new Vector2(start.x, a.y), a, 2f, tint);
-                    DrawLine(vh, a, b, 2f, tint);
-                    DrawLine(vh, b, new Vector2(end.x, b.y), 2f, tint);
-                    DrawLine(vh, new Vector2(end.x, b.y), end, 2f, tint);
+                    DrawConnector(vh, start, new Vector2(start.x, a.y), tint);
+                    DrawConnector(vh, new Vector2(start.x, a.y), a, tint);
+                    DrawConnector(vh, a, b, tint);
+                    DrawConnector(vh, b, new Vector2(end.x, b.y), tint);
+                    DrawConnector(vh, new Vector2(end.x, b.y), end, tint);
                 }
             }
         }
+    }
+
+    private static void DrawConnector(VertexHelper vh, Vector2 from, Vector2 to, Color32 tint)
+    {
+        DrawLine(vh, from, to, 4f, new Color32(12, 24, 20, 220));
+        DrawLine(vh, from, to, 2f, tint);
     }
 
     private static void DrawRing(VertexHelper vh, Vector2 center,
