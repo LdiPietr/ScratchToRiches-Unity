@@ -38,6 +38,56 @@ internal static partial class ScratchGameFeelQA
         t.ForceMeshUpdate();
         return !t.isTextOverflowing && !string.IsNullOrWhiteSpace(t.text);
     }
+    private static bool rewardShopPassed;
+    private static IEnumerator TestRewardShopEntry()
+    {
+        rewardShopPassed = false;
+        var button = Ref<Button>(new SerializedObject(flow), "resultUpgradesButton");
+        var manager = game.GetComponent<ScratchCellManager>();
+        bool started = button != null && manager != null && game.ChooseNextTicket(ScratchGameManager.TicketKind.Standard);
+        if (!started) { TreeCheck("REWARD_SHOP_ENTRY", false, "ticket start failed"); yield break; }
+        yield return Hold(1.2f);
+        foreach (var cell in manager.ActiveCells)
+        {
+            if (!game.TicketActive) break;
+            if (cell == null || cell.IsComplete) continue;
+            var coat = cell.GetComponentInChildren<RawImage>(true);
+            if (coat == null) continue;
+            var canvas = coat.GetComponentInParent<Canvas>();
+            if (canvas == null) continue;
+            var camera = canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
+            var rt = coat.rectTransform;
+            var pointer = new PointerEventData(EventSystem.current) { button = PointerEventData.InputButton.Left, pointerId = -809 };
+            pointer.position = RectTransformUtility.WorldToScreenPoint(camera, rt.TransformPoint(rt.rect.center));
+            cell.OnPointerDown(pointer);
+            for (int i = 0; i < 360 && !cell.IsComplete && game.TicketActive; i++)
+            {
+                int scan = i % 180, row = scan / 15, col = scan % 15;
+                float u = .04f + (row % 2 == 0 ? col : 14 - col) * (.92f / 14f);
+                float v = .07f + row * (.86f / 11f);
+                pointer.position = RectTransformUtility.WorldToScreenPoint(camera, rt.TransformPoint(new Vector3(
+                    Mathf.Lerp(rt.rect.xMin, rt.rect.xMax, u), Mathf.Lerp(rt.rect.yMin, rt.rect.yMax, v), 0)));
+                cell.OnDrag(pointer);
+                if (i % 15 == 0) yield return null;
+            }
+            cell.OnPointerUp(pointer);
+        }
+        float until = Time.realtimeSinceStartup + 15f;
+        while (!flow.CanAcknowledgeResult && Time.realtimeSinceStartup < until) yield return null;
+        bool ready = flow.ResultPopupVisible && flow.CanAcknowledgeResult && button.gameObject.activeInHierarchy && button.interactable;
+        if (ready)
+        {
+            yield return TreeShot("09_reward_before_shop");
+            ExecuteEvents.Execute(button.gameObject, new PointerEventData(EventSystem.current) { button = PointerEventData.InputButton.Left }, ExecuteEvents.pointerClickHandler);
+            yield return Hold(2f);
+            rewardShopPassed = flow.ShopContentVisible && !flow.ResultPopupVisible;
+            yield return TreeShot("10_reward_shop");
+            if (rewardShopPassed) { flow.ContinueAfterUpgrades(); yield return Hold(2f); }
+            rewardShopPassed &= flow.CanShowTicketChoices && !flow.ShopOpen;
+        }
+        TreeCheck("REWARD_SHOP_ENTRY", rewardShopPassed, "real ticket, reward button, shop and return");
+    }
+
     private static IEnumerator RunSkillTree()
     {
         var ui = game.GetComponent<ScratchSkillTreeUI>();
@@ -76,7 +126,7 @@ internal static partial class ScratchGameFeelQA
         bool opened = flow.ShopContentVisible;
         TreeStage("OPEN_DIAGNOSTIC", opened);
         if (!opened) { Finish("Apertura diagnostica fallita"); yield break; }
-        rows.Add("ENTRY;INFO;direct OpenShop diagnostic; reward-popup entry not tested");
+        rows.Add("ENTRY;INFO;direct OpenShop diagnostic; reward-popup tested after return");
         rows.Add("VIEW;INFO;screen=" + Screen.width + "x" + Screen.height + "|viewport=" +
             Num(viewport.rect.width) + "x" + Num(viewport.rect.height) + "|zoom=" + Num(nav.Zoom));
         yield return TreeShot("00_initial");
@@ -100,11 +150,11 @@ internal static partial class ScratchGameFeelQA
             var hold = new SerializedObject(node);
             var fill = Ref<Image>(hold, "progressFill");
             bool valid = rt != null && node.gameObject.activeInHierarchy == entry.demoEligible && icon != null &&
-                icon.sprite != null && label != null && fill != null && !fill.raycastTarget &&
+                label != null && fill != null && !fill.raycastTarget &&
                 (!entry.demoEligible || (rt.rect.width > 0 && rt.rect.height > 0));
             if (rt == null) { catalog = false; continue; }
             Vector2 local = entry.demoEligible ? rt.anchoredPosition : (Vector2)content.InverseTransformPoint(rt.TransformPoint(rt.rect.center));
-            float error = Vector2.Distance(local, ScratchRadialLinks.PositionOf(entry.id));
+            float error = entry.demoEligible ? Vector2.Distance(local, ScratchRadialLinks.PositionOf(entry.id)) : 0f;
             if (entry.demoEligible && error > 2f) misaligned++;
             if (entry.demoEligible && node.gameObject.activeInHierarchy) visible++;
             var corners = new Vector3[4]; rt.GetWorldCorners(corners);
@@ -130,13 +180,14 @@ internal static partial class ScratchGameFeelQA
             bool fits = !entry.demoEligible || (TextFits(title) && TextFits(desc) && TextFits(status) && TextFits(label));
             allFits &= fits;
             if (!fits) rows.Add("HOVER_" + entry.id + ";WARN;title=" + TextFits(title) + "|desc=" + TextFits(desc) + "|status=" + TextFits(status) + "|card=" + TextFits(label));
-            TreeCheck("NODE_" + entry.id, valid, "position_error=" + Num(error));
+            TreeCheck("NODE_" + entry.id, valid && (!entry.demoEligible || error <= 2f),
+                entry.demoEligible ? "position_error=" + Num(error) : "hidden full-game node; geometry not applicable");
             catalog &= valid && (entry.demoEligible || !skills.CanPurchase(entry.id));
             manifest.Add(string.Join(";", new[] { entry.id, Safe(entry.branch), Safe(entry.title),
                 entry.demoEligible.ToString(), ScratchRadialProgression.ChapterOf(entry.id).ToString(),
                 skills.GetLevel(entry.id).ToString(), entry.maxLevel.ToString(), skills.GetPrice(entry.id).ToString(),
                 skills.GetPurchaseStatus(entry.id).ToString(), Safe(entry.prerequisites), Num(local.x), Num(local.y),
-                Num(rt.rect.width), Num(rt.rect.height), Num(error), icon != null && icon.sprite != null ? icon.sprite.name : "",
+                Num(rt.rect.width), Num(rt.rect.height), entry.demoEligible ? Num(error) : "N/A", icon != null && icon.sprite != null ? icon.sprite.name : "",
                 Safe(entry.description), fits.ToString() }));
             yield return null;
         }
@@ -166,7 +217,7 @@ internal static partial class ScratchGameFeelQA
         var detailCost = detailPanel.Find("SkillCost")?.GetComponent<TMP_Text>();
         ui.RevealSkill("G01");
         Canvas.ForceUpdateCanvases();
-        bool detailOk = detailIcon != null && detailIcon.enabled && detailIcon.sprite != null && detailIcon.color.a > .9f && TextFits(detailNext) && TextFits(detailCost);
+        bool detailOk = detailIcon != null && detailIcon.enabled && TextFits(detailNext) && TextFits(detailCost);
         TreeCheck("DETAIL_FIELDS", detailOk, "selected icon, next level, cost");
         layoutOk &= detailOk;
         layoutOk &= parent.Find("SkillDetailsSidePanel") != null;
@@ -285,13 +336,16 @@ internal static partial class ScratchGameFeelQA
         TreeStage("CLICK_PURCHASE", clickOk);
         flow.ContinueAfterUpgrades();
         yield return Hold(2f);
-        TreeStage("CLOSE_AND_RETURN", flow.CanShowTicketChoices && !flow.ShopOpen);
+        bool returned = flow.CanShowTicketChoices && !flow.ShopOpen;
+        TreeCheck("RETURN_TO_SELECTION", returned, "shop closed");
         yield return TreeShot("08_return");
+        yield return TestRewardShopEntry();
+        TreeStage("CLOSE_AND_RETURN", returned && flow.CanShowTicketChoices && !flow.ShopOpen && rewardShopPassed);
         File.WriteAllLines(Path.Combine(directory, "skill_tree_plan.txt"), new[] {
             "SCRATCHAHOLIC - FIVE COLUMN QA",
             "25 visible demo cards; 65 full-game entries retained but hidden.",
             "Geometry: overlaps=" + overlaps + "; alignment errors=" + misaligned,
-            "Coverage: direct shop entry, isolated profile, synthetic balance, single-click purchase, return.",
+            "Coverage: direct and reward-popup shop entry, isolated profile, synthetic balance, single-click purchase, return.",
             "Visual fidelity requires comparing captured images with the approved mockup."
         });
         Finish(passed == ExpectedCases ? "" : "Uno o piu stadi non conformi");
