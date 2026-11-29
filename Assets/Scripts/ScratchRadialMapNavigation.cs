@@ -16,9 +16,6 @@ public sealed class ScratchRadialMapNavigation : MonoBehaviour,
     [SerializeField] private Button zoomInButton;
     [SerializeField] private Button zoomOutButton;
     [SerializeField, Range(0.2f, 1f)] private float minimumZoom = 0.27f;
-    [SerializeField, Range(0.5f, 2f)] private float maximumZoom = 1.3f;
-    [SerializeField, Range(0.25f, 1.2f)] private float initialZoom = 0.66f;
-    [SerializeField] private float wheelFactor = 1.15f;
 
     private float zoom = 1f;
 
