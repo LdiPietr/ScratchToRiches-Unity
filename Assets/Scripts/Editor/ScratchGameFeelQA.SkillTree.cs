@@ -177,7 +177,25 @@ internal static partial class ScratchGameFeelQA
             }
             ui.HoverSkill(entry.id);
             Canvas.ForceUpdateCanvases();
-            bool fits = !entry.demoEligible || (TextFits(title) && TextFits(desc) && TextFits(status) && TextFits(label));
+            bool referencesOk = true;
+            if (entry.demoEligible)
+            {
+                referencesOk = label != null && label.text.Contains(entry.id + " · LV");
+                foreach (string raw in (entry.prerequisites ?? "").Split(';'))
+                {
+                    if (string.IsNullOrEmpty(raw)) continue;
+                    string sourceId = raw.Split(':')[0];
+                    referencesOk &= label != null && label.text.Contains(sourceId) && desc.text.Contains(sourceId);
+                    if (nodes.TryGetValue(sourceId, out var sourceNode))
+                    {
+                        var ring = sourceNode.transform.Find("SelectionBorder");
+                        referencesOk &= ring != null && ring.gameObject.activeSelf;
+                    }
+                    else referencesOk = false;
+                }
+                TreeCheck("DEPENDENCY_REFERENCE_" + entry.id, referencesOk, "all exact prerequisite IDs shown and source highlights active");
+            }
+            bool fits = !entry.demoEligible || (referencesOk && TextFits(title) && TextFits(desc) && TextFits(status) && TextFits(label));
             allFits &= fits;
             if (!fits) rows.Add("HOVER_" + entry.id + ";WARN;title=" + TextFits(title) + "|desc=" + TextFits(desc) + "|status=" + TextFits(status) + "|card=" + TextFits(label));
             TreeCheck("NODE_" + entry.id, valid && (!entry.demoEligible || error <= 2f),
@@ -210,7 +228,7 @@ internal static partial class ScratchGameFeelQA
             TreeCheck("COLUMN_" + b, present, "authored header, footer, panel");
             var plate = content.Find("BranchHeaderPlate_" + b) as RectTransform;
             var body = panel as RectTransform;
-            bool separated = plate != null && body != null && plate.anchoredPosition.y - plate.rect.height * .5f > body.anchoredPosition.y + body.rect.height * .5f;
+            bool separated = plate != null && body != null && plate.anchoredPosition.y - plate.rect.height * .5f - (body.anchoredPosition.y + body.rect.height * .5f) >= 12f;
             TreeCheck("HEADER_SEPARATION_" + b, separated, "fixed header separated from branch body");
             layoutOk &= present && separated;
         }
