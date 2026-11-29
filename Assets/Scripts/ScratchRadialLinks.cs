@@ -100,13 +100,21 @@ public sealed class ScratchRadialLinks : MaskableGraphic
                 if (parent == null || !parent.demoEligible || BranchIndex(parent.id) != BranchIndex(entry.id)) continue;
                 Vector2 start = PositionOf(parent.id) + Vector2.down * 53f;
                 Vector2 end = PositionOf(entry.id) + Vector2.up * 53f;
-                float mid = (start.y + end.y) * .5f;
-                var a = new Vector2(start.x, mid);
-                var b = new Vector2(end.x, mid);
-                var tint = new Color32(145, 173, 157, 185);
-                DrawLine(vh, start, a, 2f, tint);
-                DrawLine(vh, a, b, 2f, tint);
-                DrawLine(vh, b, end, 2f, tint);
+                var tint = BranchColors[column];
+                if (Mathf.Abs(start.y - end.y) < 25f)
+                    DrawLine(vh, start, end, 2f, tint);
+                else
+                {
+                    // Nonadjacent dependencies route beside cards, not behind them.
+                    float lane = 113f;
+                    var a = new Vector2(lane, start.y - 8f);
+                    var b = new Vector2(lane, end.y + 8f);
+                    DrawLine(vh, start, new Vector2(start.x, a.y), 2f, tint);
+                    DrawLine(vh, new Vector2(start.x, a.y), a, 2f, tint);
+                    DrawLine(vh, a, b, 2f, tint);
+                    DrawLine(vh, b, new Vector2(end.x, b.y), 2f, tint);
+                    DrawLine(vh, new Vector2(end.x, b.y), end, 2f, tint);
+                }
             }
         }
     }

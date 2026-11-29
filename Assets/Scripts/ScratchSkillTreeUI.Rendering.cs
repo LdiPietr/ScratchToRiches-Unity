@@ -42,7 +42,8 @@ public sealed partial class ScratchSkillTreeUI
                 bool canBuy = purchasableIds.Contains(entry.id);
                 bool completed = level >= entry.maxLevel;
                 ScratchSkillMapNodeView.Render(control, entry, branch, BranchColors[branch],
-                    level, unavailable, locked, canBuy, completed, upgradeSprites);
+                    level, unavailable, locked, canBuy, completed, upgradeSprites,
+                    skills.GetPurchaseStatus(entry.id), skills.GetPrice(entry.id));
             }
         }
         if (navigation != null)

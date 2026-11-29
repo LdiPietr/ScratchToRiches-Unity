@@ -85,8 +85,7 @@ public sealed partial class ScratchSkillTreeUI
         }
         if (nextLevel != null)
             nextLevel.text = entry == null ? "" : skills.GetLevel(entry.id) >= entry.maxLevel ?
-                "LIVELLO MASSIMO" : "PROSSIMO LIVELLO   " + skills.GetLevel(entry.id) + " / " + entry.maxLevel +
-                "  >  " + (skills.GetLevel(entry.id) + 1) + " / " + entry.maxLevel;
+                "LIVELLO MASSIMO" : "PROSSIMO LIVELLO\n" + NextEffect(entry.id, skills.GetLevel(entry.id));
         if (cost != null)
             cost.text = entry != null && entry.demoEligible && skills.GetLevel(entry.id) < entry.maxLevel ?
                 "COSTO   " + skills.GetPrice(entry.id).ToString("N0") + " MONETE" : "";
@@ -111,6 +110,38 @@ public sealed partial class ScratchSkillTreeUI
             purchaseLabel.text = entry == null ? "SELEZIONA" : buy ? "ACQUISTA" :
                 skills.GetLevel(entry.id) >= entry.maxLevel ? "COMPLETATO" : "NON DISPONIBILE";
             purchaseLabel.color = buy ? new Color32(30,57,49,255) : new Color32(249,239,216,255);
+        }
+    }
+    private static string NextEffect(string id, int lv)
+    {
+        switch (id)
+        {
+            case "G01": return "+" + (lv * 2) + " > +" + ((lv + 1) * 2) + " px raggio";
+            case "G02": return "+" + (lv * 4) + " > +" + ((lv + 1) * 4) + " px iniziali";
+            case "G03": return lv + " > " + (lv + 1) + " tracce extra";
+            case "G04": return "Sblocca ventaglio a 3 tracce";
+            case "G05": return "+" + (lv * 3) + " > +" + ((lv + 1) * 3) + " px prima casella";
+            case "G06": return (85 - lv * 5) + "% > " + (80 - lv * 5) + "% soglia";
+            case "G07": return "Trascinamento tra caselle selezionate";
+            case "G08": return "Raggio x2,5 e 3 tracce extra";
+            case "C01": return "0 > 1 anteprima";
+            case "C02": return "1 > 2 anteprime";
+            case "C03": return "Sblocca Fortunato 4x4";
+            case "C04": return "2 > 3 anteprime";
+            case "C05": return "Sblocca Dorato 5x5";
+            case "C06": return "1 anteprima a scelta per biglietto";
+            case "C11": return (3 + lv) + " > " + (4 + lv) + " caselle grattabili";
+            case "E01": return "+" + (lv * 2) + " > +" + ((lv + 1) * 2) + " monete base";
+            case "E02": return "+" + (lv * 10) + "% > +" + ((lv + 1) * 10) + "% coppia";
+            case "E03": return "+" + (lv * 15) + "% > +" + ((lv + 1) * 15) + "% tris";
+            case "E04": return "+" + (lv * 20) + "% > +" + ((lv + 1) * 20) + "% poker/cinquina";
+            case "E05": return "+" + (lv * 3) + " > +" + ((lv + 1) * 3) + " monete rimborso";
+            case "E06": return "+5% per vincita consecutiva";
+            case "F01": return "Peso favorito 1 > 1,15";
+            case "F02": return "Peso favorito 1,15 > 1,35";
+            case "F03": return "Peso favorito 1,35 > 1,60";
+            case "F04": return "8 Dorato con jolly garantito";
+            default: return "Disponibile nel gioco completo";
         }
     }
 }
