@@ -23,6 +23,11 @@ public sealed class ScratchTicketChoiceUI : MonoBehaviour
     [SerializeField] private RectTransform[] previewRoots = new RectTransform[4];
     [SerializeField, Range(0f, 1f)] private float lockedPreviewBrightness = .55f;
     [SerializeField, Range(0f, 1f)] private float demoOnlyPreviewBrightness = .20f;
+    [SerializeField, Range(0f, 1f)] private float demoOnlyPanelBrightness = .4f;
+    [SerializeField, Range(0f, 1f)] private float demoOnlyDividerBrightness = .3f;
+    [SerializeField] private Image diamondPanel;
+    [SerializeField] private TMP_Text[] diamondStaticLabels;
+    [SerializeField] private Image[] diamondDividers;
     [SerializeField, Range(0f, 1f)] private float unaffordablePreviewBrightness = .8f;
     private readonly Image[][] previewImages = new Image[4][];
     [SerializeField] private RectTransform[] walletParts;
@@ -137,8 +142,16 @@ public sealed class ScratchTicketChoiceUI : MonoBehaviour
             int prize = game.TicketPrize(kind);
             bool unlocked = game.IsTicketUnlocked(kind);
             bool affordable = economy.Coins >= cost;
+            var unlock = ScratchSkillCatalogV2.Find(UnlockIds[i]);
+            bool fullGameOnly = ScratchSkillTree.DemoEdition && unlock != null && !unlock.demoEligible;
+            bool dimPanel = i == 3 && fullGameOnly && !unlocked;
+            float textBrightness = dimPanel ? demoOnlyPanelBrightness : 1f;
             if (ticketDetails[i] != null)
+            {
                 ticketDetails[i].text = cost == 0 ? "Gratis" : cost.ToString("N0");
+                if (i == 3) ticketDetails[i].color = Tint(Gold, textBrightness);
+            }
+            if (i == 3) RefreshDiamondPanel(dimPanel);
 
             for (int j = 0; j < 4; j++)
             {
@@ -150,13 +163,11 @@ public sealed class ScratchTicketChoiceUI : MonoBehaviour
                     cost, economy.ConsecutiveWinningTickets, Level).RequestedCoins;
                 bool attainable = game.MaxScratches >= j + 2;
                 value.text = award.ToString("N0");
-                value.color = attainable ? Gold : Muted;
+                value.color = Tint(attainable ? Gold : Muted, textBrightness);
                 if (prizeLabels[i, j] != null)
-                    prizeLabels[i, j].color = attainable ? Cream : Muted;
+                    prizeLabels[i, j].color = Tint(attainable ? Cream : Muted, textBrightness);
             }
             bool selectable = unlocked && affordable;
-            var unlock = ScratchSkillCatalogV2.Find(UnlockIds[i]);
-            bool fullGameOnly = ScratchSkillTree.DemoEdition && unlock != null && !unlock.demoEligible;
             RefreshPreview(i, unlocked, affordable, fullGameOnly);
             if (actionLabels[i] != null)
             {
@@ -185,6 +196,21 @@ public sealed class ScratchTicketChoiceUI : MonoBehaviour
         if (choicePanel.activeSelf != show)
             choicePanel.SetActive(show);
     }
+    private static Color Tint(Color color, float brightness) =>
+        new Color(color.r * brightness, color.g * brightness, color.b * brightness, color.a);
+
+    private void RefreshDiamondPanel(bool dim)
+    {
+        float brightness = dim ? demoOnlyPanelBrightness : 1f;
+        if (diamondPanel != null) diamondPanel.color = Tint(Color.white, brightness);
+        if (diamondStaticLabels != null)
+            foreach (var label in diamondStaticLabels)
+                if (label != null) label.color = Tint(Cream, brightness);
+        if (diamondDividers != null)
+            foreach (var divider in diamondDividers)
+                if (divider != null) divider.color = Tint(Color.white, dim ? demoOnlyDividerBrightness : 1f);
+    }
+
     // Only the existing artwork and its foil/frame images change tint.
     private void RefreshPreview(int index, bool unlocked, bool affordable, bool fullGameOnly)
     {

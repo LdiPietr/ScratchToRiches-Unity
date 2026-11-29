@@ -19073,6 +19073,17 @@ MonoBehaviour:
   - {fileID: 9900004019}
   lockedPreviewBrightness: 0.55
   demoOnlyPreviewBrightness: 0.2
+  demoOnlyPanelBrightness: 0.4
+  demoOnlyDividerBrightness: 0.3
+  diamondPanel: {fileID: 9900004004}
+  diamondStaticLabels:
+  - {fileID: 760000030183}
+  - {fileID: 760000030191}
+  diamondDividers:
+  - {fileID: 760000030187}
+  - {fileID: 760000030203}
+  - {fileID: 760000030215}
+  - {fileID: 760000030227}
   unaffordablePreviewBrightness: 0.8
   selectionHeader: {fileID: 760000010041}
   selectionUpgradeGroup: {fileID: 760000010961}
@@ -28202,7 +28213,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   m_Material: {fileID: 0}
-  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_Color: {r: 0.4, g: 0.4, b: 0.4, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -28430,8 +28441,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4284269290
-  m_fontColor: {r: 0.9176470588235294, g: 0.7607843137254902, b: 0.3607843137254902, a: 1}
+    rgba: 4280634974
+  m_fontColor: {r: 0.36705882352941177, g: 0.3043137254901961, b: 0.14431372549019608, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -91147,8 +91158,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4292407289
-  m_fontColor: {r: 0.9764705882352941, g: 0.9372549019607843, b: 0.8470588235294118, a: 1}
+    rgba: 4283850852
+  m_fontColor: {r: 0.3905882352941177, g: 0.37490196078431376, b: 0.33882352941176475, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -91268,7 +91279,7 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_Color: {r: 0.3, g: 0.3, b: 0.3, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -91359,8 +91370,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4292407289
-  m_fontColor: {r: 0.9764705882352941, g: 0.9372549019607843, b: 0.8470588235294118, a: 1}
+    rgba: 4283850852
+  m_fontColor: {r: 0.3905882352941177, g: 0.37490196078431376, b: 0.33882352941176475, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -91496,8 +91507,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4292407289
-  m_fontColor: {r: 0.9764705882352941, g: 0.9372549019607843, b: 0.8470588235294118, a: 1}
+    rgba: 4283850852
+  m_fontColor: {r: 0.3905882352941177, g: 0.37490196078431376, b: 0.33882352941176475, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -91633,8 +91644,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4284269290
-  m_fontColor: {r: 0.9176470588235294, g: 0.7607843137254902, b: 0.3607843137254902, a: 1}
+    rgba: 4280634974
+  m_fontColor: {r: 0.36705882352941177, g: 0.3043137254901961, b: 0.14431372549019608, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -91754,7 +91765,7 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_Color: {r: 0.3, g: 0.3, b: 0.3, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -91845,8 +91856,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4292407289
-  m_fontColor: {r: 0.9764705882352941, g: 0.9372549019607843, b: 0.8470588235294118, a: 1}
+    rgba: 4283850852
+  m_fontColor: {r: 0.3905882352941177, g: 0.37490196078431376, b: 0.33882352941176475, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -91982,8 +91993,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4284269290
-  m_fontColor: {r: 0.9176470588235294, g: 0.7607843137254902, b: 0.3607843137254902, a: 1}
+    rgba: 4280634974
+  m_fontColor: {r: 0.36705882352941177, g: 0.3043137254901961, b: 0.14431372549019608, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -92103,7 +92114,7 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_Color: {r: 0.3, g: 0.3, b: 0.3, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -92194,8 +92205,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4292407289
-  m_fontColor: {r: 0.9764705882352941, g: 0.9372549019607843, b: 0.8470588235294118, a: 1}
+    rgba: 4283850852
+  m_fontColor: {r: 0.3905882352941177, g: 0.37490196078431376, b: 0.33882352941176475, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -92331,8 +92342,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4284269290
-  m_fontColor: {r: 0.9176470588235294, g: 0.7607843137254902, b: 0.3607843137254902, a: 1}
+    rgba: 4280634974
+  m_fontColor: {r: 0.36705882352941177, g: 0.3043137254901961, b: 0.14431372549019608, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -92452,7 +92463,7 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_Color: {r: 0.3, g: 0.3, b: 0.3, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -92543,8 +92554,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4292407289
-  m_fontColor: {r: 0.9764705882352941, g: 0.9372549019607843, b: 0.8470588235294118, a: 1}
+    rgba: 4283850852
+  m_fontColor: {r: 0.3905882352941177, g: 0.37490196078431376, b: 0.33882352941176475, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -92680,8 +92691,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4284269290
-  m_fontColor: {r: 0.9176470588235294, g: 0.7607843137254902, b: 0.3607843137254902, a: 1}
+    rgba: 4280634974
+  m_fontColor: {r: 0.36705882352941177, g: 0.3043137254901961, b: 0.14431372549019608, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:

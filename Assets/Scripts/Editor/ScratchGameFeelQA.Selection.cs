@@ -18,6 +18,12 @@ internal static partial class ScratchGameFeelQA
         while (running && Time.realtimeSinceStartup < until);
     }
 
+    private static bool TintMatches(Color actual, Color original, float brightness) =>
+        Mathf.Abs(actual.r - original.r * brightness) < .01f &&
+        Mathf.Abs(actual.g - original.g * brightness) < .01f &&
+        Mathf.Abs(actual.b - original.b * brightness) < .01f &&
+        Mathf.Abs(actual.a - original.a) < .01f;
+
     private static IEnumerator RunSelection()
     {
         var chooser = game.GetComponent<ScratchTicketChoiceUI>();
@@ -101,7 +107,40 @@ internal static partial class ScratchGameFeelQA
                         Mathf.Abs(color.b - expected) < .01f && Mathf.Abs(color.a - 1f) < .01f;
                 }
                 var cardImage = cards[i].GetComponent<Image>();
-                previewOk &= cardImage != null && cardImage.color.r > .95f && cardImage.color.a > .95f;
+                bool dimPanel = i == 3 && fullGameOnly && !unlocked;
+                float panelBrightness = dimPanel ? .4f : 1f;
+                previewOk &= cardImage != null && Mathf.Abs(cardImage.color.r - panelBrightness) < .01f && cardImage.color.a > .95f;
+                if (i == 3)
+                {
+                    bool panelOk = true;
+                    var cream = (Color)new Color32(249,239,216,255);
+                    var gold = (Color)new Color32(234,194,92,255);
+                    var muted = (Color)new Color32(149,168,155,255);
+                    foreach (string name in new[] { "CostLabel", "PrizesHeading", "CostAndPrize" })
+                    {
+                        var item = cards[i].transform.Find(name)?.GetComponent<TMP_Text>();
+                        panelOk &= item != null && TintMatches(item.color, name == "CostAndPrize" ? gold : cream, panelBrightness);
+                    }
+                    for (int j = 0; j < 4; j++)
+                    {
+                        bool attainable = game.MaxScratches >= j + 2;
+                        var prizeLabel = cards[i].transform.Find("PrizeLabel_" + j)?.GetComponent<TMP_Text>();
+                        var prizeValue = cards[i].transform.Find("PrizeValue_" + j)?.GetComponent<TMP_Text>();
+                        panelOk &= prizeLabel != null && TintMatches(prizeLabel.color, attainable ? cream : muted, panelBrightness);
+                        panelOk &= prizeValue != null && TintMatches(prizeValue.color, attainable ? gold : muted, panelBrightness);
+                    }
+                    foreach (string name in new[] { "CostDivider", "PrizeDivider_0", "PrizeDivider_1", "PrizeDivider_2" })
+                    {
+                        var divider = cards[i].transform.Find(name)?.GetComponent<Image>();
+                        panelOk &= divider != null && TintMatches(divider.color, Color.white, dimPanel ? .3f : 1f);
+                    }
+                    var action = cards[i].transform.Find("ChoiceActionBackground")?.GetComponent<Image>();
+                    var icon = lockObject != null ? lockObject.GetComponent<Image>() : null;
+                    panelOk &= action != null && TintMatches(action.color, Color.white, 1f) && icon != null && TintMatches(icon.color, Color.white, 1f);
+                    if (dimPanel) panelOk &= label != null && TintMatches(label.color, cream, 1f);
+                    rows.Add(names[state]+"_DIAMOND_PANEL;"+(panelOk?"PASS":"FAIL")+";panel="+panelBrightness+"|action undimmed");
+                    ok &= panelOk;
+                }
                 rows.Add(names[state]+"_PREVIEW"+i+";"+(previewOk?"PASS":"FAIL")+";brightness="+expected+"|images="+images.Length);
                 ok &= previewOk;
                 var rect = cards[i].transform as RectTransform;
