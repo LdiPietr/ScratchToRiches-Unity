@@ -10,17 +10,6 @@ using UnityEngine.UI;
 [DisallowMultipleComponent]
 public sealed class ScratchRadialLinks : MaskableGraphic
 {
-    private static readonly Color32[] BranchColors =
-    {
-        new Color32(75, 160, 245, 150),
-        new Color32(232, 181, 81, 150),
-        new Color32(93, 213, 132, 150),
-        new Color32(235, 114, 177, 150),
-        new Color32(152, 129, 248, 150)
-    };
-
-    [SerializeField] private int column = -1;
-
     protected override void Awake()
     {
         base.Awake();
@@ -61,79 +50,7 @@ public sealed class ScratchRadialLinks : MaskableGraphic
         }
     }
 
-    private static int BranchIndex(string id)
-    {
-        if (string.IsNullOrEmpty(id)) return 0;
-        switch (id[0])
-        {
-            case 'G': return 0;
-            case 'C': return 1;
-            case 'E': return 2;
-            case 'F': return 3;
-            case 'A': return 4;
-            default: return 0;
-        }
-    }
-
-    private static Vector2 Position(int branch, int index)
-    {
-        int lanes = branch == 4 ? 2 : 4;
-        int ring = index / lanes + 1;
-        float angle = -90f + 72f * branch +
-            (index % lanes - (lanes - 1) * .5f) * 16f;
-        float radius = 230f + ring * 220f;
-        float radians = angle * Mathf.Deg2Rad;
-        return new Vector2(Mathf.Cos(radians), Mathf.Sin(radians)) * radius;
-    }
-
-    private string selectedId;
-
-    public void SetSelection(string id)
-    {
-        if (selectedId == id) return;
-        selectedId = id;
-        SetVerticesDirty();
-    }
-
-    protected override void OnPopulateMesh(VertexHelper vh)
-    {
-        vh.Clear();
-        if (column < 0 || column >= 4) return;
-        // An incoming arrow is a dependency reference, not a connection to
-        // the preceding row. The card lists the exact source IDs.
-        foreach (var entry in ScratchSkillCatalogV2.All)
-        {
-            if (!entry.demoEligible || BranchIndex(entry.id) != column ||
-                string.IsNullOrEmpty(entry.prerequisites)) continue;
-            Vector2 end = PositionOf(entry.id) + Vector2.up * 54f;
-            var tint = BranchColors[column];
-            tint.a = (byte)(selectedId == entry.id ? 255 : 170);
-            DrawLine(vh, end + Vector2.up * 10f, end, 2f, tint);
-            DrawLine(vh, end + new Vector2(-4f, 5f), end, 2f, tint);
-            DrawLine(vh, end + new Vector2(4f, 5f), end, 2f, tint);
-        }
-    }
-
-    private static void DrawLine(VertexHelper vh, Vector2 from, Vector2 to,
-        float width, Color32 tint)
-    {
-        Vector2 delta = to - from;
-        if (delta.sqrMagnitude < 1f) return;
-        Vector2 normal = new Vector2(-delta.y, delta.x).normalized * width * .5f;
-        int start = vh.currentVertCount;
-        AddVert(vh, from - normal, tint);
-        AddVert(vh, from + normal, tint);
-        AddVert(vh, to + normal, tint);
-        AddVert(vh, to - normal, tint);
-        vh.AddTriangle(start, start + 1, start + 2);
-        vh.AddTriangle(start, start + 2, start + 3);
-    }
-
-    private static void AddVert(VertexHelper vh, Vector2 pos, Color32 tint)
-    {
-        UIVertex v = UIVertex.simpleVert;
-        v.position = pos;
-        v.color = tint;
-        vh.AddVert(v);
-    }
+    // Dependency visualization is handled by exact source highlights in the
+    // authored cards. No arrow implies a dependency between neighboring rows.
+    protected override void OnPopulateMesh(VertexHelper vh) => vh.Clear();
 }
