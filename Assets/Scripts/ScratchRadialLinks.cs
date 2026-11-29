@@ -99,53 +99,18 @@ public sealed class ScratchRadialLinks : MaskableGraphic
     {
         vh.Clear();
         if (column < 0 || column >= 4) return;
-        // One visual grammar: source bottom port, orthogonal side rail,
-        // destination top port and downward arrow. Only the selected skill's
-        // incoming dependencies are shown, avoiding overlapping graph paths.
-        var entry = ScratchSkillCatalogV2.Find(selectedId);
-        if (entry == null || !entry.demoEligible || BranchIndex(entry.id) != column) return;
-        int railIndex = 0;
-        foreach (string raw in (entry.prerequisites ?? "").Split(';'))
+        // An incoming arrow is a dependency reference, not a connection to
+        // the preceding row. The card lists the exact source IDs.
+        foreach (var entry in ScratchSkillCatalogV2.All)
         {
-            if (string.IsNullOrEmpty(raw)) continue;
-            var parent = ScratchSkillCatalogV2.Find(raw.Split(':')[0]);
-            if (parent == null || !parent.demoEligible || BranchIndex(parent.id) != column) continue;
-            float lane = railIndex++ % 2 == 0 ? 113f : -119f;
-            Vector2 start = PositionOf(parent.id) + Vector2.down * 53f;
-            Vector2 end = PositionOf(entry.id) + Vector2.up * 53f;
-            // Offset the two destination ports to avoid merging two inputs.
-            if (railIndex > 1) end.x -= 18f;
-            else end.x += 18f;
-            var a = new Vector2(lane, start.y - 6f);
-            var b = new Vector2(lane, end.y + 8f);
+            if (!entry.demoEligible || BranchIndex(entry.id) != column ||
+                string.IsNullOrEmpty(entry.prerequisites)) continue;
+            Vector2 end = PositionOf(entry.id) + Vector2.up * 54f;
             var tint = BranchColors[column];
-            tint.a = 255;
-            DrawConnector(vh, start, new Vector2(start.x, a.y), tint);
-            DrawConnector(vh, new Vector2(start.x, a.y), a, tint);
-            DrawConnector(vh, a, b, tint);
-            DrawConnector(vh, b, new Vector2(end.x, b.y), tint);
-            DrawConnector(vh, new Vector2(end.x, b.y), end, tint);
+            tint.a = (byte)(selectedId == entry.id ? 255 : 170);
+            DrawLine(vh, end + Vector2.up * 10f, end, 2f, tint);
             DrawLine(vh, end + new Vector2(-4f, 5f), end, 2f, tint);
             DrawLine(vh, end + new Vector2(4f, 5f), end, 2f, tint);
-        }
-    }
-
-    private static void DrawConnector(VertexHelper vh, Vector2 from, Vector2 to, Color32 tint)
-    {
-        DrawLine(vh, from, to, 4f, new Color32(12, 24, 20, 220));
-        DrawLine(vh, from, to, 2f, tint);
-    }
-
-    private static void DrawRing(VertexHelper vh, Vector2 center,
-        float radius, float width, Color32 tint, int segments)
-    {
-        for (int i = 0; i < segments; i++)
-        {
-            float a = Mathf.PI * 2f * i / segments;
-            float b = Mathf.PI * 2f * (i + 1) / segments;
-            Vector2 start = center + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * radius;
-            Vector2 end = center + new Vector2(Mathf.Cos(b), Mathf.Sin(b)) * radius;
-            DrawLine(vh, start, end, width, tint);
         }
     }
 
