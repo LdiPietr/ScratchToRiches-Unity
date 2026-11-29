@@ -32,31 +32,31 @@ public sealed class ScratchRadialLinks : MaskableGraphic
     {
         switch (stableId)
         {
-            case "G01": return new Vector2(0, 385);
-            case "G02": return new Vector2(0, 235);
-            case "G03": return new Vector2(0, 85);
-            case "G04": return new Vector2(-61, -65);
-            case "G05": return new Vector2(61, -65);
-            case "G06": return new Vector2(-61, -215);
-            case "G07": return new Vector2(61, -215);
-            case "G08": return new Vector2(0, -365);
-            case "C01": return new Vector2(0, 385);
-            case "C03": return new Vector2(-61, 235);
-            case "C11": return new Vector2(61, 235);
-            case "C02": return new Vector2(0, 85);
-            case "C04": return new Vector2(0, -65);
-            case "C05": return new Vector2(0, -215);
-            case "C06": return new Vector2(0, -365);
-            case "E01": return new Vector2(0, 235);
-            case "E02": return new Vector2(-61, 85);
-            case "E05": return new Vector2(61, 85);
-            case "E03": return new Vector2(-61, -65);
-            case "E06": return new Vector2(61, -65);
-            case "E04": return new Vector2(0, -215);
-            case "F01": return new Vector2(0, 235);
-            case "F02": return new Vector2(0, 85);
-            case "F03": return new Vector2(0, -65);
-            case "F04": return new Vector2(0, -215);
+            case "G01": return new Vector2(-3, 448);
+            case "G02": return new Vector2(-3, 322);
+            case "G03": return new Vector2(-3, 196);
+            case "G04": return new Vector2(-3, 70);
+            case "G05": return new Vector2(-3, -56);
+            case "G06": return new Vector2(-3, -182);
+            case "G07": return new Vector2(-3, -308);
+            case "G08": return new Vector2(-3, -434);
+            case "C01": return new Vector2(-3, 385);
+            case "C03": return new Vector2(-3, 259);
+            case "C02": return new Vector2(-3, 7);
+            case "C04": return new Vector2(-3, -119);
+            case "C05": return new Vector2(-3, -245);
+            case "C06": return new Vector2(-3, -371);
+            case "C11": return new Vector2(-3, 133);
+            case "E01": return new Vector2(-3, 322);
+            case "E02": return new Vector2(-3, 196);
+            case "E03": return new Vector2(-3, -56);
+            case "E04": return new Vector2(-3, -308);
+            case "E05": return new Vector2(-3, 70);
+            case "E06": return new Vector2(-3, -182);
+            case "F01": return new Vector2(-3, 204);
+            case "F02": return new Vector2(-3, 78);
+            case "F03": return new Vector2(-3, -48);
+            case "F04": return new Vector2(-3, -174);
             default: return Vector2.zero;
         }
     }
@@ -98,8 +98,8 @@ public sealed class ScratchRadialLinks : MaskableGraphic
                 var parts = raw.Split(':');
                 var parent = ScratchSkillCatalogV2.Find(parts[0]);
                 if (parent == null || !parent.demoEligible || BranchIndex(parent.id) != BranchIndex(entry.id)) continue;
-                Vector2 start = PositionOf(parent.id) + Vector2.down * 62f;
-                Vector2 end = PositionOf(entry.id) + Vector2.up * 62f;
+                Vector2 start = PositionOf(parent.id) + Vector2.down * 53f;
+                Vector2 end = PositionOf(entry.id) + Vector2.up * 53f;
                 float mid = (start.y + end.y) * .5f;
                 var a = new Vector2(start.x, mid);
                 var b = new Vector2(end.x, mid);

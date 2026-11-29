@@ -192,7 +192,7 @@ internal static partial class ScratchGameFeelQA
                     inside &= view.Contains((Vector2)scroll.viewport.InverseTransformPoint(corner));
             }
             TreeCheck("SCROLL_REVEAL_" + item.Key, inside, "node fully inside its branch viewport");
-            layoutOk &= inside && rt.rect.height >= 120;
+            layoutOk &= inside && rt.rect.height >= 100 && rt.rect.width >= 210;
         }
         ui.OpenOverview();
         Canvas.ForceUpdateCanvases();
