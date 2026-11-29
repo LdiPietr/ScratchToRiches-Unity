@@ -65,7 +65,7 @@ public sealed partial class ScratchSkillTreeUI
                     {
                         float fraction = total == 0 ? 0f : (float)unlocked / total;
                         progress.localScale = new Vector3(fraction, 1f, 1f);
-                        progress.anchoredPosition = new Vector2(-530 + b * 265 - 95 * (1f - fraction), 273);
+                        progress.anchoredPosition = new Vector2(-530 + b * 265 - 95 * (1f - fraction), 293);
                     }
                 }
         }
