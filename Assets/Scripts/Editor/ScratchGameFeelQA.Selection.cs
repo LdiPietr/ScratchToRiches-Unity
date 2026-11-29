@@ -101,11 +101,11 @@ internal static partial class ScratchGameFeelQA
                     game.CurrentTicketKind == ScratchGameManager.TicketKind.Fortunato &&
                     wallet.Coins == 0 && !chooser.ChoicePanelVisible;
             }
-            bool headerOk = upgrade.gameObject.activeInHierarchy == (state != 5);
+            bool headerOk = !upgrade.gameObject.activeInHierarchy && !upgrade.gameObject.activeSelf;
             for (int i = 0; i < 3; i++)
                 headerOk &= Vector2.Distance(parts[i].anchoredPosition, home[i]) < .01f &&
                     Vector2.Distance(parts[i].sizeDelta, sizes[i]) < .01f;
-            rows.Add(names[state]+"_HEADER;"+(headerOk?"PASS":"FAIL")+";wallet fixed|upgrade visibility");
+            rows.Add(names[state]+"_HEADER;"+(headerOk?"PASS":"FAIL")+";wallet fixed|redundant header upgrade hidden");
             ok &= headerOk;
             rows.Add(names[state]+";"+(ok?"PASS":"FAIL")+";wallet="+wallet.Coins+"|children="+count);
             ScreenCapture.CaptureScreenshot(Path.Combine(directory,"selection_"+state.ToString("D2")+".png"));
