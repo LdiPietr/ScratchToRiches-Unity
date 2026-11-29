@@ -33,6 +33,20 @@ internal static partial class ScratchGameFeelQA
         var cards = new Button[4];
         for (int i = 0; i < 4; i++) cards[i] = buttons.GetArrayElementAtIndex(i).objectReferenceValue as Button;
         if (Array.Exists(cards, b => b == null)) { Finish("Card mancante"); yield break; }
+        var walletParts = so.FindProperty("walletParts");
+        var upgrade = so.FindProperty("selectionUpgradeGroup").objectReferenceValue as RectTransform;
+        if (walletParts == null || walletParts.arraySize != 3 || upgrade == null)
+        { Finish("Header non cablato"); yield break; }
+        var parts = new RectTransform[3];
+        var home = new Vector2[3];
+        var sizes = new Vector2[3];
+        for (int i = 0; i < 3; i++)
+        {
+            parts[i] = walletParts.GetArrayElementAtIndex(i).objectReferenceValue as RectTransform;
+            if (parts[i] == null) { Finish("Saldo non cablato"); yield break; }
+            home[i] = parts[i].anchoredPosition;
+            sizes[i] = parts[i].sizeDelta;
+        }
         int count = panel.GetComponentsInChildren<Transform>(true).Length;
         string[] names = {"INITIAL","FORTUNATO","DORATO","LOW_BALANCE","EXACT_BALANCE","PURCHASE"};
         int[] balances = {0,500,500,9,10,10};
@@ -87,6 +101,12 @@ internal static partial class ScratchGameFeelQA
                     game.CurrentTicketKind == ScratchGameManager.TicketKind.Fortunato &&
                     wallet.Coins == 0 && !chooser.ChoicePanelVisible;
             }
+            bool headerOk = upgrade.gameObject.activeInHierarchy == (state != 5);
+            for (int i = 0; i < 3; i++)
+                headerOk &= Vector2.Distance(parts[i].anchoredPosition, home[i]) < .01f &&
+                    Vector2.Distance(parts[i].sizeDelta, sizes[i]) < .01f;
+            rows.Add(names[state]+"_HEADER;"+(headerOk?"PASS":"FAIL")+";wallet fixed|upgrade visibility");
+            ok &= headerOk;
             rows.Add(names[state]+";"+(ok?"PASS":"FAIL")+";wallet="+wallet.Coins+"|children="+count);
             ScreenCapture.CaptureScreenshot(Path.Combine(directory,"selection_"+state.ToString("D2")+".png"));
             yield return Hold(.4f);

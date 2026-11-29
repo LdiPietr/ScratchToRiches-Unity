@@ -20,12 +20,9 @@ public sealed class ScratchTicketChoiceUI : MonoBehaviour
     [SerializeField] private Sprite chooseSprite, lockedSprite;
     [SerializeField] private RectTransform selectionHeader, selectionUpgradeGroup;
     [SerializeField] private RectTransform[] walletParts;
-    private Vector2[] walletHomePositions;
-    private Vector2[] walletHomeSizes;
     private readonly TMP_Text[,] prizeLabels = new TMP_Text[4, 4];
     private static readonly Color Muted = new Color32(149, 168, 155, 255);
     private static readonly Color Gold = new Color32(234, 194, 92, 255);
-    private bool headerMoved;
     private ScratchSkillTree skills;
     private readonly TMP_Text[,] prizeValues = new TMP_Text[4, 4];
     private readonly GameObject[] locks = new GameObject[4];
@@ -60,17 +57,6 @@ public sealed class ScratchTicketChoiceUI : MonoBehaviour
         }
 
         skills = GetComponent<ScratchSkillTree>();
-        if (selectionHeader != null && selectionUpgradeGroup != null && walletParts != null)
-        {
-            walletHomePositions = new Vector2[walletParts.Length];
-            walletHomeSizes = new Vector2[walletParts.Length];
-            for (int j = 0; j < walletParts.Length; j++)
-            {
-                if (walletParts[j] == null) continue;
-                walletHomePositions[j] = walletParts[j].anchoredPosition;
-                walletHomeSizes[j] = walletParts[j].sizeDelta;
-            }
-        }
         buttonActions = new UnityAction[4];
         for (int i = 0; i < 4; i++)
         {
@@ -185,24 +171,10 @@ public sealed class ScratchTicketChoiceUI : MonoBehaviour
         }
 
         if (statusLabel != null) statusLabel.gameObject.SetActive(false);
-        SyncHeader(show);
 
         if (choicePanel.activeSelf != show)
             choicePanel.SetActive(show);
     }
     private int Level(ScratchSkillTree.SkillId id) => skills != null ? skills.GetLevel(id) : 0;
 
-    // Move the live wallet for ticket selection; the upgrade button belongs to the selection overlay.
-    private void SyncHeader(bool show)
-    {
-        // The upgrade button is authored under TicketChoiceOverlay; its visibility follows that screen.
-        if (walletHomePositions == null || headerMoved == show) return;
-        headerMoved = show;
-        for (int i = 0; i < walletParts.Length; i++)
-        {
-            if (walletParts[i] == null) continue;
-            walletParts[i].anchoredPosition = walletHomePositions[i] + (show ? Vector2.left * 460 : Vector2.zero);
-            walletParts[i].sizeDelta = show && i == 2 ? new Vector2(310, walletHomeSizes[i].y) : walletHomeSizes[i];
-        }
-    }
 }
