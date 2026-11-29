@@ -129,7 +129,7 @@ internal static partial class ScratchGameFeelQA
             Canvas.ForceUpdateCanvases();
             bool fits = !entry.demoEligible || (TextFits(title) && TextFits(desc) && TextFits(status) && TextFits(label));
             allFits &= fits;
-            if (!fits) rows.Add("HOVER_" + entry.id + ";WARN;possible text overflow");
+            if (!fits) rows.Add("HOVER_" + entry.id + ";WARN;title=" + TextFits(title) + "|desc=" + TextFits(desc) + "|status=" + TextFits(status) + "|card=" + TextFits(label));
             TreeCheck("NODE_" + entry.id, valid, "position_error=" + Num(error));
             catalog &= valid && (entry.demoEligible || !skills.CanPurchase(entry.id));
             manifest.Add(string.Join(";", new[] { entry.id, Safe(entry.branch), Safe(entry.title),
@@ -160,6 +160,15 @@ internal static partial class ScratchGameFeelQA
             layoutOk &= present;
         }
         layoutOk &= content.Find("FullGameAutomation") != null;
+        var detailPanel = title.transform.parent;
+        var detailIcon = detailPanel.Find("SelectedSkillIcon")?.GetComponent<Image>();
+        var detailNext = detailPanel.Find("SkillNextLevel")?.GetComponent<TMP_Text>();
+        var detailCost = detailPanel.Find("SkillCost")?.GetComponent<TMP_Text>();
+        ui.RevealSkill("G01");
+        Canvas.ForceUpdateCanvases();
+        bool detailOk = detailIcon != null && detailIcon.enabled && detailIcon.sprite != null && detailIcon.color.a > .9f && TextFits(detailNext) && TextFits(detailCost);
+        TreeCheck("DETAIL_FIELDS", detailOk, "selected icon, next level, cost");
+        layoutOk &= detailOk;
         layoutOk &= parent.Find("SkillDetailsSidePanel") != null;
         var scrolls = content.GetComponentsInChildren<ScrollRect>(true);
         layoutOk &= scrolls.Length == 4;

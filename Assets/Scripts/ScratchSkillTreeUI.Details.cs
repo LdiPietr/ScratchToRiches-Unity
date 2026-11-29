@@ -25,8 +25,7 @@ public sealed partial class ScratchSkillTreeUI
                 return "SERVONO " + skills.GetPrice(entry.id).ToString("N0") +
                     " MONETE · SALDO " + economy.Coins.ToString("N0");
             case ScratchPurchaseStatus.Available:
-                return "ACQUISTABILE · COSTO " + skills.GetPrice(entry.id).ToString("N0") +
-                    " MONETE";
+                return "ACQUISTABILE";
             default:
                 return "ABILITA' NON DISPONIBILE";
         }
@@ -65,28 +64,12 @@ public sealed partial class ScratchSkillTreeUI
         {
             int level = skills.GetLevel(entry.id);
             selectedTitle.text = entry.title + "\nLivello " + level + " / " + entry.maxLevel;
-            selectedDescription.text = "EFFETTO\n" + entry.description + "\n\nREQUISITI\n" + skills.RequirementText(entry.id);
+            string requirements = skills.RequirementText(entry.id);
+            selectedDescription.text = "EFFETTO\n" + entry.description + "\n\nREQUISITI\n" + (string.IsNullOrWhiteSpace(requirements) ? "Nessuno" : requirements);
             if (entry.id == "G04") selectedDescription.text += "  [F: VENTAGLIO]";
             if (entry.id == "G08") selectedDescription.text += "  [SHIFT + GRATTA: TITANICO]";
             if (entry.id == "C06") selectedDescription.text += "  [DESTRO/CTRL+CLIC: ISPEZIONA]";
-            string selectedStatus = SkillStatus(entry);
-            bool selectedBuy = skills.CanPurchase(entry.id);
-            // Remind the player of their actual affordable next step EVEN
-            // when inspecting a locked or already-completed node.
-            if (!selectedBuy && purchasableIds.Count > 0)
-            {
-                string id = purchasableIds[0];
-                statusLabel.text = "ORA PUOI COMPRARE " + id +
-                    " (" + skills.GetPrice(id).ToString("N0") +
-                    ") · TAB PER TROVARLO  |  " + selectedStatus;
-            }
-            else
-                statusLabel.text = selectedStatus;
-            statusLabel.color = selectedBuy || purchasableIds.Count > 0
-                ? new Color(0.39f, 1f, 0.46f)
-                : skills.GetLevel(entry.id) >= entry.maxLevel
-                    ? new Color(0.49f, 0.83f, 1f)
-                    : new Color(1f, 0.79f, 0.38f);
+            statusLabel.text = SkillStatus(entry);
         }
         statusLabel.fontStyle = FontStyles.Normal;
         statusLabel.color = new Color(.91f,.80f,.54f);
