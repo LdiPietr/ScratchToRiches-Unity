@@ -180,20 +180,35 @@ internal static partial class ScratchGameFeelQA
             bool referencesOk = true;
             if (entry.demoEligible)
             {
-                referencesOk = label != null && label.text.Contains(entry.id + " · LV");
+                var requiredIds = new HashSet<string>();
+                referencesOk = label != null && label.text.Contains(entry.title);
                 foreach (string raw in (entry.prerequisites ?? "").Split(';'))
                 {
                     if (string.IsNullOrEmpty(raw)) continue;
                     string sourceId = raw.Split(':')[0];
-                    referencesOk &= label != null && label.text.Contains(sourceId) && desc.text.Contains(sourceId);
-                    if (nodes.TryGetValue(sourceId, out var sourceNode))
-                    {
-                        var ring = sourceNode.transform.Find("SelectionBorder");
-                        referencesOk &= ring != null && ring.gameObject.activeSelf;
-                    }
-                    else referencesOk = false;
+                    requiredIds.Add(sourceId);
+                    var source = ScratchSkillCatalogV2.Find(sourceId);
+                    referencesOk &= source != null && desc.text.Contains(source.title);
                 }
-                TreeCheck("DEPENDENCY_REFERENCE_" + entry.id, referencesOk, "all exact prerequisite IDs shown and source highlights active");
+                if (requiredIds.Count > 0)
+                    referencesOk &= label != null && label.text.Contains(requiredIds.Count +
+                        (requiredIds.Count == 1 ? " requisito" : " requisiti"));
+                foreach (var pair in nodes)
+                {
+                    bool expected = pair.Key == entry.id || requiredIds.Contains(pair.Key);
+                    var ring = pair.Value.transform.Find("SelectionBorder");
+                    var face = pair.Value.transform.Find("SelectionFace");
+                    referencesOk &= ring != null && face != null && ring.gameObject.activeSelf == expected &&
+                        face.gameObject.activeSelf == expected;
+                    if (expected && face != null)
+                    {
+                        var actual = face.GetComponent<Image>();
+                        var original = pair.Value.transform.Find("CardFace")?.GetComponent<Image>();
+                        referencesOk &= actual != null && original != null &&
+                            actual.color == original.color;
+                    }
+                }
+                TreeCheck("DEPENDENCY_REFERENCE_" + entry.id, referencesOk, "exact required names, counts, outlines and preserved card faces");
             }
             bool fits = !entry.demoEligible || (referencesOk && TextFits(title) && TextFits(desc) && TextFits(status) && TextFits(label));
             allFits &= fits;
@@ -333,6 +348,7 @@ internal static partial class ScratchGameFeelQA
         TreeStage("PURCHASE_STATES", statesOk);
 
         bool clickOk = target != null && nodes.ContainsKey(target);
+        var buyLabel = Ref<TMP_Text>(so, "purchaseLabel");
         if (clickOk)
         {
             var node = nodes[target];
@@ -341,6 +357,10 @@ internal static partial class ScratchGameFeelQA
             int level = skills.GetLevel(target), coins = wallet.Coins, price = skills.GetPrice(target);
             node.OnPointerClick(pointer);
             yield return TreeShot("06_selected");
+            bool purchaseTextOk = TextFits(buyLabel) && buyLabel.color.r > .9f &&
+                buyLabel.text.Contains(price.ToString("N0"));
+            TreeCheck("PURCHASE_LABEL", purchaseTextOk, "cream text and exact price");
+            clickOk &= purchaseTextOk;
             clickOk &= skills.GetLevel(target) == level && wallet.Coins == coins;
             var selection = node.transform.Find("SelectionBorder");
             bool selected = selection != null && selection.gameObject.activeInHierarchy;
