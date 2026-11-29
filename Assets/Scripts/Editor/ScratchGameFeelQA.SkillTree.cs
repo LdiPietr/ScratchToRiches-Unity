@@ -84,6 +84,7 @@ internal static partial class ScratchGameFeelQA
         bool catalog = duplicates == 0 && nodes.Count == 90 && ScratchSkillCatalogV2.All.Count == 90 &&
             !links.raycastTarget && viewport.GetComponent<RectMask2D>() != null;
         int demo = 0, edges = 0, overlaps = 0, misaligned = 0;
+        int visible = 0; bool allFits = true;
         var geometry = new List<KeyValuePair<string, Rect>>();
         var manifest = new List<string> {
             "id;branch;title;demo;chapter;level;max_level;price;status;prerequisites;x;y;width;height;position_error;icon;description;hover_fits"
@@ -98,21 +99,22 @@ internal static partial class ScratchGameFeelQA
             var label = node.GetComponentInChildren<TMP_Text>(true);
             var hold = new SerializedObject(node);
             var fill = Ref<Image>(hold, "progressFill");
-            bool valid = rt != null && node.gameObject.activeInHierarchy && icon != null &&
+            bool valid = rt != null && node.gameObject.activeInHierarchy == entry.demoEligible && icon != null &&
                 icon.sprite != null && label != null && fill != null && !fill.raycastTarget &&
-                Mathf.Abs(rt.rect.width - rt.rect.height) < .1f;
+                (!entry.demoEligible || (rt.rect.width > 0 && rt.rect.height > 0));
             if (rt == null) { catalog = false; continue; }
             Vector2 local = content.InverseTransformPoint(rt.TransformPoint(rt.rect.center));
             float error = Vector2.Distance(local, ScratchRadialLinks.PositionOf(entry.id));
-            if (error > 2f) misaligned++;
+            if (entry.demoEligible && error > 2f) misaligned++;
+            if (entry.demoEligible && node.gameObject.activeInHierarchy) visible++;
             var corners = new Vector3[4]; rt.GetWorldCorners(corners);
             Vector2 lo = content.InverseTransformPoint(corners[0]);
             Vector2 hi = content.InverseTransformPoint(corners[2]);
             Rect bounds = Rect.MinMaxRect(lo.x, lo.y, hi.x, hi.y);
-            foreach (var old in geometry)
+            if (entry.demoEligible) foreach (var old in geometry)
                 if (bounds.Overlaps(old.Value))
                 { overlaps++; rows.Add("OVERLAP;WARN;" + old.Key + "|" + entry.id); }
-            geometry.Add(new KeyValuePair<string, Rect>(entry.id, bounds));
+            if (entry.demoEligible) geometry.Add(new KeyValuePair<string, Rect>(entry.id, bounds));
             foreach (string raw in (entry.prerequisites ?? "").Split(';'))
             {
                 if (string.IsNullOrEmpty(raw)) continue;
@@ -125,7 +127,8 @@ internal static partial class ScratchGameFeelQA
             }
             ui.HoverSkill(entry.id);
             Canvas.ForceUpdateCanvases();
-            bool fits = TextFits(title) && TextFits(desc) && TextFits(status);
+            bool fits = !entry.demoEligible || (TextFits(title) && TextFits(desc) && TextFits(status) && TextFits(label));
+            allFits &= fits;
             if (!fits) rows.Add("HOVER_" + entry.id + ";WARN;possible text overflow");
             TreeCheck("NODE_" + entry.id, valid, "position_error=" + Num(error));
             catalog &= valid && (entry.demoEligible || !skills.CanPurchase(entry.id));
@@ -140,45 +143,38 @@ internal static partial class ScratchGameFeelQA
         File.WriteAllLines(Path.Combine(directory, "skill_tree_nodes.csv"), manifest);
         rows.Add("GEOMETRY;INFO;nodes=" + nodes.Count + "|demo=" + demo + "|edges=" + edges +
             "|overlaps=" + overlaps + "|misaligned=" + misaligned);
-        TreeStage("CATALOG_AND_WIRING", catalog && demo == 25);
-        nav.SetZoom(.01f, Vector2.zero); core.onClick.Invoke();
-        yield return TreeShot("01_overview");
-        bool navOk = nav.Zoom > 0 && nav.Zoom < .5f;
-        float min = nav.Zoom;
-        plus.onClick.Invoke(); navOk &= nav.Zoom > min;
-        minus.onClick.Invoke(); navOk &= Mathf.Abs(nav.Zoom - min) < .01f;
-        nav.SetZoom(10f, Vector2.zero); navOk &= nav.Zoom <= 2f && nav.Zoom > min;
-        foreach (string prefix in new[] { "G", "C", "E", "F", "A" })
+        TreeStage("CATALOG_AND_WIRING", catalog && demo == 25 && visible == 25);
+        ui.OpenOverview();
+        nav.SetZoom(1f, Vector2.zero);
+        yield return TreeShot("01_columns");
+        bool layoutOk = Mathf.Abs(nav.Zoom - 1f) < .01f && overlaps == 0 && misaligned == 0 && allFits;
+        var parent = viewport.transform.parent;
+        for (int b = 0; b < 5; b++)
         {
-            ScratchSkillCatalogV2.Entry entry = null;
-            foreach (var e in ScratchSkillCatalogV2.All) if (e.id.StartsWith(prefix)) { entry = e; break; }
-            if (entry == null) { navOk = false; continue; }
-            nav.SetZoom(.95f, Vector2.zero);
-            ui.RevealSkill(entry.id);
-            yield return TreeShot("02_branch_" + prefix);
-            if (nodes.TryGetValue(entry.id, out var node))
-            {
-                Vector2 center = viewport.InverseTransformPoint(node.transform.position);
-                navOk &= viewport.rect.Contains(center);
-            }
-            else navOk = false;
+            var header = content.Find("BranchHeader_" + b);
+            var footer = content.Find("BranchFooter_" + b);
+            var panel = content.Find("BranchPanel_" + b);
+            bool present = header != null && footer != null && panel != null &&
+                header.gameObject.activeInHierarchy && footer.gameObject.activeInHierarchy && panel.gameObject.activeInHierarchy;
+            TreeCheck("COLUMN_" + b, present, "authored header, footer, panel");
+            layoutOk &= present;
         }
-        // Exercise actual pan callbacks with a synthetic pointer gesture.
-        nav.SetZoom(1f, Vector2.zero); core.onClick.Invoke();
-        Vector2 home = content.anchoredPosition;
-        var canvas = viewport.GetComponentInParent<Canvas>();
-        Camera cam = canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay ? canvas.worldCamera : null;
-        Vector2 screen = RectTransformUtility.WorldToScreenPoint(cam, viewport.TransformPoint(viewport.rect.center));
-        var drag = new PointerEventData(EventSystem.current) { button = PointerEventData.InputButton.Left, position = screen };
-        // Screen-space overlay is the production map; for other canvases record limitation.
-        if (cam == null)
+        layoutOk &= content.Find("FullGameAutomation") != null;
+        layoutOk &= parent.Find("SkillDetailsSidePanel") != null;
+        foreach (var item in geometry)
         {
-            nav.OnBeginDrag(drag); drag.position += new Vector2(80, 30); nav.OnDrag(drag); nav.OnEndDrag(drag);
-            navOk &= Vector2.Distance(home, content.anchoredPosition) > 1f;
+            Rect b = item.Value;
+            bool inside = viewport.rect.Contains(b.min) && viewport.rect.Contains(b.max);
+            TreeCheck("BOUNDS_" + item.Key, inside, "fixed viewport");
+            layoutOk &= inside;
         }
-        else rows.Add("PAN;WARN;non-overlay canvas requires manual gesture");
-        core.onClick.Invoke(); navOk &= content.anchoredPosition.sqrMagnitude < 1f;
-        TreeStage("NAVIGATION", navOk);
+        foreach (string id in new[] { "G01", "C11", "E01", "F01" })
+        {
+            ui.RevealSkill(id);
+            yield return TreeShot("02_branch_" + id);
+            layoutOk &= TextFits(title) && TextFits(desc) && TextFits(status);
+        }
+        TreeStage("COLUMNS_AND_GEOMETRY", layoutOk);
 
         int oldCoins = wallet.Coins;
         if (oldCoins > 0) wallet.TrySpendCoins(oldCoins);
@@ -201,7 +197,7 @@ internal static partial class ScratchGameFeelQA
             if (target == null && buy) target = e.id;
             if (!nodes.TryGetValue(e.id, out var node)) { statesOk = false; continue; }
             var outline = node.GetComponent<Outline>();
-            bool bright = outline != null && outline.enabled;
+            bool bright = node.GetComponent<Image>() != null && node.GetComponent<Image>().color.r > .8f;
             statesOk &= bright == buy && (e.demoEligible || !buy);
             var small = node.GetComponentInChildren<TMP_Text>(true);
             stateRows.Add(e.id + ";" + ScratchRadialProgression.ChapterOf(e.id) + ";" + skills.GetLevel(e.id) +
@@ -214,8 +210,8 @@ internal static partial class ScratchGameFeelQA
             yield return TreeShot("05_state_" + pair.Key);
         }
         int currentOutlines = nav.GetComponentsInChildren<Outline>(true).Length;
-        rows.Add("RUNTIME_OUTLINES;WARN;before=" + initialOutlines + "|after=" + currentOutlines +
-            "|renderer can add Outline at runtime; author in scene in next pass");
+        TreeCheck("NO_RUNTIME_OUTLINES", currentOutlines == initialOutlines, "before=" + initialOutlines + "|after=" + currentOutlines);
+        statesOk &= currentOutlines == initialOutlines;
         TreeStage("PURCHASE_STATES", statesOk);
 
         bool clickOk = target != null && nodes.ContainsKey(target);
@@ -235,7 +231,7 @@ internal static partial class ScratchGameFeelQA
                 nodes.TryGetValue(blocked, out var blockedNode))
             {
                 int balance = wallet.Coins, before = skills.GetLevel(blocked);
-                blockedNode.OnPointerClick(pointer);
+                ui.RevealSkill(blocked);
                 clickOk &= !ui.QaClickSelectedPurchase();
                 clickOk &= balance == wallet.Coins && before == skills.GetLevel(blocked);
             }
@@ -246,13 +242,11 @@ internal static partial class ScratchGameFeelQA
         TreeStage("CLOSE_AND_RETURN", flow.CanShowTicketChoices && !flow.ShopOpen);
         yield return TreeShot("08_return");
         File.WriteAllLines(Path.Combine(directory, "skill_tree_plan.txt"), new[] {
-            "SCRATCHAHOLIC - BASELINE AUDIT (not a visual score)",
-            "P0: any FAIL in checks; inspect purchase/navigation and missing wiring first.",
-            "P1: inspect node overlaps (" + overlaps + "), link-position errors (" + misaligned + "), hover overflow warnings, runtime Outline.",
-            "P2: compare overview and five branch captures for spacing, visual hierarchy, branch identity and demo-only contrast.",
-            "P3: refine details, finder, selection and purchase feedback using video.",
-            "Coverage: early isolated profile plus synthetic balance; no full progression, no real reward-popup entry, no audio.",
-            "Do not change economic balance or autoplay based on this fixture alone."
+            "SCRATCHAHOLIC - FIVE COLUMN QA",
+            "25 visible demo cards; 65 full-game entries retained but hidden.",
+            "Geometry: overlaps=" + overlaps + "; alignment errors=" + misaligned,
+            "Coverage: direct shop entry, isolated profile, synthetic balance, single-click purchase, return.",
+            "Visual fidelity requires comparing captured images with the approved mockup."
         });
         Finish(passed == ExpectedCases ? "" : "Uno o piu stadi non conformi");
     }
