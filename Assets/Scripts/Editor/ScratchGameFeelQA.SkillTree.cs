@@ -218,38 +218,29 @@ internal static partial class ScratchGameFeelQA
             "|renderer can add Outline at runtime; author in scene in next pass");
         TreeStage("PURCHASE_STATES", statesOk);
 
-        bool holdOk = target != null && nodes.ContainsKey(target);
-        if (holdOk)
+        bool clickOk = target != null && nodes.ContainsKey(target);
+        if (clickOk)
         {
             var node = nodes[target];
             ui.RevealSkill(target);
             var pointer = new PointerEventData(EventSystem.current) { button = PointerEventData.InputButton.Left };
             int level = skills.GetLevel(target), coins = wallet.Coins, price = skills.GetPrice(target);
-            holdOk &= node.QaBeginHold(pointer);
-            node.QaTick(node.QaDuration * .45f);
-            yield return TreeShot("06_hold_progress");
-            node.QaReleaseHold();
-            holdOk &= skills.GetLevel(target) == level && wallet.Coins == coins;
-            holdOk &= node.QaBeginHold(pointer);
-            node.QaTick(node.QaDuration * .45f); node.CancelForMapPan();
-            node.QaTick(node.QaDuration); node.QaReleaseHold();
-            holdOk &= skills.GetLevel(target) == level && wallet.Coins == coins;
-            holdOk &= node.QaBeginHold(pointer);
-            node.QaTick(node.QaDuration + .02f);
-            node.QaTick(node.QaDuration + .02f); node.QaReleaseHold();
-            holdOk &= skills.GetLevel(target) == level + 1 && wallet.Coins == coins - price;
+            node.OnPointerClick(pointer);
+            yield return TreeShot("06_selected");
+            clickOk &= skills.GetLevel(target) == level && wallet.Coins == coins;
+            clickOk &= ui.QaClickSelectedPurchase();
+            clickOk &= skills.GetLevel(target) == level + 1 && wallet.Coins == coins - price;
             yield return TreeShot("07_purchased");
             if (byStatus.TryGetValue(ScratchPurchaseStatus.FullGameOnly, out string blocked) &&
                 nodes.TryGetValue(blocked, out var blockedNode))
             {
                 int balance = wallet.Coins, before = skills.GetLevel(blocked);
-                ui.RevealSkill(blocked);
-                holdOk &= !blockedNode.QaBeginHold(pointer);
-                blockedNode.QaTick(2f); blockedNode.QaReleaseHold();
-                holdOk &= balance == wallet.Coins && before == skills.GetLevel(blocked);
+                blockedNode.OnPointerClick(pointer);
+                clickOk &= !ui.QaClickSelectedPurchase();
+                clickOk &= balance == wallet.Coins && before == skills.GetLevel(blocked);
             }
         }
-        TreeStage("HOLD_PURCHASE", holdOk);
+        TreeStage("CLICK_PURCHASE", clickOk);
         flow.ContinueAfterUpgrades();
         yield return Hold(2f);
         TreeStage("CLOSE_AND_RETURN", flow.CanShowTicketChoices && !flow.ShopOpen);
@@ -259,7 +250,7 @@ internal static partial class ScratchGameFeelQA
             "P0: any FAIL in checks; inspect purchase/navigation and missing wiring first.",
             "P1: inspect node overlaps (" + overlaps + "), link-position errors (" + misaligned + "), hover overflow warnings, runtime Outline.",
             "P2: compare overview and five branch captures for spacing, visual hierarchy, branch identity and demo-only contrast.",
-            "P3: refine details, finder, hold progress and purchase feedback using video.",
+            "P3: refine details, finder, selection and purchase feedback using video.",
             "Coverage: early isolated profile plus synthetic balance; no full progression, no real reward-popup entry, no audio.",
             "Do not change economic balance or autoplay based on this fixture alone."
         });

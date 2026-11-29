@@ -126,15 +126,13 @@ public sealed partial class ScratchAutoplayWindow
             {
                 pointerId = -809, button = PointerEventData.InputButton.Left
             };
-        if (!pressedHold.QaBeginHold(pointer))
+        pressedHold.OnPointerClick(pointer);
+        if (!treeUI.QaClickSelectedPurchase())
         {
-            Fail("Impossibile iniziare hold su " + id + " (nodeActive=" +
-                pressedHold.isActiveAndEnabled + ";canBuy=" + treeUI.CanPurchaseSkill(stableId) + ")");
+            Fail("Pulsante acquisto non disponibile per " + id);
             return;
         }
-        lastQaHoldTick = EditorApplication.timeSinceStartup;
-        Note("HOLD_BEGIN", "abilita=" + id + ";prezzo=" + skills.GetPrice(id) +
-            ";holdSeconds=" + pressedHold.QaDuration);
+        Note("PURCHASE_CLICK", "abilita=" + id + ";prezzo=" + pendingPurchasePrice);
         ChangePhase(Phase.WaitPurchase, 0f);
     }
 
@@ -147,30 +145,13 @@ public sealed partial class ScratchAutoplayWindow
             return;
         }
 
-        double editorNow = EditorApplication.timeSinceStartup;
-        float step = Mathf.Clamp((float)(editorNow - lastQaHoldTick), 0f, 0.25f);
-        lastQaHoldTick = editorNow;
-        pressedHold.QaTick(step);
-
         if (skills.GetLevel(id) != expectedSkillLevel)
         {
-            if (now - stateSince <= 6f) return;
-            string details = id + " livello=" + skills.GetLevel(id) +
-                " atteso=" + expectedSkillLevel +
-                " qaHold=" + pressedHold.QaHolding +
-                " elapsed=" + pressedHold.QaElapsed.ToString("F2", CultureInfo.InvariantCulture) +
-                "/" + pressedHold.QaDuration +
-                " scriptActive=" + pressedHold.isActiveAndEnabled +
-                " canBuy=" + skills.CanPurchase(id) +
-                " wallet=" + economy.Coins;
-            pressedHold.QaReleaseHold();
-            Check(false, "hold_to_buy", details);
-            Finish(false, "Acquisto fallito: " + details);
+            Check(false, "click_purchase", id + " livello inatteso");
+            Finish(false, "Acquisto a click fallito: " + id);
             return;
         }
-
-        pressedHold.QaReleaseHold();
-        Check(true, "hold_to_buy", id + " livello=" + expectedSkillLevel);
+        Check(true, "click_purchase", id + " livello=" + expectedSkillLevel);
         Note("SKILL_PURCHASED", id.ToString());
         if (IsFullDemo)
         {

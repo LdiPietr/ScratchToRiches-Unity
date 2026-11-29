@@ -8,7 +8,7 @@ using UnityEngine.UI;
 /// </summary>
 [DisallowMultipleComponent]
 public sealed class ScratchHoldToBuy : MonoBehaviour,
-    IPointerDownHandler, IPointerUpHandler, IPointerEnterHandler, IPointerExitHandler
+    IPointerDownHandler, IPointerUpHandler, IPointerEnterHandler, IPointerExitHandler, IPointerClickHandler
 {
     [SerializeField] private ScratchSkillTreeUI treeUI;
     [SerializeField, Range(0, 7)] private int nodeSlot;
@@ -44,13 +44,15 @@ public sealed class ScratchHoldToBuy : MonoBehaviour,
 
     public void OnPointerEnter(PointerEventData data)
     {
-        if (IsMapNode && treeUI != null) treeUI.HoverSkill(stableSkillId);
+        // Hover never changes the persistent selection.
     }
 
     public void OnPointerDown(PointerEventData eventData)
     {
         if (eventData == null || eventData.button != PointerEventData.InputButton.Left || treeUI == null)
             return;
+#if UNITY_EDITOR
+        if (!qaHolding) return; // Compatibility only for older editor harnesses.
         if (IsMapNode) treeUI.HoverSkill(stableSkillId);
         else treeUI.SelectSlot(nodeSlot);
         bool allowed = IsMapNode
@@ -69,6 +71,7 @@ public sealed class ScratchHoldToBuy : MonoBehaviour,
         pressedBranch = treeUI.BranchIndex;
         pressedSkillId = stableSkillId;
         UpdateFill();
+#endif
     }
 
     public void OnPointerUp(PointerEventData eventData)
@@ -85,7 +88,14 @@ public sealed class ScratchHoldToBuy : MonoBehaviour,
         if (qaHolding) return;
 #endif
         Cancel();
-        if (IsMapNode && treeUI != null) treeUI.ClearHoverSkill(stableSkillId);
+        // Keep selected details when leaving the node.
+    }
+
+    public void OnPointerClick(PointerEventData data)
+    {
+        if (data == null || data.button != PointerEventData.InputButton.Left || treeUI == null || data.dragging) return;
+        if (IsMapNode) treeUI.HoverSkill(stableSkillId);
+        else treeUI.SelectSlot(nodeSlot);
     }
 
     // Called by parent navigation when a pointer gesture becomes a map drag.

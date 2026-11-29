@@ -26,7 +26,7 @@ public sealed partial class ScratchSkillTreeUI
                     " MONETE · SALDO " + economy.Coins.ToString("N0");
             case ScratchPurchaseStatus.Available:
                 return "ACQUISTABILE · COSTO " + skills.GetPrice(entry.id).ToString("N0") +
-                    " MONETE · TIENI PREMUTO 0,7 S";
+                    " MONETE";
             default:
                 return "ABILITA' NON DISPONIBILE";
         }
@@ -44,9 +44,7 @@ public sealed partial class ScratchSkillTreeUI
             selectedTitle.text = "NUCLEO · CAPITOLO " + chapter +
                 " · " + ScratchRadialProgression.ChapterNames[chapter - 1];
             selectedDescription.text =
-                "BORDO VERDE = PUOI COMPRARE. CLICCA LA BARRA IN ALTO " +
-                "OPPURE PREMI TAB PER RAGGIUNGERE IL PROSSIMO NODO ACQUISTABILE. " +
-                "TIENI PREMUTO L'ICONA PER 0,7 S.";
+                "SELEZIONA UN POTENZIAMENTO E CLICCA ACQUISTA. TAB PER TROVARE IL PROSSIMO NODO ACQUISTABILE.";
             if (purchasableIds.Count > 0)
             {
                 string nextId = purchasableIds[0];
@@ -93,6 +91,18 @@ public sealed partial class ScratchSkillTreeUI
                     : new Color(1f, 0.79f, 0.38f);
         }
         statusLabel.fontStyle = FontStyles.Bold;
-        if (purchaseLabel != null) purchaseLabel.text = statusLabel.text;
+        bool buy = entry != null && skills.CanPurchase(entry.id);
+        if (purchaseButton != null)
+        {
+            purchaseButton.interactable = buy;
+            if (purchaseButton.targetGraphic != null)
+                purchaseButton.targetGraphic.color = buy ? new Color32(234,194,92,255) : new Color32(54,74,67,255);
+        }
+        if (purchaseLabel != null)
+        {
+            purchaseLabel.text = entry == null ? "SELEZIONA" : buy ? "ACQUISTA" :
+                skills.GetLevel(entry.id) >= entry.maxLevel ? "COMPLETATO" : "NON DISPONIBILE";
+            purchaseLabel.color = buy ? new Color32(30,57,49,255) : new Color32(249,239,216,255);
+        }
     }
 }

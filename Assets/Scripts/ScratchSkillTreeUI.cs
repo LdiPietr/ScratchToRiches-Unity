@@ -126,12 +126,17 @@ public sealed partial class ScratchSkillTreeUI : MonoBehaviour
         economy.Changed += Refresh;
         game.Changed += Refresh;
         subscribed = true;
-        if (purchaseButton != null) purchaseButton.gameObject.SetActive(false);
+        if (purchaseButton != null)
+        {
+            purchaseButton.gameObject.SetActive(true);
+            purchaseButton.onClick.AddListener(PurchaseSelected);
+        }
         Refresh();
     }
 
     private void OnDestroy()
     {
+        if (purchaseButton != null) purchaseButton.onClick.RemoveListener(PurchaseSelected);
         if (availableJumpButton != null)
             availableJumpButton.onClick.RemoveListener(JumpToNextPurchase);
         if (!subscribed) return;
@@ -214,8 +219,18 @@ public sealed partial class ScratchSkillTreeUI : MonoBehaviour
 
     public void PurchaseSelected()
     {
+        if (flow == null || !flow.ShopVisible || purchaseButton == null || !purchaseButton.interactable) return;
         if (!string.IsNullOrEmpty(hoveredId)) PurchaseHeldSkill(hoveredId);
     }
+
+#if UNITY_EDITOR
+    public bool QaClickSelectedPurchase()
+    {
+        if (purchaseButton == null || !purchaseButton.isActiveAndEnabled || !purchaseButton.interactable || flow == null || !flow.ShopVisible) return false;
+        purchaseButton.onClick.Invoke();
+        return true;
+    }
+#endif
 
     public bool CanPurchaseSkill(string id) =>
         skills != null && skills.CanPurchase(id);
