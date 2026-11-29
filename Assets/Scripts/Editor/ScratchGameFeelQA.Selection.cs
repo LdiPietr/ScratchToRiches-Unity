@@ -91,7 +91,7 @@ internal static partial class ScratchGameFeelQA
                 bool unlocked = game.IsTicketUnlocked(kind);
                 var unlock = ScratchSkillCatalogV2.Find(new[] { "", "C03", "C05", "C07" }[i]);
                 bool fullGameOnly = ScratchSkillTree.DemoEdition && unlock != null && !unlock.demoEligible;
-                float expected = !unlocked ? (fullGameOnly ? .38f : .55f) : allowed ? 1f : .8f;
+                float expected = !unlocked ? (fullGameOnly ? .20f : .55f) : allowed ? 1f : .8f;
                 var images = previewRoots[i].GetComponentsInChildren<Image>(true);
                 bool previewOk = images.Length > 1;
                 foreach (var image in images)

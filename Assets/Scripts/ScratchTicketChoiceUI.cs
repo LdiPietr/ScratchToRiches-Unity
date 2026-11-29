@@ -22,7 +22,7 @@ public sealed class ScratchTicketChoiceUI : MonoBehaviour
     [Header("Scene-authored ticket previews")]
     [SerializeField] private RectTransform[] previewRoots = new RectTransform[4];
     [SerializeField, Range(0f, 1f)] private float lockedPreviewBrightness = .55f;
-    [SerializeField, Range(0f, 1f)] private float demoOnlyPreviewBrightness = .38f;
+    [SerializeField, Range(0f, 1f)] private float demoOnlyPreviewBrightness = .20f;
     [SerializeField, Range(0f, 1f)] private float unaffordablePreviewBrightness = .8f;
     private readonly Image[][] previewImages = new Image[4][];
     [SerializeField] private RectTransform[] walletParts;
