@@ -37,13 +37,16 @@ public sealed partial class ScratchSkillTreeUI
             selectedTitle == null || selectedDescription == null || statusLabel == null)
             return;
         ScratchSkillCatalogV2.Entry entry = ScratchSkillCatalogV2.Find(hoveredId);
+        if (navigation != null)
+            foreach (var links in navigation.GetComponentsInChildren<ScratchRadialLinks>(true))
+                links.SetSelection(entry == null ? null : entry.id);
         if (entry == null)
         {
             int chapter = ScratchRadialProgression.UnlockedChapter(game, skills);
             selectedTitle.text = "CAPITOLO " + chapter +
                 " · " + ScratchRadialProgression.ChapterNames[chapter - 1];
             selectedDescription.text =
-                "Seleziona un potenziamento per scoprirne gli effetti.\n\nTAB: prossimo potenziamento acquistabile.";
+                "Seleziona un potenziamento per scoprirne gli effetti e visualizzare i suoi collegamenti.\n\nTAB: prossimo acquisto.";
             if (purchasableIds.Count > 0)
             {
                 string nextId = purchasableIds[0];
@@ -65,7 +68,7 @@ public sealed partial class ScratchSkillTreeUI
             int level = skills.GetLevel(entry.id);
             selectedTitle.text = "<b>" + entry.title + "</b>\n<size=80%>Livello " + level + " / " + entry.maxLevel + "</size>";
             string requirements = skills.RequirementText(entry.id);
-            selectedDescription.text = "<color=#E9C879><b>EFFETTO</b></color>\n" + entry.description + "\n\n<color=#E9C879><b>REQUISITI</b></color>\n" + (string.IsNullOrWhiteSpace(requirements) ? "Nessuno" : requirements);
+            selectedDescription.text = "<color=#E9C879><b>COSA FA</b></color>\n" + entry.description + "\n\n<color=#E9C879><b>REQUISITI</b></color>\n" + (string.IsNullOrWhiteSpace(requirements) ? "Nessuno" : requirements);
             if (entry.id == "G04") selectedDescription.text += "  [F: VENTAGLIO]";
             if (entry.id == "G08") selectedDescription.text += "  [SHIFT + GRATTA: TITANICO]";
             if (entry.id == "C06") selectedDescription.text += "  [DESTRO/CTRL+CLIC: ISPEZIONA]";
@@ -91,10 +94,10 @@ public sealed partial class ScratchSkillTreeUI
         }
         if (nextLevel != null)
             nextLevel.text = entry == null ? "" : skills.GetLevel(entry.id) >= entry.maxLevel ?
-                "LIVELLO MASSIMO" : "<size=80%><color=#E9C879>PROSSIMO LIVELLO</color></size>\n" + NextEffect(entry.id, skills.GetLevel(entry.id));
+                "LIVELLO MASSIMO" : "<size=70%><color=#E9C879>DOPO IL POTENZIAMENTO</color></size>\n<b>" + NextEffect(entry.id, skills.GetLevel(entry.id)) + "</b>";
         if (cost != null)
             cost.text = entry != null && entry.demoEligible && skills.GetLevel(entry.id) < entry.maxLevel ?
-                "COSTO   " + skills.GetPrice(entry.id).ToString("N0") + " MONETE" : "";
+                "SALDO: " + economy.Coins.ToString("N0") + " MONETE" : "";
         if (authoredMapNodes != null)
             foreach (var node in authoredMapNodes)
             {
@@ -113,7 +116,7 @@ public sealed partial class ScratchSkillTreeUI
         }
         if (purchaseLabel != null)
         {
-            purchaseLabel.text = entry == null ? "SELEZIONA" : buy ? "ACQUISTA" :
+            purchaseLabel.text = entry == null ? "SELEZIONA" : buy ? "ACQUISTA · " + skills.GetPrice(entry.id).ToString("N0") + " MONETE" :
                 skills.GetLevel(entry.id) >= entry.maxLevel ? "COMPLETATO" : "NON DISPONIBILE";
             purchaseLabel.color = buy ? new Color32(30,57,49,255) : new Color32(249,239,216,255);
         }
