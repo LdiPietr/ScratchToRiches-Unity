@@ -86,37 +86,47 @@ public sealed class ScratchRadialLinks : MaskableGraphic
         return new Vector2(Mathf.Cos(radians), Mathf.Sin(radians)) * radius;
     }
 
+    private string selectedId;
+
+    public void SetSelection(string id)
+    {
+        if (selectedId == id) return;
+        selectedId = id;
+        SetVerticesDirty();
+    }
+
     protected override void OnPopulateMesh(VertexHelper vh)
     {
         vh.Clear();
-        foreach (var entry in ScratchSkillCatalogV2.All)
+        if (column < 0 || column >= 4) return;
+        // One visual grammar: source bottom port, orthogonal side rail,
+        // destination top port and downward arrow. Only the selected skill's
+        // incoming dependencies are shown, avoiding overlapping graph paths.
+        var entry = ScratchSkillCatalogV2.Find(selectedId);
+        if (entry == null || !entry.demoEligible || BranchIndex(entry.id) != column) return;
+        int railIndex = 0;
+        foreach (string raw in (entry.prerequisites ?? "").Split(';'))
         {
-            if (!entry.demoEligible || BranchIndex(entry.id) != column) continue;
-            foreach (string raw in (entry.prerequisites ?? "").Split(';'))
-            {
-                if (string.IsNullOrEmpty(raw)) continue;
-                var parts = raw.Split(':');
-                var parent = ScratchSkillCatalogV2.Find(parts[0]);
-                if (parent == null || !parent.demoEligible || BranchIndex(parent.id) != BranchIndex(entry.id)) continue;
-                Vector2 start = PositionOf(parent.id) + Vector2.down * 53f;
-                Vector2 end = PositionOf(entry.id) + Vector2.up * 53f;
-                var tint = BranchColors[column];
-                tint.a = 205;
-                if (Mathf.Abs(start.y - end.y) < 25f)
-                    DrawConnector(vh, start, end, tint);
-                else
-                {
-                    // Nonadjacent dependencies route beside cards, not behind them.
-                    float lane = 113f;
-                    var a = new Vector2(lane, start.y - 8f);
-                    var b = new Vector2(lane, end.y + 8f);
-                    DrawConnector(vh, start, new Vector2(start.x, a.y), tint);
-                    DrawConnector(vh, new Vector2(start.x, a.y), a, tint);
-                    DrawConnector(vh, a, b, tint);
-                    DrawConnector(vh, b, new Vector2(end.x, b.y), tint);
-                    DrawConnector(vh, new Vector2(end.x, b.y), end, tint);
-                }
-            }
+            if (string.IsNullOrEmpty(raw)) continue;
+            var parent = ScratchSkillCatalogV2.Find(raw.Split(':')[0]);
+            if (parent == null || !parent.demoEligible || BranchIndex(parent.id) != column) continue;
+            float lane = railIndex++ % 2 == 0 ? 113f : -119f;
+            Vector2 start = PositionOf(parent.id) + Vector2.down * 53f;
+            Vector2 end = PositionOf(entry.id) + Vector2.up * 53f;
+            // Offset the two destination ports to avoid merging two inputs.
+            if (railIndex > 1) end.x -= 18f;
+            else end.x += 18f;
+            var a = new Vector2(lane, start.y - 6f);
+            var b = new Vector2(lane, end.y + 8f);
+            var tint = BranchColors[column];
+            tint.a = 255;
+            DrawConnector(vh, start, new Vector2(start.x, a.y), tint);
+            DrawConnector(vh, new Vector2(start.x, a.y), a, tint);
+            DrawConnector(vh, a, b, tint);
+            DrawConnector(vh, b, new Vector2(end.x, b.y), tint);
+            DrawConnector(vh, new Vector2(end.x, b.y), end, tint);
+            DrawLine(vh, end + new Vector2(-4f, 5f), end, 2f, tint);
+            DrawLine(vh, end + new Vector2(4f, 5f), end, 2f, tint);
         }
     }
 
