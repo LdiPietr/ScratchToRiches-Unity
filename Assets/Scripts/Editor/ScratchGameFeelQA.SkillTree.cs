@@ -208,7 +208,11 @@ internal static partial class ScratchGameFeelQA
             bool present = header != null && footer != null && panel != null &&
                 header.gameObject.activeInHierarchy && footer.gameObject.activeInHierarchy && panel.gameObject.activeInHierarchy;
             TreeCheck("COLUMN_" + b, present, "authored header, footer, panel");
-            layoutOk &= present;
+            var plate = content.Find("BranchHeaderPlate_" + b) as RectTransform;
+            var body = panel as RectTransform;
+            bool separated = plate != null && body != null && plate.anchoredPosition.y - plate.rect.height * .5f > body.anchoredPosition.y + body.rect.height * .5f;
+            TreeCheck("HEADER_SEPARATION_" + b, separated, "fixed header separated from branch body");
+            layoutOk &= present && separated;
         }
         layoutOk &= content.Find("FullGameAutomation") != null;
         var detailPanel = title.transform.parent;
@@ -220,6 +224,9 @@ internal static partial class ScratchGameFeelQA
         bool detailOk = detailIcon != null && detailIcon.enabled && TextFits(detailNext) && TextFits(detailCost);
         TreeCheck("DETAIL_FIELDS", detailOk, "selected icon, next level, cost");
         layoutOk &= detailOk;
+        bool detailPlates = detailPanel.Find("DetailTitlePlate") != null && detailPanel.Find("DetailNextEffectPlate") != null && detailPanel.Find("DetailStatusPlate") != null;
+        TreeCheck("DETAIL_SECTIONS", detailPlates, "authored visual hierarchy");
+        layoutOk &= detailPlates;
         layoutOk &= parent.Find("SkillDetailsSidePanel") != null;
         var scrolls = content.GetComponentsInChildren<ScrollRect>(true);
         layoutOk &= scrolls.Length == 4;
@@ -334,9 +341,14 @@ internal static partial class ScratchGameFeelQA
             }
         }
         TreeStage("CLICK_PURCHASE", clickOk);
-        flow.ContinueAfterUpgrades();
+        var back = Ref<Button>(new SerializedObject(flow), "continueButton");
+        bool backReady = back != null && back.gameObject.activeInHierarchy && back.interactable &&
+            ((RectTransform)back.transform).anchoredPosition.y > 400f;
+        TreeCheck("HEADER_RETURN_BUTTON", backReady, "authored header button, interactable");
+        if (backReady)
+            ExecuteEvents.Execute(back.gameObject, new PointerEventData(EventSystem.current) { button = PointerEventData.InputButton.Left }, ExecuteEvents.pointerClickHandler);
         yield return Hold(2f);
-        bool returned = flow.CanShowTicketChoices && !flow.ShopOpen;
+        bool returned = backReady && flow.CanShowTicketChoices && !flow.ShopOpen;
         TreeCheck("RETURN_TO_SELECTION", returned, "shop closed");
         yield return TreeShot("08_return");
         yield return TestRewardShopEntry();
