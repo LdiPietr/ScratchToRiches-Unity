@@ -88,6 +88,47 @@ internal static partial class ScratchGameFeelQA
         TreeCheck("REWARD_SHOP_ENTRY", rewardShopPassed, "real ticket, reward button, shop and return");
     }
 
+    private static bool AuditCardStatus(ScratchSkillTreeUI ui, ScratchHoldToBuy node,
+        ScratchSkillCatalogV2.Entry entry, TMP_Text title, TMP_Text detail, Button purchase)
+    {
+        var state = skills.GetPurchaseStatus(entry.id);
+        string word;
+        Color32 expected;
+        switch (state)
+        {
+            case ScratchPurchaseStatus.Available:
+                word = "ACQUISTABILE"; expected = new Color32(234,194,92,255); break;
+            case ScratchPurchaseStatus.InsufficientCoins:
+                word = "SALDO BASSO"; expected = new Color32(236,151,83,255); break;
+            case ScratchPurchaseStatus.MaxLevel:
+                word = "COMPLETATO"; expected = new Color32(142,212,157,255); break;
+            case ScratchPurchaseStatus.FullGameOnly:
+                word = "GIOCO COMPLETO"; expected = new Color32(135,151,142,255); break;
+            default:
+                word = "BLOCCATO"; expected = new Color32(135,151,142,255); break;
+        }
+        ui.HoverSkill(entry.id);
+        Canvas.ForceUpdateCanvases();
+        var border = node.transform.Find("StateBorder")?.GetComponent<Image>();
+        var label = node.GetComponentInChildren<TMP_Text>(true);
+        int level = skills.GetLevel(entry.id);
+        bool ok = border != null && (Color32)border.color == expected &&
+            label != null && label.text.Contains(word) && TextFits(label) &&
+            detail != null && detail.text.Contains(word) &&
+            (Color32)detail.color == expected && TextFits(detail) &&
+            purchase != null && purchase.interactable == (state == ScratchPurchaseStatus.Available);
+        if (state == ScratchPurchaseStatus.Available || state == ScratchPurchaseStatus.InsufficientCoins)
+            ok &= label != null && label.text.Contains(skills.GetPrice(entry.id).ToString("N0"));
+        if (state == ScratchPurchaseStatus.InsufficientCoins)
+            ok &= detail.text.Contains((skills.GetPrice(entry.id) - wallet.Coins).ToString("N0"));
+        if (level > 0)
+            ok &= label != null && label.text.Contains("PRESO " + level + "/" + entry.maxLevel) &&
+                title != null && title.text.Contains("PRESO " + level + " / " + entry.maxLevel);
+        else
+            ok &= label != null && !label.text.Contains("PRESO ");
+        return ok;
+    }
+
     private static IEnumerator RunSkillTree()
     {
         var ui = game.GetComponent<ScratchSkillTreeUI>();
@@ -275,8 +316,16 @@ internal static partial class ScratchGameFeelQA
         var scrolls = content.GetComponentsInChildren<ScrollRect>(true);
         layoutOk &= scrolls.Length == 4;
         foreach (var scroll in scrolls)
+        {
             layoutOk &= scroll.vertical && !scroll.horizontal && scroll.viewport != null &&
                 scroll.viewport.GetComponent<RectMask2D>() != null && scroll.content != null;
+            var track = scroll.transform.Find("ScrollTrack");
+            var thumb = scroll.transform.Find("ScrollThumb");
+            bool noFakeBar = (track == null || !track.gameObject.activeInHierarchy) &&
+                (thumb == null || !thumb.gameObject.activeInHierarchy);
+            TreeCheck("NO_FAKE_SCROLLBAR_" + scroll.name, noFakeBar, "no noninteractive track or thumb visible");
+            layoutOk &= noFakeBar;
+        }
         foreach (var item in geometry)
         {
             var rt = nodes[item.Key].GetComponent<RectTransform>();
@@ -323,6 +372,20 @@ internal static partial class ScratchGameFeelQA
         if (oldCoins > 0) wallet.TrySpendCoins(oldCoins);
         ui.Refresh();
         bool statesOk = skills.PurchasableCount == 0 && !jump.interactable;
+        var purchase = Ref<Button>(so, "purchaseButton");
+        var covered = new HashSet<ScratchPurchaseStatus>();
+        string poorId = null;
+        foreach (var e in ScratchSkillCatalogV2.All)
+        {
+            if (!e.demoEligible) continue;
+            var state = skills.GetPurchaseStatus(e.id);
+            covered.Add(state);
+            bool ok = nodes.TryGetValue(e.id, out var card) && AuditCardStatus(ui, card, e, title, status, purchase);
+            TreeCheck("ZERO_BALANCE_STATE_" + e.id, ok, state.ToString());
+            statesOk &= ok;
+            if (poorId == null && state == ScratchPurchaseStatus.InsufficientCoins) poorId = e.id;
+        }
+        if (poorId != null) ui.RevealSkill(poorId);
         yield return TreeShot("03_zero_coins");
         wallet.CreditForAutoplayTest(100000);
         ui.Refresh();
@@ -339,10 +402,16 @@ internal static partial class ScratchGameFeelQA
             if (!byStatus.ContainsKey(st)) byStatus.Add(st, e.id);
             if (target == null && buy) target = e.id;
             if (!nodes.TryGetValue(e.id, out var node)) { statesOk = false; continue; }
-            var outline = node.GetComponent<Outline>();
             var border = node.transform.Find("StateBorder")?.GetComponent<Image>();
-            bool bright = border != null && border.color.r > .8f;
+            bool bright = border != null && (Color32)border.color == new Color32(234,194,92,255);
             statesOk &= bright == buy && (e.demoEligible || !buy) && (!e.demoEligible || border != null);
+            if (e.demoEligible)
+            {
+                covered.Add(st);
+                bool ok = AuditCardStatus(ui, node, e, title, status, purchase);
+                TreeCheck("FUNDED_STATE_" + e.id, ok, st.ToString());
+                statesOk &= ok;
+            }
             var small = node.GetComponentInChildren<TMP_Text>(true);
             stateRows.Add(e.id + ";" + ScratchRadialProgression.ChapterOf(e.id) + ";" + skills.GetLevel(e.id) +
                 ";" + skills.GetPrice(e.id) + ";" + st + ";" + buy + ";" + bright + ";" + Safe(small != null ? small.text : ""));
@@ -356,7 +425,13 @@ internal static partial class ScratchGameFeelQA
         int currentOutlines = nav.GetComponentsInChildren<Outline>(true).Length;
         TreeCheck("NO_RUNTIME_OUTLINES", currentOutlines == initialOutlines, "before=" + initialOutlines + "|after=" + currentOutlines);
         statesOk &= currentOutlines == initialOutlines;
-        TreeStage("PURCHASE_STATES", statesOk);
+        bool coverage = covered.Contains(ScratchPurchaseStatus.Available) &&
+            covered.Contains(ScratchPurchaseStatus.InsufficientCoins) &&
+            covered.Contains(ScratchPurchaseStatus.MaxLevel) &&
+            (covered.Contains(ScratchPurchaseStatus.MilestoneLocked) ||
+             covered.Contains(ScratchPurchaseStatus.PrerequisiteLocked));
+        TreeCheck("FOUR_STATE_COVERAGE", coverage, "available, insufficient coins, locked, completed");
+        TreeStage("PURCHASE_STATES", statesOk && coverage);
 
         bool clickOk = target != null && nodes.ContainsKey(target);
         var buyLabel = Ref<TMP_Text>(so, "purchaseLabel");
@@ -379,7 +454,24 @@ internal static partial class ScratchGameFeelQA
             clickOk &= selected;
             clickOk &= ui.QaClickSelectedPurchase();
             clickOk &= skills.GetLevel(target) == level + 1 && wallet.Coins == coins - price;
+            var acquired = ScratchSkillCatalogV2.Find(target);
+            bool ownedOk = AuditCardStatus(ui, node, acquired, title, status, purchase);
+            TreeCheck("OWNED_STATE_AFTER_PURCHASE", ownedOk, "owned level and next purchase state agree");
+            clickOk &= ownedOk;
             yield return TreeShot("07_purchased");
+            if (skills.GetLevel(target) < acquired.maxLevel)
+            {
+                int remaining = wallet.Coins;
+                if (remaining > 0) wallet.TrySpendCoins(remaining);
+                ui.Refresh();
+                bool partialOk = skills.GetPurchaseStatus(target) == ScratchPurchaseStatus.InsufficientCoins &&
+                    AuditCardStatus(ui, node, acquired, title, status, purchase);
+                TreeCheck("OWNED_INSUFFICIENT_COINS", partialOk, "owned level visible while next purchase is too expensive");
+                clickOk &= partialOk;
+                yield return TreeShot("07_owned_low_balance");
+                if (remaining > 0) wallet.CreditForAutoplayTest(remaining);
+                ui.Refresh();
+            }
             if (byStatus.TryGetValue(ScratchPurchaseStatus.FullGameOnly, out string blocked) &&
                 nodes.TryGetValue(blocked, out var blockedNode))
             {
