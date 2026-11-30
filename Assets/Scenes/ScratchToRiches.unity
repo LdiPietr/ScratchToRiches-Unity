@@ -106880,7 +106880,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "<color=#EAC25C>Oro: scelta/acquisto</color>   /   <color=#7CCBE1>Azzurro: requisito</color>   /   <color=#A9D7A0>Verde: completato</color>"
+  m_text: "<color=#EAC25C>Oro: acquistabile</color>  /  <color=#EC9753>Arancio: saldo basso</color>  /  <color=#87978E>Grigio: bloccato</color>\n<color=#8ED49D>Verde: completato</color>  /  <color=#A6D6AE>PRESO: livello posseduto</color>  /  <color=#7CCBE1>Azzurro: requisito</color>"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -106911,8 +106911,8 @@ MonoBehaviour:
   m_fontSizeBase: 20
   m_fontWeight: 400
   m_enableAutoSizing: 1
-  m_fontSizeMin: 16
-  m_fontSizeMax: 20
+  m_fontSizeMin: 14
+  m_fontSizeMax: 19
   m_fontStyle: 1
   m_HorizontalAlignment: 1
   m_VerticalAlignment: 512
@@ -116925,7 +116925,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &9561000001
 RectTransform:
   m_ObjectHideFlags: 0
@@ -117000,7 +117000,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &9561000005
 RectTransform:
   m_ObjectHideFlags: 0
@@ -117075,7 +117075,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &9561000009
 RectTransform:
   m_ObjectHideFlags: 0
@@ -117150,7 +117150,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &9561000013
 RectTransform:
   m_ObjectHideFlags: 0
@@ -117225,7 +117225,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &9561000017
 RectTransform:
   m_ObjectHideFlags: 0
@@ -117300,7 +117300,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &9561000021
 RectTransform:
   m_ObjectHideFlags: 0
@@ -117375,7 +117375,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &9561000025
 RectTransform:
   m_ObjectHideFlags: 0
@@ -117450,7 +117450,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &9561000029
 RectTransform:
   m_ObjectHideFlags: 0
