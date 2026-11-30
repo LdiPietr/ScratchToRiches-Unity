@@ -149,7 +149,6 @@ public sealed partial class ScratchAutoplayWindow : EditorWindow
     private int deliberatelySkippedPreviews;
     private int previewMatchingChoices;
     private int randomExplorationChoices;
-    private double lastQaHoldTick;
     private float humanSpeed = 1f;
     private float nextAction;
     private float stateSince;
