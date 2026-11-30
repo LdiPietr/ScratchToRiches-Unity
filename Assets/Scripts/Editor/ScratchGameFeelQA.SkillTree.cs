@@ -325,6 +325,39 @@ internal static partial class ScratchGameFeelQA
         }
         TreeCheck("AUTHORED_ROUNDED_CARDS", roundedCards, "all 25 visible cards, four authored nine-sliced layers");
         layoutOk &= roundedCards;
+        var shopHeader = title.transform.parent.parent;
+        var referenceHeader = shopHeader.parent.Find("VintageHeader");
+        bool sharedHeader = referenceHeader != null;
+        if (sharedHeader)
+        {
+            var pairs = new[] { "SkillShopLogo|Logo", "SkillShopCoin|WalletCoin", "SkillChapter|Chapter", "ShopWallet|VintageWalletValue", "ShopWalletLabel|VintageWalletLabel", "SkillShopHeaderStrip|HeaderBackground" };
+            foreach (string pairName in pairs)
+            {
+                var names = pairName.Split('|');
+                var actual = shopHeader.Find(names[0]) as RectTransform;
+                var reference = referenceHeader.Find(names[1]) as RectTransform;
+                if (names[0] == "SkillShopHeaderStrip") reference = referenceHeader.GetChild(0) as RectTransform;
+                if (actual == null || reference == null) { sharedHeader = false; continue; }
+                var actualImage = actual.GetComponent<Image>();
+                var referenceImage = reference.GetComponent<Image>();
+                if (actualImage != null || referenceImage != null)
+                    sharedHeader &= actualImage != null && referenceImage != null && actualImage.sprite == referenceImage.sprite;
+                var actualText = actual.GetComponent<TMP_Text>();
+                var referenceText = reference.GetComponent<TMP_Text>();
+                if (actualText != null || referenceText != null)
+                    sharedHeader &= actualText != null && referenceText != null &&
+                        actualText.font == referenceText.font && actualText.fontSizeMax == referenceText.fontSizeMax &&
+                        actualText.fontStyle == referenceText.fontStyle && TextFits(actualText);
+                var ac = new Vector3[4]; var rc = new Vector3[4];
+                actual.GetWorldCorners(ac); reference.GetWorldCorners(rc);
+                // Compare upper-left and lower-left in the common UI space. The chapter alone has a shorter
+                // text box to leave room for the shop's back action, but its baseline stays identical.
+                sharedHeader &= Vector3.Distance(shopHeader.InverseTransformPoint(ac[1]), shopHeader.InverseTransformPoint(rc[1])) < 1.5f &&
+                    Vector3.Distance(shopHeader.InverseTransformPoint(ac[0]), shopHeader.InverseTransformPoint(rc[0])) < 1.5f;
+            }
+        }
+        TreeCheck("SHARED_GAME_HEADER", sharedHeader, "same sprites, typography, and left edges as ticket selection");
+        layoutOk &= sharedHeader;
         layoutOk &= parent.Find("SkillDetailsSidePanel") != null;
         var scrolls = content.GetComponentsInChildren<ScrollRect>(true);
         layoutOk &= scrolls.Length == 4;

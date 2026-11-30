@@ -77,7 +77,7 @@ public sealed partial class ScratchSkillTreeUI
                 var chapterText = root.Find("SkillChapter")?.GetComponent<TMP_Text>();
                 var balance = root.Find("ShopWallet")?.GetComponent<TMP_Text>();
                 if (chapterText != null) chapterText.text = "CAPITOLO " + chapter.ToString("D2");
-                if (balance != null) balance.text = economy.Coins.ToString("N0") + " MONETE";
+                if (balance != null) balance.text = economy.Coins.ToString("N0");
             }
         }
         DrawDetails();
