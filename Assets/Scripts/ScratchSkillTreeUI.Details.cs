@@ -12,21 +12,21 @@ public sealed partial class ScratchSkillTreeUI
         switch (skills.GetPurchaseStatus(entry.id))
         {
             case ScratchPurchaseStatus.FullGameOnly:
-                return "VERSIONE COMPLETA · VISIBILE, NON ACQUISTABILE";
+                return "GIOCO COMPLETO · Non acquistabile";
             case ScratchPurchaseStatus.NotImplemented:
-                return "EFFETTO NON ANCORA IMPLEMENTATO";
+                return "BLOCCATO · Effetto non disponibile";
             case ScratchPurchaseStatus.MaxLevel:
-                return "POTENZIAMENTO COMPLETATO";
+                return "COMPLETATO · LIVELLO MASSIMO";
             case ScratchPurchaseStatus.MilestoneLocked:
                 return "BLOCCATO · " + ScratchRadialProgression.SkillGoal(entry.id, game, skills);
             case ScratchPurchaseStatus.PrerequisiteLocked:
-                return "Requisiti non ancora soddisfatti";
+                return "BLOCCATO · Requisiti non soddisfatti";
             case ScratchPurchaseStatus.InsufficientCoins:
-                return "Monete mancanti: " + Mathf.Max(0, skills.GetPrice(entry.id) - economy.Coins).ToString("N0");
+                return "SALDO BASSO · Mancano " + Mathf.Max(0, skills.GetPrice(entry.id) - economy.Coins).ToString("N0") + " monete";
             case ScratchPurchaseStatus.Available:
                 return "ACQUISTABILE";
             default:
-                return "ABILITA' NON DISPONIBILE";
+                return "BLOCCATO";
         }
     }
 
@@ -62,7 +62,7 @@ public sealed partial class ScratchSkillTreeUI
         else
         {
             int level = skills.GetLevel(entry.id);
-            selectedTitle.text = "<b>" + entry.title + "</b>\n<size=80%>Livello " + level + " / " + entry.maxLevel + "</size>";
+            selectedTitle.text = "<b>" + entry.title + "</b>\n<size=80%>" + (level > 0 ? "<color=#A6D6AE>PRESO " : "Livello ") + level + " / " + entry.maxLevel + (level > 0 ? "</color>" : "") + "</size>";
             string requirements = AllPrerequisites(entry);
             selectedDescription.text = "<color=#E9C879><b>COSA FA</b></color>\n" + CompactDescription(entry) + "\n\n<color=#E9C879><b>REQUISITI</b></color>\n" + (string.IsNullOrWhiteSpace(requirements) ? "Nessuno" : requirements);
             statusLabel.text = SkillStatus(entry);
@@ -71,9 +71,7 @@ public sealed partial class ScratchSkillTreeUI
         if (entry != null)
         {
             var status = skills.GetPurchaseStatus(entry.id);
-            statusLabel.color = status == ScratchPurchaseStatus.Available || status == ScratchPurchaseStatus.MaxLevel
-                ? new Color(.70f,.87f,.65f) : status == ScratchPurchaseStatus.FullGameOnly
-                ? new Color(.72f,.78f,.73f) : new Color(.94f,.78f,.49f);
+            statusLabel.color = ScratchSkillMapNodeView.StatusColor(status);
         }
         var panel = selectedTitle.transform.parent;
         var skillIcon = panel.Find("SelectedSkillIcon")?.GetComponent<Image>();
@@ -102,7 +100,7 @@ public sealed partial class ScratchSkillTreeUI
                     bool prerequisite = entry != null && IsPrerequisite(entry, node.StableSkillId);
                     ring.gameObject.SetActive(selected || prerequisite);
                     var image = ring.GetComponent<Image>();
-                    if (image != null) image.color = prerequisite ? new Color32(124,203,225,255) : new Color32(234,194,92,255);
+                    if (image != null) image.color = prerequisite ? new Color32(124,203,225,255) : new Color32(249,239,216,255);
                 }
                 if (face != null)
                 {
@@ -123,7 +121,7 @@ public sealed partial class ScratchSkillTreeUI
         if (purchaseLabel != null)
         {
             purchaseLabel.text = entry == null ? "SELEZIONA" : buy ? "ACQUISTA · " + skills.GetPrice(entry.id).ToString("N0") + " MONETE" :
-                skills.GetLevel(entry.id) >= entry.maxLevel ? "COMPLETATO" : "NON DISPONIBILE";
+                ScratchSkillMapNodeView.StatusText(skills.GetPurchaseStatus(entry.id));
             purchaseLabel.color = new Color32(249,239,216,255);
         }
     }
