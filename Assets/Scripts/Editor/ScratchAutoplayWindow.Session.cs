@@ -117,7 +117,6 @@ public sealed partial class ScratchAutoplayWindow
         Array.Clear(observedRandomResults, 0, observedRandomResults.Length);
         uniqueFirstChoices.Clear();
         activePattern = ScratchSymbolManager.TestPattern.Random;
-        lastQaHoldTick = 0d;
         pointer = null;
         activeCell = null;
         pressedHold = null;
