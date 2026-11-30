@@ -64,10 +64,7 @@ public sealed partial class ScratchSkillTreeUI
             int level = skills.GetLevel(entry.id);
             selectedTitle.text = "<b>" + entry.title + "</b>\n<size=80%>Livello " + level + " / " + entry.maxLevel + "</size>";
             string requirements = AllPrerequisites(entry);
-            selectedDescription.text = "<color=#E9C879><b>COSA FA</b></color>\n" + entry.description + "\n\n<color=#E9C879><b>REQUISITI</b></color>\n" + (string.IsNullOrWhiteSpace(requirements) ? "Nessuno" : requirements);
-            if (entry.id == "G04") selectedDescription.text += "  [F: VENTAGLIO]";
-            if (entry.id == "G08") selectedDescription.text += "  [SHIFT + GRATTA: TITANICO]";
-            if (entry.id == "C06") selectedDescription.text += "  [DESTRO/CTRL+CLIC: ISPEZIONA]";
+            selectedDescription.text = "<color=#E9C879><b>COSA FA</b></color>\n" + CompactDescription(entry) + "\n\n<color=#E9C879><b>REQUISITI</b></color>\n" + (string.IsNullOrWhiteSpace(requirements) ? "Nessuno" : requirements);
             statusLabel.text = SkillStatus(entry);
         }
         statusLabel.fontStyle = FontStyles.Normal;
@@ -153,6 +150,25 @@ public sealed partial class ScratchSkillTreeUI
             }
         }
         return string.Join("\n", lines);
+    }
+
+    // Presentation-only summaries. The catalog remains the purchase authority.
+    private static string CompactDescription(ScratchSkillCatalogV2.Entry entry)
+    {
+        switch (entry.id)
+        {
+            case "G03": return "Una traccia parallela a 12 px. Al livello 2, due tracce extra.";
+            case "G04": return "Tre tracce a ventaglio durante la grattata. F: attiva/disattiva.";
+            case "G07": return "Passa tra caselle selezionate senza interrompere il gesto. Limite invariato.";
+            case "G08": return "1 carica all'acquisto, poi ogni 5 caselle. SHIFT + gratta: raggio x2,5 e 3 tracce extra. Solo manuale.";
+            case "C03": return "Fortunato 4x4: costo 10, premio base 50. Scelte regolate da Scelta bonus.";
+            case "C05": return "Dorato 5x5: costo 25, premio base 110. Scelte regolate da Scelta bonus.";
+            case "C06": return "Destro/CTRL+clic: scopri un simbolo coperto una volta per biglietto. Mantieni le 3 anteprime, senza consumare scelte.";
+            case "C11": return "+1 casella grattabile per livello: da 3 a 5, su tutti i biglietti.";
+            case "E05": return "Se perdi: 3 monete per livello + 20% del costo, arrotondato in alto.";
+            case "F04": return "Primi 8 Dorati: jolly certo e anteprima gratuita. Poi 10% per biglietto. Vale solo se grattato.";
+            default: return entry.description;
+        }
     }
 
     private static string NextEffect(string id, int lv)
