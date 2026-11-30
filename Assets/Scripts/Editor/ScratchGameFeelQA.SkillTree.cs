@@ -312,6 +312,19 @@ internal static partial class ScratchGameFeelQA
         bool detailPlates = detailPanel.Find("DetailTitlePlate") != null && detailPanel.Find("DetailNextEffectPlate") != null && detailPanel.Find("DetailStatusPlate") != null;
         TreeCheck("DETAIL_SECTIONS", detailPlates, "authored visual hierarchy");
         layoutOk &= detailPlates;
+        bool roundedCards = true;
+        foreach (var pair in nodes)
+        {
+            var entry = ScratchSkillCatalogV2.Find(pair.Key);
+            if (entry == null || !entry.demoEligible) continue;
+            foreach (string layer in new[] { "StateBorder", "CardFace", "SelectionBorder", "SelectionFace" })
+            {
+                var image = pair.Value.transform.Find(layer)?.GetComponent<Image>();
+                roundedCards &= image != null && image.sprite != null && image.type == Image.Type.Sliced && image.sprite.border.sqrMagnitude > 0f;
+            }
+        }
+        TreeCheck("AUTHORED_ROUNDED_CARDS", roundedCards, "all 25 visible cards, four authored nine-sliced layers");
+        layoutOk &= roundedCards;
         layoutOk &= parent.Find("SkillDetailsSidePanel") != null;
         var scrolls = content.GetComponentsInChildren<ScrollRect>(true);
         layoutOk &= scrolls.Length == 4;
@@ -487,6 +500,12 @@ internal static partial class ScratchGameFeelQA
         bool backReady = back != null && back.gameObject.activeInHierarchy && back.interactable &&
             ((RectTransform)back.transform).anchoredPosition.y > 400f;
         TreeCheck("HEADER_RETURN_BUTTON", backReady, "authored header button, interactable");
+        var shopRoot = back != null ? back.transform.parent : null;
+        var backdrop = shopRoot != null ? shopRoot.GetComponent<Image>() : null;
+        var headerArt = shopRoot != null ? shopRoot.Find("SkillShopHeaderStrip")?.GetComponent<Image>() : null;
+        var legend = shopRoot != null ? shopRoot.Find("SkillShopLegend")?.GetComponent<TMP_Text>() : null;
+        bool authoredTheme = backdrop != null && backdrop.sprite != null && headerArt != null && headerArt.sprite != null && legend != null && TextFits(legend);
+        TreeCheck("AUTHORED_SHOP_THEME", authoredTheme, "game background, header art and fitting legend");
         if (backReady)
             ExecuteEvents.Execute(back.gameObject, new PointerEventData(EventSystem.current) { button = PointerEventData.InputButton.Left }, ExecuteEvents.pointerClickHandler);
         yield return Hold(2f);
@@ -494,7 +513,7 @@ internal static partial class ScratchGameFeelQA
         TreeCheck("RETURN_TO_SELECTION", returned, "shop closed");
         yield return TreeShot("08_return");
         yield return TestRewardShopEntry();
-        TreeStage("CLOSE_AND_RETURN", returned && flow.CanShowTicketChoices && !flow.ShopOpen && rewardShopPassed);
+        TreeStage("CLOSE_AND_RETURN", returned && flow.CanShowTicketChoices && !flow.ShopOpen && rewardShopPassed && authoredTheme);
         File.WriteAllLines(Path.Combine(directory, "skill_tree_plan.txt"), new[] {
             "SCRATCHAHOLIC - FIVE COLUMN QA",
             "25 visible demo cards; 65 full-game entries retained but hidden.",
