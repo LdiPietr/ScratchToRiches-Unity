@@ -56,6 +56,23 @@ public sealed class ScratchRadialMapNavigation : MonoBehaviour,
     public void OnEndDrag(PointerEventData data) { }
     public void OnScroll(PointerEventData data) { }
 
+    private void LateUpdate()
+    {
+        foreach (var scroll in GetComponentsInChildren<ScrollRect>(true))
+        {
+            if (scroll.content == null || scroll.viewport == null) continue;
+            bool overflow = scroll.content.rect.height > scroll.viewport.rect.height + 1f;
+            float position = scroll.verticalNormalizedPosition;
+            for (int i = 0; i < 5; i++)
+            {
+                var top = scroll.transform.Find("EdgeFadeTop" + i);
+                var bottom = scroll.transform.Find("EdgeFadeBottom" + i);
+                if (top != null) top.gameObject.SetActive(overflow && position < .995f);
+                if (bottom != null) bottom.gameObject.SetActive(overflow && position > .005f);
+            }
+        }
+    }
+
     public void RevealNode(RectTransform node)
     {
         if (node == null || !node.gameObject.activeInHierarchy) return;

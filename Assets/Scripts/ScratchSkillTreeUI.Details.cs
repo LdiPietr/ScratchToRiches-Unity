@@ -7,29 +7,6 @@ using UnityEngine.UI;
 // Details responsibility of ScratchSkillTreeUI.
 public sealed partial class ScratchSkillTreeUI
 {
-    private string SkillStatus(ScratchSkillCatalogV2.Entry entry)
-    {
-        switch (skills.GetPurchaseStatus(entry.id))
-        {
-            case ScratchPurchaseStatus.FullGameOnly:
-                return "GIOCO COMPLETO · Non acquistabile";
-            case ScratchPurchaseStatus.NotImplemented:
-                return "BLOCCATO · Effetto non disponibile";
-            case ScratchPurchaseStatus.MaxLevel:
-                return "COMPLETATO · LIVELLO MASSIMO";
-            case ScratchPurchaseStatus.MilestoneLocked:
-                return "BLOCCATO · " + ScratchRadialProgression.SkillGoal(entry.id, game, skills);
-            case ScratchPurchaseStatus.PrerequisiteLocked:
-                return "BLOCCATO · Requisiti non soddisfatti";
-            case ScratchPurchaseStatus.InsufficientCoins:
-                return "SALDO BASSO · Mancano " + Mathf.Max(0, skills.GetPrice(entry.id) - economy.Coins).ToString("N0") + " monete";
-            case ScratchPurchaseStatus.Available:
-                return "ACQUISTABILE";
-            default:
-                return "BLOCCATO";
-        }
-    }
-
     private void DrawDetails()
     {
         if (skills == null || economy == null || game == null ||
@@ -41,8 +18,7 @@ public sealed partial class ScratchSkillTreeUI
             int chapter = ScratchRadialProgression.UnlockedChapter(game, skills);
             selectedTitle.text = "CAPITOLO " + chapter +
                 " · " + ScratchRadialProgression.ChapterNames[chapter - 1];
-            selectedDescription.text =
-                "Scegli un potenziamento per scoprire gli effetti e le abilità richieste.\n\nTAB: prossimo acquisto.";
+            selectedDescription.text = ScratchRadialProgression.NextGoal(game, skills);
             if (purchasableIds.Count > 0)
             {
                 string nextId = purchasableIds[0];
@@ -54,21 +30,20 @@ public sealed partial class ScratchSkillTreeUI
             }
             else
             {
-                statusLabel.text = "NESSUN ACQUISTO ORA · " +
-                    ScratchRadialProgression.NextGoal(game, skills);
+                statusLabel.text = "";
                 statusLabel.color = new Color(1f, 0.79f, 0.38f);
             }
         }
         else
         {
             int level = skills.GetLevel(entry.id);
-            selectedTitle.text = "<b>" + entry.title + "</b>\n<size=80%>" + (level > 0 ? "<color=#A6D6AE>PRESO " : "Livello ") + level + " / " + entry.maxLevel + (level > 0 ? "</color>" : "") + "</size>";
-            string requirements = AllPrerequisites(entry);
-            selectedDescription.text = "<color=#E9C879><b>COSA FA</b></color>\n" + CompactDescription(entry) + "\n\n<color=#E9C879><b>REQUISITI</b></color>\n" + (string.IsNullOrWhiteSpace(requirements) ? "Nessuno" : requirements);
-            string stateText = SkillStatus(entry);
-            int separator = stateText.IndexOf(" · ", StringComparison.Ordinal);
-            statusLabel.text = separator < 0 ? "<b>" + stateText + "</b>" :
-                "<b>" + stateText.Substring(0, separator) + "</b>\n<size=85%>" + stateText.Substring(separator + 3) + "</size>";
+            selectedTitle.text = "<b>" + entry.title + "</b>\n<size=70%>" + level + " / " + entry.maxLevel + "</size>";
+            selectedDescription.text = CompactDescription(entry);
+            var state = skills.GetPurchaseStatus(entry.id);
+            statusLabel.text = state == ScratchPurchaseStatus.PrerequisiteLocked ? AllPrerequisites(entry) :
+                state == ScratchPurchaseStatus.MilestoneLocked ? ScratchRadialProgression.SkillGoal(entry.id, game, skills) :
+                state == ScratchPurchaseStatus.FullGameOnly ? "Nel gioco completo" :
+                state == ScratchPurchaseStatus.NotImplemented ? "In arrivo" : "";
         }
         statusLabel.fontStyle = FontStyles.Normal;
         if (entry != null)
@@ -86,12 +61,64 @@ public sealed partial class ScratchSkillTreeUI
             if (entry != null && byId.TryGetValue(entry.id, out var selectedNode))
                 skillIcon.sprite = selectedNode.transform.Find("Icon")?.GetComponent<Image>()?.sprite;
         }
+        var heading = panel.Find("DetailsHeading")?.GetComponent<TMP_Text>();
+        if (heading != null)
+        {
+            heading.text = entry == null ? "POTENZIAMENTI" : ScratchSkillCatalogV2.BranchNames[BranchOf(entry.id)];
+            heading.color = entry == null ? new Color32(249,239,216,255) : BranchColors[BranchOf(entry.id)];
+        }
+        var stateForVisuals = entry == null ? ScratchPurchaseStatus.Missing : skills.GetPurchaseStatus(entry.id);
+        int owned = entry == null ? 0 : skills.GetLevel(entry.id);
+        int price = entry == null ? 0 : skills.GetPrice(entry.id);
+        bool poor = stateForVisuals == ScratchPurchaseStatus.InsufficientCoins;
+        bool locked = stateForVisuals == ScratchPurchaseStatus.PrerequisiteLocked || stateForVisuals == ScratchPurchaseStatus.MilestoneLocked;
+        bool done = stateForVisuals == ScratchPurchaseStatus.MaxLevel;
         if (nextLevel != null)
-            nextLevel.text = entry == null ? "<size=75%>SCEGLI IL TUO PERCORSO</size>\n<b>Scopri il prossimo miglioramento</b>" : skills.GetLevel(entry.id) >= entry.maxLevel ?
-                "LIVELLO MASSIMO" : "<size=70%><color=#E9C879>DOPO IL POTENZIAMENTO</color></size>\n<b>" + NextEffect(entry.id, skills.GetLevel(entry.id)) + "</b>";
+        {
+            string effect = entry == null || done ? "" : NextEffect(entry.id, owned);
+            int arrow = effect.IndexOf(" > ", StringComparison.Ordinal);
+            nextLevel.text = arrow < 0 ? "<color=#E9C879><b>" + effect + "</b></color>" :
+                "<color=#B9C9BF>" + effect.Substring(0, arrow) + "</color>  >  <color=#E9C879><b>" + effect.Substring(arrow + 3) + "</b></color>";
+        }
         if (cost != null)
-            cost.text = entry != null && entry.demoEligible && skills.GetLevel(entry.id) < entry.maxLevel ?
-                "SALDO: " + economy.Coins.ToString("N0") + " MONETE" : "";
+            cost.text = poor ? economy.Coins.ToString("N0") + " / " + price.ToString("N0") : "";
+        for (int i = 0; i < 5; i++)
+        {
+            var pip = panel.Find("SkillLevelPip" + i)?.GetComponent<Image>();
+            if (pip == null) continue;
+            bool show = entry != null && i < entry.maxLevel;
+            pip.gameObject.SetActive(show);
+            pip.color = i < owned ? new Color32(234,194,92,255) :
+                i == owned && stateForVisuals == ScratchPurchaseStatus.Available ? new Color32(126,159,134,255) : new Color32(64,99,82,255);
+        }
+        SetDetailVisible(panel, "SkillFundsTrack", poor);
+        SetDetailVisible(panel, "SkillFundsFill", poor);
+        var fill = panel.Find("SkillFundsFill") as RectTransform;
+        if (fill != null && poor)
+        {
+            float width = 250f * Mathf.Clamp01((float)economy.Coins / Mathf.Max(1, price));
+            fill.sizeDelta = new Vector2(width, 6);
+            fill.anchoredPosition = new Vector2(550 + width * .5f, -200);
+        }
+        SetDetailVisible(panel, "SkillOpenLock", locked);
+        SetDetailVisible(panel, "SkillCompleteCheck", done);
+        var requirementIcon = panel.Find("SkillRequirementIcon")?.GetComponent<Image>();
+        if (requirementIcon != null)
+        {
+            requirementIcon.gameObject.SetActive(false);
+            if (entry != null && stateForVisuals == ScratchPurchaseStatus.PrerequisiteLocked)
+                foreach (string raw in (entry.prerequisites ?? "").Split(';'))
+                {
+                    var p = raw.Split(':');
+                    if (p.Length != 2 || !int.TryParse(p[1], out int required) || skills.GetLevel(p[0]) >= required) continue;
+                    if (byId.TryGetValue(p[0], out var sourceNode))
+                    {
+                        requirementIcon.sprite = sourceNode.transform.Find("Icon")?.GetComponent<Image>()?.sprite;
+                        requirementIcon.gameObject.SetActive(requirementIcon.sprite != null);
+                    }
+                    break;
+                }
+        }
         if (authoredMapNodes != null)
             foreach (var node in authoredMapNodes)
             {
@@ -123,11 +150,17 @@ public sealed partial class ScratchSkillTreeUI
         }
         if (purchaseLabel != null)
         {
-            purchaseLabel.text = entry == null ? "SELEZIONA" : buy ? "ACQUISTA · " + skills.GetPrice(entry.id).ToString("N0") + " MONETE" :
-                ScratchSkillMapNodeView.StatusText(skills.GetPurchaseStatus(entry.id));
+            purchaseLabel.text = entry == null ? "SELEZIONA" : buy || poor ? "POTENZIA · " + price.ToString("N0") :
+                done ? "COMPLETATO" : locked ? "DA SBLOCCARE" : ScratchSkillMapNodeView.StatusText(stateForVisuals);
             purchaseLabel.color = buy ? new Color32(46,34,20,255) : new Color32(249,239,216,255);
         }
     }
+    private static void SetDetailVisible(Transform panel, string name, bool visible)
+    {
+        var child = panel.Find(name);
+        if (child != null) child.gameObject.SetActive(visible);
+    }
+
     private static bool IsPrerequisite(ScratchSkillCatalogV2.Entry entry, string id)
     {
         foreach (string raw in (entry.prerequisites ?? "").Split(';'))
@@ -148,7 +181,7 @@ public sealed partial class ScratchSkillTreeUI
                 int owned = skills.GetLevel(source.id);
                 bool met = owned >= required;
                 string color = met ? "#B1D8A8" : "#F0B57D";
-                lines.Add("<color=" + color + ">" + source.title + " · Lv " + owned + "/" + required + (met ? " OK" : " MANCA") + "</color>");
+                lines.Add("<color=" + color + ">" + source.title + " · Lv " + owned + "/" + required + "</color>");
             }
         }
         return string.Join("\n", lines);

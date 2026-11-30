@@ -123,16 +123,36 @@ internal static partial class ScratchGameFeelQA
         int level = skills.GetLevel(entry.id);
         bool ok = border != null && ((Color32)border.color).Equals(expected) &&
             label != null && label.text.Contains("<b>" + word) && TextFits(label) &&
-            detail != null && detail.text.Contains(word) &&
-            ((Color32)detail.color).Equals(expected) && TextFits(detail) &&
+            detail != null && (string.IsNullOrWhiteSpace(detail.text) || TextFits(detail)) &&
+            ((Color32)detail.color).Equals(expected) &&
             purchase != null && purchase.interactable == (state == ScratchPurchaseStatus.Available);
         if (state == ScratchPurchaseStatus.Available || state == ScratchPurchaseStatus.InsufficientCoins)
             ok &= label != null && label.text.Contains(skills.GetPrice(entry.id).ToString("N0"));
-        if (state == ScratchPurchaseStatus.InsufficientCoins)
-            ok &= detail.text.Contains((skills.GetPrice(entry.id) - wallet.Coins).ToString("N0"));
+        var panel = detail.transform.parent;
+        bool poor = state == ScratchPurchaseStatus.InsufficientCoins;
+        bool locked = state == ScratchPurchaseStatus.MilestoneLocked || state == ScratchPurchaseStatus.PrerequisiteLocked;
+        bool done = state == ScratchPurchaseStatus.MaxLevel;
+        var funds = panel.Find("SkillFundsTrack");
+        var fill = panel.Find("SkillFundsFill") as RectTransform;
+        var openLock = panel.Find("SkillOpenLock");
+        var check = panel.Find("SkillCompleteCheck");
+        var cost = panel.Find("SkillCost")?.GetComponent<TMP_Text>();
+        ok &= funds != null && funds.gameObject.activeSelf == poor && fill != null && fill.gameObject.activeSelf == poor &&
+            openLock != null && openLock.gameObject.activeSelf == locked && check != null && check.gameObject.activeSelf == done;
+        if (poor)
+            ok &= cost != null && TextFits(cost) && cost.text == wallet.Coins.ToString("N0") + " / " + skills.GetPrice(entry.id).ToString("N0") &&
+                Mathf.Abs(fill.rect.width - 250f * Mathf.Clamp01((float)wallet.Coins / skills.GetPrice(entry.id))) < 1f;
+        else ok &= cost != null && string.IsNullOrEmpty(cost.text);
+        if (locked) ok &= TextFits(detail);
+        for (int i = 0; i < 5; i++)
+        {
+            var pip = panel.Find("SkillLevelPip" + i)?.GetComponent<Image>();
+            ok &= pip != null && pip.gameObject.activeSelf == (i < entry.maxLevel);
+            if (pip != null && i < level) ok &= ((Color32)pip.color).Equals(new Color32(234,194,92,255));
+        }
         if (level > 0)
             ok &= label != null && label.text.Contains("PRESO " + level + "/" + entry.maxLevel) &&
-                title != null && title.text.Contains("PRESO " + level + " / " + entry.maxLevel);
+                title != null && title.text.Contains(level + " / " + entry.maxLevel);
         else
             ok &= label != null && !label.text.Contains("PRESO ");
         return ok;
@@ -238,7 +258,7 @@ internal static partial class ScratchGameFeelQA
                     string sourceId = raw.Split(':')[0];
                     requiredIds.Add(sourceId);
                     var source = ScratchSkillCatalogV2.Find(sourceId);
-                    referencesOk &= source != null && desc.text.Contains(source.title);
+                    referencesOk &= source != null && (skills.GetPurchaseStatus(entry.id) != ScratchPurchaseStatus.PrerequisiteLocked || status.text.Contains(source.title));
                 }
                 if (requiredIds.Count > 0)
                     referencesOk &= label != null && label.text.Contains(requiredIds.Count +
@@ -271,7 +291,7 @@ internal static partial class ScratchGameFeelQA
                 }
                 TreeCheck("DEPENDENCY_REFERENCE_" + entry.id, referencesOk, "exact required names, counts, outlines and preserved card faces");
             }
-            bool fits = !entry.demoEligible || (referencesOk && TextFits(title) && TextFits(desc) && TextFits(status) && TextFits(label));
+            bool fits = !entry.demoEligible || (referencesOk && TextFits(title) && TextFits(desc) && (string.IsNullOrWhiteSpace(status.text) || TextFits(status)) && TextFits(label));
             allFits &= fits;
             if (!fits) rows.Add("HOVER_" + entry.id + ";WARN;title=" + TextFits(title) + "|desc=" + TextFits(desc) + "|status=" + TextFits(status) + "|card=" + TextFits(label));
             TreeCheck("NODE_" + entry.id, valid && (!entry.demoEligible || error <= 2f),
@@ -301,7 +321,8 @@ internal static partial class ScratchGameFeelQA
             var panel = content.Find("BranchPanel_" + b);
             bool present = header != null && footer != null && panel != null &&
                 header.gameObject.activeInHierarchy && footer.gameObject.activeInHierarchy && panel.gameObject.activeInHierarchy;
-            TreeCheck("COLUMN_" + b, present, "authored header, footer, panel");
+            present &= footer?.GetComponent<TMP_Text>()?.text.Contains("SCORRI") == false;
+            TreeCheck("COLUMN_" + b, present, "authored header, footer, panel; no scroll instructions");
             var plate = content.Find("BranchHeaderPlate_" + b) as RectTransform;
             var body = panel as RectTransform;
             bool separated = plate != null && body != null && plate.anchoredPosition.y - plate.rect.height * .5f - (body.anchoredPosition.y + body.rect.height * .5f) >= 12f;
@@ -315,10 +336,10 @@ internal static partial class ScratchGameFeelQA
         var detailCost = detailPanel.Find("SkillCost")?.GetComponent<TMP_Text>();
         ui.RevealSkill("G01");
         Canvas.ForceUpdateCanvases();
-        bool detailOk = detailIcon != null && detailIcon.enabled && TextFits(detailNext) && TextFits(detailCost);
+        bool detailOk = detailIcon != null && detailIcon.enabled && (string.IsNullOrEmpty(detailNext.text) || TextFits(detailNext)) && detailCost != null && (string.IsNullOrEmpty(detailCost.text) || TextFits(detailCost));
         TreeCheck("DETAIL_FIELDS", detailOk, "selected icon, next level, cost");
         layoutOk &= detailOk;
-        bool detailPlates = detailPanel.Find("DetailTitlePlate") != null && detailPanel.Find("DetailNextEffectPlate") != null && detailPanel.Find("DetailStatusPlate") != null;
+        bool detailPlates = !detailPanel.Find("DetailTitlePlate").gameObject.activeSelf && !detailPanel.Find("DetailNextEffectPlate").gameObject.activeSelf && !detailPanel.Find("DetailStatusPlate").gameObject.activeSelf && detailPanel.Find("SkillOpenLock") != null && detailPanel.Find("SkillLevelPip0") != null;
         TreeCheck("DETAIL_SECTIONS", detailPlates, "authored visual hierarchy");
         layoutOk &= detailPlates;
         bool roundedCards = true;
@@ -399,6 +420,10 @@ internal static partial class ScratchGameFeelQA
                 (thumb == null || !thumb.gameObject.activeInHierarchy);
             TreeCheck("NO_FAKE_SCROLLBAR_" + scroll.name, noFakeBar, "no noninteractive track or thumb visible");
             layoutOk &= noFakeBar;
+            bool viewportPreserved = Mathf.Abs(scroll.viewport.rect.height - 534f) < 1f && Mathf.Abs(scroll.viewport.rect.width - 247f) < 1f;
+            bool fadesAuthored = scroll.transform.Find("EdgeFadeTop0")?.GetComponent<Image>()?.raycastTarget == false && scroll.transform.Find("EdgeFadeBottom0")?.GetComponent<Image>()?.raycastTarget == false;
+            TreeCheck("BRANCH_VIEWPORT_" + scroll.name, viewportPreserved && fadesAuthored, "original viewport and passive authored fades");
+            layoutOk &= viewportPreserved && fadesAuthored;
         }
         foreach (var item in geometry)
         {
@@ -559,8 +584,9 @@ internal static partial class ScratchGameFeelQA
         TreeStage("CLICK_PURCHASE", clickOk);
         var back = Ref<Button>(new SerializedObject(flow), "continueButton");
         bool backReady = back != null && back.gameObject.activeInHierarchy && back.interactable &&
-            ((RectTransform)back.transform).anchoredPosition.y > 400f;
-        TreeCheck("HEADER_RETURN_BUTTON", backReady, "authored header button, interactable");
+            Mathf.Abs(((RectTransform)back.transform).anchoredPosition.x - 675f) < 1f &&
+            Mathf.Abs(((RectTransform)back.transform).anchoredPosition.y + 393f) < 1f;
+        TreeCheck("SIDE_RETURN_BUTTON", backReady, "authored button below details, interactable");
         var shopRoot = back != null ? back.transform.parent : null;
         var backdrop = shopRoot != null ? shopRoot.GetComponent<Image>() : null;
         var headerArt = shopRoot != null ? shopRoot.Find("SkillShopHeaderStrip")?.GetComponent<Image>() : null;
