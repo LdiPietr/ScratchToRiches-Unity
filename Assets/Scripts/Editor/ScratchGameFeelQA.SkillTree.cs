@@ -198,6 +198,17 @@ internal static partial class ScratchGameFeelQA
                     bool expected = pair.Key == entry.id || requiredIds.Contains(pair.Key);
                     var ring = pair.Value.transform.Find("SelectionBorder");
                     var face = pair.Value.transform.Find("SelectionFace");
+                    var candidate = ScratchSkillCatalogV2.Find(pair.Key);
+                    if (candidate == null) { referencesOk = false; continue; }
+                    // Hidden full-game controls deliberately have no V3 visual plates.
+                    // Still reject a visible or highlighted hidden entry.
+                    if (!candidate.demoEligible)
+                    {
+                        referencesOk &= !expected && !pair.Value.gameObject.activeInHierarchy &&
+                            (ring == null || !ring.gameObject.activeSelf) &&
+                            (face == null || !face.gameObject.activeSelf);
+                        continue;
+                    }
                     referencesOk &= ring != null && face != null && ring.gameObject.activeSelf == expected &&
                         face.gameObject.activeSelf == expected;
                     if (expected && face != null)
