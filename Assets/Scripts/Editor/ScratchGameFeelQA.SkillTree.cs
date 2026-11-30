@@ -113,7 +113,7 @@ internal static partial class ScratchGameFeelQA
         var label = node.GetComponentInChildren<TMP_Text>(true);
         int level = skills.GetLevel(entry.id);
         bool ok = border != null && ((Color32)border.color).Equals(expected) &&
-            label != null && label.text.Contains(word) && TextFits(label) &&
+            label != null && label.text.Contains("<b>" + word) && TextFits(label) &&
             detail != null && detail.text.Contains(word) &&
             ((Color32)detail.color).Equals(expected) && TextFits(detail) &&
             purchase != null && purchase.interactable == (state == ScratchPurchaseStatus.Available);
@@ -443,9 +443,10 @@ internal static partial class ScratchGameFeelQA
             int level = skills.GetLevel(target), coins = wallet.Coins, price = skills.GetPrice(target);
             node.OnPointerClick(pointer);
             yield return TreeShot("06_selected");
-            bool purchaseTextOk = TextFits(buyLabel) && buyLabel.color.r > .9f &&
+            bool purchaseTextOk = TextFits(buyLabel) && buyLabel.color.r < .3f &&
+                purchase.transition == Selectable.Transition.SpriteSwap &&
                 buyLabel.text.Contains(price.ToString("N0"));
-            TreeCheck("PURCHASE_LABEL", purchaseTextOk, "cream text and exact price");
+            TreeCheck("PURCHASE_LABEL", purchaseTextOk, "dark label on authored gold sprite, exact price");
             clickOk &= purchaseTextOk;
             clickOk &= skills.GetLevel(target) == level && wallet.Coins == coins;
             var selection = node.transform.Find("SelectionBorder");

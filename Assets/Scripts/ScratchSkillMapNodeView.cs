@@ -12,8 +12,8 @@ internal static class ScratchSkillMapNodeView
         Color tint;
         switch (status)
         {
-            case ScratchPurchaseStatus.Available: tint = new Color32(53,70,56,255); break;
-            case ScratchPurchaseStatus.InsufficientCoins: tint = new Color32(55,48,34,255); break;
+            case ScratchPurchaseStatus.Available: tint = new Color32(57,72,48,255); break;
+            case ScratchPurchaseStatus.InsufficientCoins: tint = new Color32(62,45,31,255); break;
             case ScratchPurchaseStatus.MaxLevel: tint = new Color32(36,77,53,255); break;
             default: tint = new Color32(27,42,36,255); break;
         }
@@ -44,15 +44,16 @@ internal static class ScratchSkillMapNodeView
             string state = StatusText(status);
             if (status == ScratchPurchaseStatus.Available ||
                 status == ScratchPurchaseStatus.InsufficientCoins)
-                state += "\n" + price.ToString("N0") + " monete";
-            string stateColor = ColorUtility.ToHtmlStringRGB(StatusColor(status));
+                state += "</b></color>\n<color=#F9EFD8><b>" + price.ToString("N0") + " monete";
+            string stateColor = status == ScratchPurchaseStatus.MilestoneLocked || status == ScratchPurchaseStatus.PrerequisiteLocked
+                ? "ABBDB2" : ColorUtility.ToHtmlStringRGB(StatusColor(status));
             int required = 0;
             foreach (string raw in (entry.prerequisites ?? "").Split(';'))
                 if (!string.IsNullOrEmpty(raw)) required++;
             string ownership = level > 0 ? "<color=#A6D6AE>PRESO " + level + "/" + entry.maxLevel + "</color>" :
                 "LV 0/" + entry.maxLevel;
             smallLabel.text = "<b>" + entry.title + "</b>\n<size=85%>" + ownership +
-                "\n<color=#" + stateColor + ">" + state + "</color></size>" +
+                "\n<color=#" + stateColor + ">" + "<b>" + state + "</b></color></size>" +
                 (required == 0 ? "" : "\n<size=75%><color=#B9CFD9>" +
                     required + (required == 1 ? " requisito" : " requisiti") + "</color></size>");
             smallLabel.color = unavailable ? new Color(.74f,.79f,.75f) : new Color(.98f,.94f,.85f);

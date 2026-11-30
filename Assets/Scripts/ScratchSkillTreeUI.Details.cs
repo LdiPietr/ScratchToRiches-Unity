@@ -47,10 +47,10 @@ public sealed partial class ScratchSkillTreeUI
             {
                 string nextId = purchasableIds[0];
                 ScratchSkillCatalogV2.Entry next = ScratchSkillCatalogV2.Find(nextId);
-                statusLabel.text = "ACQUISTABILI: " + purchasableIds.Count +
+                statusLabel.text = "<b>ACQUISTABILI: " + purchasableIds.Count + "</b>" +
                     "\nProssimo: " + next.title +
                     " · " + skills.GetPrice(nextId).ToString("N0") + " MONETE";
-                statusLabel.color = new Color(0.39f, 1f, 0.46f);
+                statusLabel.color = ScratchSkillMapNodeView.StatusColor(ScratchPurchaseStatus.Available);
             }
             else
             {
@@ -65,7 +65,10 @@ public sealed partial class ScratchSkillTreeUI
             selectedTitle.text = "<b>" + entry.title + "</b>\n<size=80%>" + (level > 0 ? "<color=#A6D6AE>PRESO " : "Livello ") + level + " / " + entry.maxLevel + (level > 0 ? "</color>" : "") + "</size>";
             string requirements = AllPrerequisites(entry);
             selectedDescription.text = "<color=#E9C879><b>COSA FA</b></color>\n" + CompactDescription(entry) + "\n\n<color=#E9C879><b>REQUISITI</b></color>\n" + (string.IsNullOrWhiteSpace(requirements) ? "Nessuno" : requirements);
-            statusLabel.text = SkillStatus(entry);
+            string stateText = SkillStatus(entry);
+            int separator = stateText.IndexOf(" · ", StringComparison.Ordinal);
+            statusLabel.text = separator < 0 ? "<b>" + stateText + "</b>" :
+                "<b>" + stateText.Substring(0, separator) + "</b>\n<size=85%>" + stateText.Substring(separator + 3) + "</size>";
         }
         statusLabel.fontStyle = FontStyles.Normal;
         if (entry != null)
@@ -116,13 +119,13 @@ public sealed partial class ScratchSkillTreeUI
         {
             purchaseButton.interactable = buy;
             if (purchaseButton.targetGraphic != null)
-                purchaseButton.targetGraphic.color = buy ? Color.white : new Color32(156,169,158,255);
+                purchaseButton.targetGraphic.color = Color.white; // Authored SpriteSwap conveys availability.
         }
         if (purchaseLabel != null)
         {
             purchaseLabel.text = entry == null ? "SELEZIONA" : buy ? "ACQUISTA · " + skills.GetPrice(entry.id).ToString("N0") + " MONETE" :
                 ScratchSkillMapNodeView.StatusText(skills.GetPurchaseStatus(entry.id));
-            purchaseLabel.color = new Color32(249,239,216,255);
+            purchaseLabel.color = buy ? new Color32(46,34,20,255) : new Color32(249,239,216,255);
         }
     }
     private static bool IsPrerequisite(ScratchSkillCatalogV2.Entry entry, string id)
@@ -143,8 +146,9 @@ public sealed partial class ScratchSkillTreeUI
             if (source != null && int.TryParse(parts[1], out int required))
             {
                 int owned = skills.GetLevel(source.id);
-                string color = owned >= required ? "#B1D8A8" : "#B9CFD9";
-                lines.Add("<color=" + color + ">" + source.title + " · Lv " + owned + "/" + required + "</color>");
+                bool met = owned >= required;
+                string color = met ? "#B1D8A8" : "#F0B57D";
+                lines.Add("<color=" + color + ">" + source.title + " · Lv " + owned + "/" + required + (met ? " OK" : " MANCA") + "</color>");
             }
         }
         return string.Join("\n", lines);
