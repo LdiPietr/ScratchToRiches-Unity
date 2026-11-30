@@ -112,10 +112,10 @@ internal static partial class ScratchGameFeelQA
         var border = node.transform.Find("StateBorder")?.GetComponent<Image>();
         var label = node.GetComponentInChildren<TMP_Text>(true);
         int level = skills.GetLevel(entry.id);
-        bool ok = border != null && (Color32)border.color == expected &&
+        bool ok = border != null && ((Color32)border.color).Equals(expected) &&
             label != null && label.text.Contains(word) && TextFits(label) &&
             detail != null && detail.text.Contains(word) &&
-            (Color32)detail.color == expected && TextFits(detail) &&
+            ((Color32)detail.color).Equals(expected) && TextFits(detail) &&
             purchase != null && purchase.interactable == (state == ScratchPurchaseStatus.Available);
         if (state == ScratchPurchaseStatus.Available || state == ScratchPurchaseStatus.InsufficientCoins)
             ok &= label != null && label.text.Contains(skills.GetPrice(entry.id).ToString("N0"));
@@ -403,7 +403,7 @@ internal static partial class ScratchGameFeelQA
             if (target == null && buy) target = e.id;
             if (!nodes.TryGetValue(e.id, out var node)) { statesOk = false; continue; }
             var border = node.transform.Find("StateBorder")?.GetComponent<Image>();
-            bool bright = border != null && (Color32)border.color == new Color32(234,194,92,255);
+            bool bright = border != null && ((Color32)border.color).Equals(new Color32(234,194,92,255));
             statesOk &= bright == buy && (e.demoEligible || !buy) && (!e.demoEligible || border != null);
             if (e.demoEligible)
             {
