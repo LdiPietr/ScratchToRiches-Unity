@@ -32,6 +32,15 @@ internal static partial class ScratchGameFeelQA
         ScreenCapture.CaptureScreenshot(Path.Combine(directory, name + ".png"));
         yield return Hold(.5f);
     }
+    private static Vector2 HeaderTopLeft(RectTransform child, RectTransform parent)
+    {
+        Rect p = parent.rect;
+        Rect r = child.rect;
+        Vector2 anchor = Vector2.Lerp(child.anchorMin, child.anchorMax, .5f);
+        Vector2 pivotPosition = p.min + Vector2.Scale(p.size, anchor) + child.anchoredPosition;
+        return new Vector2(pivotPosition.x + r.xMin - p.xMin, p.yMax - (pivotPosition.y + r.yMax));
+    }
+
     private static bool TextFits(TMP_Text t)
     {
         if (t == null || !t.gameObject.activeInHierarchy) return false;
@@ -325,38 +334,57 @@ internal static partial class ScratchGameFeelQA
         }
         TreeCheck("AUTHORED_ROUNDED_CARDS", roundedCards, "all 25 visible cards, four authored nine-sliced layers");
         layoutOk &= roundedCards;
-        var shopHeader = title.transform.parent.parent;
-        var referenceHeader = shopHeader.parent.Find("VintageHeader");
+        var shopHeader = title.transform.parent.parent as RectTransform;
+        var referenceHeader = shopHeader != null ? shopHeader.parent.Find("VintageHeader") as RectTransform : null;
         bool sharedHeader = referenceHeader != null;
+        var headerDiagnostics = new List<string>();
         if (sharedHeader)
         {
-            var pairs = new[] { "SkillShopLogo|Logo", "SkillShopCoin|WalletCoin", "SkillChapter|Chapter", "ShopWallet|VintageWalletValue", "ShopWalletLabel|VintageWalletLabel", "SkillShopHeaderStrip|HeaderBackground" };
+            var pairs = new[] { "SkillShopLogo|Logo", "SkillShopCoin|WalletCoin", "SkillChapter|Chapter", "ShopWallet|VintageWalletValue", "ShopWalletLabel|VintageWalletLabel", "SkillShopHeaderStrip|TopBar" };
             foreach (string pairName in pairs)
             {
                 var names = pairName.Split('|');
                 var actual = shopHeader.Find(names[0]) as RectTransform;
                 var reference = referenceHeader.Find(names[1]) as RectTransform;
-                if (names[0] == "SkillShopHeaderStrip") reference = referenceHeader.GetChild(0) as RectTransform;
-                if (actual == null || reference == null) { sharedHeader = false; continue; }
+                if (actual == null || reference == null)
+                {
+                    sharedHeader = false;
+                    headerDiagnostics.Add(names[0] + ":missing");
+                    continue;
+                }
                 var actualImage = actual.GetComponent<Image>();
                 var referenceImage = reference.GetComponent<Image>();
-                if (actualImage != null || referenceImage != null)
-                    sharedHeader &= actualImage != null && referenceImage != null && actualImage.sprite == referenceImage.sprite;
+                bool art = actualImage == null && referenceImage == null ||
+                    actualImage != null && referenceImage != null && actualImage.sprite == referenceImage.sprite;
                 var actualText = actual.GetComponent<TMP_Text>();
                 var referenceText = reference.GetComponent<TMP_Text>();
-                if (actualText != null || referenceText != null)
-                    sharedHeader &= actualText != null && referenceText != null &&
-                        actualText.font == referenceText.font && actualText.fontSizeMax == referenceText.fontSizeMax &&
-                        actualText.fontStyle == referenceText.fontStyle && TextFits(actualText);
-                var ac = new Vector3[4]; var rc = new Vector3[4];
-                actual.GetWorldCorners(ac); reference.GetWorldCorners(rc);
-                // Compare upper-left and lower-left in the common UI space. The chapter alone has a shorter
-                // text box to leave room for the shop's back action, but its baseline stays identical.
-                sharedHeader &= Vector3.Distance(shopHeader.InverseTransformPoint(ac[1]), shopHeader.InverseTransformPoint(rc[1])) < 1.5f &&
-                    Vector3.Distance(shopHeader.InverseTransformPoint(ac[0]), shopHeader.InverseTransformPoint(rc[0])) < 1.5f;
+                bool type = actualText == null && referenceText == null ||
+                    actualText != null && referenceText != null &&
+                    actualText.font == referenceText.font &&
+                    Mathf.Abs(actualText.fontSizeMax - referenceText.fontSizeMax) < .01f &&
+                    actualText.fontStyle == referenceText.fontStyle &&
+                    actualText.alignment == referenceText.alignment &&
+                    TextFits(actualText);
+                // Compare authored top-left offsets in each header's own rectangle.
+                // Unlike world-space corners this is independent of curtain animation or inactive HUD transforms.
+                Vector2 aTop = HeaderTopLeft(actual, shopHeader);
+                Vector2 rTop = HeaderTopLeft(reference, referenceHeader);
+                bool geometry = Vector2.Distance(aTop, rTop) < 1.5f &&
+                    Mathf.Abs(actual.rect.height - reference.rect.height) < 1.5f &&
+                    (names[0] == "SkillChapter" || Mathf.Abs(actual.rect.width - reference.rect.width) < 1.5f);
+                sharedHeader &= art && type && geometry;
+                headerDiagnostics.Add(names[0] + ":art=" + art + "|type=" + type + "|geometry=" + geometry +
+                    "|actual=" + aTop + "|reference=" + rTop);
             }
+            var legacyWallet = shopHeader.parent.Find("WalletPanel");
+            bool noDuplicate = legacyWallet != null;
+            if (legacyWallet != null)
+                foreach (var legacyText in legacyWallet.GetComponentsInChildren<TMP_Text>(true))
+                    noDuplicate &= !legacyText.isActiveAndEnabled;
+            sharedHeader &= noDuplicate;
+            headerDiagnostics.Add("legacyWalletHidden=" + noDuplicate);
         }
-        TreeCheck("SHARED_GAME_HEADER", sharedHeader, "same sprites, typography, and left edges as ticket selection");
+        TreeCheck("SHARED_GAME_HEADER", sharedHeader, string.Join(" / ", headerDiagnostics));
         layoutOk &= sharedHeader;
         layoutOk &= parent.Find("SkillDetailsSidePanel") != null;
         var scrolls = content.GetComponentsInChildren<ScrollRect>(true);
