@@ -369,11 +369,11 @@ internal static partial class ScratchGameFeelQA
                 // Unlike world-space corners this is independent of curtain animation or inactive HUD transforms.
                 Vector2 aTop = HeaderTopLeft(actual, shopHeader);
                 Vector2 rTop = HeaderTopLeft(reference, referenceHeader);
-                bool geometry = Vector2.Distance(aTop, rTop) < 1.5f &&
+                bool headerGeometry = Vector2.Distance(aTop, rTop) < 1.5f &&
                     Mathf.Abs(actual.rect.height - reference.rect.height) < 1.5f &&
                     (names[0] == "SkillChapter" || Mathf.Abs(actual.rect.width - reference.rect.width) < 1.5f);
-                sharedHeader &= art && type && geometry;
-                headerDiagnostics.Add(names[0] + ":art=" + art + "|type=" + type + "|geometry=" + geometry +
+                sharedHeader &= art && type && headerGeometry;
+                headerDiagnostics.Add(names[0] + ":art=" + art + "|type=" + type + "|geometry=" + headerGeometry +
                     "|actual=" + aTop + "|reference=" + rTop);
             }
             var legacyWallet = shopHeader.parent.Find("WalletPanel");
