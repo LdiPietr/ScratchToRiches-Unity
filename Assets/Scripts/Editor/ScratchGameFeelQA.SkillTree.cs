@@ -157,15 +157,29 @@ internal static partial class ScratchGameFeelQA
             effectPlate.rect.width <= side.rect.width - 40f && statusPlate.rect.width <= side.rect.width - 40f;
         TreeCheck("DETAIL_GROUP_GEOMETRY_" + entry.id, hierarchy, "title, effect, description and status separated; internal margins");
         ok &= hierarchy;
+        if (poor && fill != null && purchase != null)
+        {
+            var action = purchase.transform as RectTransform;
+            var track = funds as RectTransform;
+            bool gap = action != null && track != null && track.anchoredPosition.y - track.rect.height * .5f - (action.anchoredPosition.y + action.rect.height * .5f) >= 16f;
+            TreeCheck("FUNDS_ACTION_GAP_" + entry.id, gap, "minimum 16 px");
+            ok &= gap;
+        }
         var currentValue = panel.Find("DetailCurrentValue")?.GetComponent<TMP_Text>();
         var futureValue = panel.Find("DetailFutureValue")?.GetComponent<TMP_Text>();
         var effect = panel.Find("SkillNextLevel")?.GetComponent<TMP_Text>();
         ok &= currentValue != null && futureValue != null && effect != null && TextFits(effect);
         if (currentValue != null && futureValue != null && currentValue.gameObject.activeSelf)
+        {
+            var currentCaption = panel.Find("DetailCurrentCaption")?.GetComponent<TMP_Text>();
+            var futureCaption = panel.Find("DetailFutureCaption")?.GetComponent<TMP_Text>();
+            var divider = panel.Find("DetailComparisonDivider") as RectTransform;
+            ok &= TextFits(currentCaption) && TextFits(futureCaption) && Mathf.Abs(currentCaption.fontSize - futureCaption.fontSize) < .1f && divider != null && Mathf.Abs(divider.anchoredPosition.y - currentValue.rectTransform.anchoredPosition.y) < .1f;
             ok &= TextFits(currentValue) && TextFits(futureValue) &&
                 futureValue.fontSize >= currentValue.fontSize &&
                 currentValue.rectTransform.anchoredPosition.x < futureValue.rectTransform.anchoredPosition.x &&
                 Mathf.Abs(currentValue.rectTransform.anchoredPosition.y - futureValue.rectTransform.anchoredPosition.y) < .1f;
+        }
         ok &= TextFits(title) && detail.fontSize >= 18f && title.fontSize >= 26f;
         TreeCheck("DETAIL_READABILITY_" + entry.id, ok, "state=" + state + "|title=" + title.fontSize + "|status=" + detail.fontSize);
         if (openLock != null && openLock.gameObject.activeSelf)
