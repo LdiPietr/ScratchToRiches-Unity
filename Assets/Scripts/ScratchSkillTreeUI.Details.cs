@@ -201,7 +201,8 @@ public sealed partial class ScratchSkillTreeUI
         {
             float textWidth = Mathf.Min(350f, statusLabel.GetPreferredValues(statusLabel.text, 350f, 90f).x);
             float iconX = Mathf.Max(477f, (locked ? 667f : 670f) - textWidth * .5f);
-            lockRect.anchoredPosition = new Vector2(iconX, locked ? -166 : -119);
+            // The authored shackle extends above the root; offset the root so the visible lock is centered.
+            lockRect.anchoredPosition = new Vector2(iconX, locked ? -166 : -127);
             statusLabel.rectTransform.anchoredPosition += new Vector2(locked ? 12f : 15f, 0f);
         }
         var completeCheck = panel.Find("SkillCompleteCheck") as RectTransform;
