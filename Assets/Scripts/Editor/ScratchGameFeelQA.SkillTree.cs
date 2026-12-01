@@ -139,7 +139,7 @@ internal static partial class ScratchGameFeelQA
         bool ok = border != null && ((Color32)border.color).Equals(expected) &&
             label != null && label.text.Contains("<b>" + word) && TextFits(label) &&
             detail != null && (string.IsNullOrWhiteSpace(detail.text) || TextFits(detail)) &&
-            ((Color32)detail.color).Equals(state == ScratchPurchaseStatus.Available || state == ScratchPurchaseStatus.MaxLevel ? new Color32(177,216,168,255) : state == ScratchPurchaseStatus.PrerequisiteLocked || state == ScratchPurchaseStatus.MilestoneLocked ? new Color32(249,239,216,255) : expected) &&
+            ((Color32)detail.color).Equals(state == ScratchPurchaseStatus.Available || state == ScratchPurchaseStatus.InsufficientCoins || state == ScratchPurchaseStatus.MaxLevel ? new Color32(177,216,168,255) : state == ScratchPurchaseStatus.PrerequisiteLocked || state == ScratchPurchaseStatus.MilestoneLocked ? new Color32(249,239,216,255) : expected) &&
             purchase != null && purchase.interactable == (state == ScratchPurchaseStatus.Available) &&
             purchase.gameObject.activeSelf == (state == ScratchPurchaseStatus.Available || state == ScratchPurchaseStatus.InsufficientCoins);
         if (state == ScratchPurchaseStatus.Available || state == ScratchPurchaseStatus.InsufficientCoins)
