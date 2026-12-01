@@ -457,13 +457,23 @@ internal static partial class ScratchGameFeelQA
         var detailSideImage = detailPanel.Find("SkillDetailsSidePanel")?.GetComponent<Image>();
         var detailStatusImage = detailPanel.Find("DetailStatusPlate")?.GetComponent<Image>();
         var detailEffectImage = detailPanel.Find("DetailNextEffectPlate")?.GetComponent<Image>();
-        bool sharedMaterial = detailSideImage != null && detailStatusImage != null && detailEffectImage != null &&
-            detailSideImage.sprite != null && detailSideImage.sprite == detailStatusImage.sprite &&
-            detailSideImage.sprite == detailEffectImage.sprite &&
-            AssetDatabase.GetAssetPath(detailSideImage.sprite) == "Assets/Art/PhysicalPrint/UI/Panels/Panel_Green_9Slice.png" &&
-            detailSideImage.color.g < detailStatusImage.color.g && detailStatusImage.color.g < detailEffectImage.color.g;
-        TreeCheck("DETAIL_SHARED_GREEN_MATERIAL", sharedMaterial, "authored green material with distinct surface hierarchy");
-        layoutOk &= sharedMaterial;
+        var detailOverviewImage = detailPanel.Find("DetailOverviewPlate")?.GetComponent<Image>();
+        var branchSurface = content.Find("BranchPanel_0")?.GetComponent<Image>();
+        bool rewardMaterial = detailSideImage != null && detailSideImage.sprite != null &&
+            AssetDatabase.GetAssetPath(detailSideImage.sprite) == "Assets/Art/UI/S02_Classic/Panels/ResultPopupFrame.png" &&
+            detailSideImage.type == Image.Type.Sliced && detailSideImage.color == Color.white &&
+            Mathf.Abs(detailSideImage.pixelsPerUnitMultiplier - 1f) < .01f;
+        TreeCheck("DETAIL_SHARED_REWARD_MATERIAL", rewardMaterial, "same untinted nine-sliced frame as the reward popup");
+        bool innerMaterial = detailStatusImage != null && detailEffectImage != null && detailOverviewImage != null &&
+            branchSurface != null && branchSurface.sprite != null && detailStatusImage.sprite == branchSurface.sprite &&
+            detailEffectImage.sprite == branchSurface.sprite && detailOverviewImage.sprite == branchSurface.sprite &&
+            detailStatusImage.type == Image.Type.Sliced && detailEffectImage.type == Image.Type.Sliced &&
+            detailOverviewImage.type == Image.Type.Sliced &&
+            ((Color32)detailStatusImage.color).Equals(new Color32(36,63,52,255)) &&
+            ((Color32)detailEffectImage.color).Equals(new Color32(41,74,61,255)) &&
+            ((Color32)detailOverviewImage.color).Equals(new Color32(41,74,61,255));
+        TreeCheck("DETAIL_INNER_PETROL_PALETTE", innerMaterial, "shared branch material, muted status and brighter benefit");
+        layoutOk &= rewardMaterial && innerMaterial;
         bool roundedCards = true;
         foreach (var pair in nodes)
         {
