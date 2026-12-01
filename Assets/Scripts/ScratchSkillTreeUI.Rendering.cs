@@ -59,13 +59,13 @@ public sealed partial class ScratchSkillTreeUI
                         { total++; if (skills.GetLevel(e.id) > 0) unlocked++; }
                     var header = map.Find("BranchHeader_" + b)?.GetComponent<TMP_Text>();
                     string[] names = { "GRATTATURA", "BIGLIETTI", "ECONOMIA", "FORTUNA" };
-                    if (header != null) header.text = names[b] + "\n" + unlocked + " / " + total + " abilità";
-                    var progress = map.Find("BranchProgress_" + b)?.GetComponent<RectTransform>();
-                    if (progress != null)
+                    if (header != null) header.text = names[b];
+                    // Slots are scene-authored; only the earned-state tint changes.
+                    for (int i = 0; i < total; i++)
                     {
-                        float fraction = total == 0 ? 0f : (float)unlocked / total;
-                        progress.localScale = new Vector3(fraction, 1f, 1f);
-                        progress.anchoredPosition = new Vector2(-530 + b * 265 - 95 * (1f - fraction), 293);
+                        var pip = map.Find("BranchPip_" + b + "_" + i)?.GetComponent<Image>();
+                        if (pip != null)
+                            pip.color = i < unlocked ? new Color32(234,194,92,255) : new Color32(77,110,94,255);
                     }
                 }
         }

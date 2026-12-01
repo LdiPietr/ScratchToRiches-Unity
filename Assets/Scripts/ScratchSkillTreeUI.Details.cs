@@ -67,6 +67,7 @@ public sealed partial class ScratchSkillTreeUI
         int owned = entry == null ? 0 : skills.GetLevel(entry.id);
         int price = entry == null ? 0 : skills.GetPrice(entry.id);
         bool poor = stateForVisuals == ScratchPurchaseStatus.InsufficientCoins;
+        bool showFunds = poor || stateForVisuals == ScratchPurchaseStatus.Available;
         bool locked = stateForVisuals == ScratchPurchaseStatus.PrerequisiteLocked || stateForVisuals == ScratchPurchaseStatus.MilestoneLocked;
         bool done = stateForVisuals == ScratchPurchaseStatus.MaxLevel;
         bool overview = entry == null;
@@ -120,7 +121,7 @@ public sealed partial class ScratchSkillTreeUI
         selectedDescription.fontSizeMin = overview ? 20 : 19;
         selectedDescription.fontSizeMax = overview ? 34 : 24;
         if (cost != null)
-            cost.text = poor ? economy.Coins.ToString("N0") + " / " + price.ToString("N0") : "";
+            cost.text = showFunds ? "Saldo: " + economy.Coins.ToString("N0") + " / " + price.ToString("N0") : "";
         for (int i = 0; i < 5; i++)
         {
             var pip = panel.Find("SkillLevelPip" + i)?.GetComponent<Image>();
@@ -131,10 +132,10 @@ public sealed partial class ScratchSkillTreeUI
             pip.color = i < owned ? new Color32(234,194,92,255) :
                 i == owned && stateForVisuals == ScratchPurchaseStatus.Available ? new Color32(126,159,134,255) : new Color32(64,99,82,255);
         }
-        SetDetailVisible(panel, "SkillFundsTrack", poor);
-        SetDetailVisible(panel, "SkillFundsFill", poor);
+        SetDetailVisible(panel, "SkillFundsTrack", showFunds);
+        SetDetailVisible(panel, "SkillFundsFill", showFunds);
         var fill = panel.Find("SkillFundsFill") as RectTransform;
-        if (fill != null && poor)
+        if (fill != null && showFunds)
         {
             float width = 250f * Mathf.Clamp01((float)economy.Coins / Mathf.Max(1, price));
             fill.sizeDelta = new Vector2(width, 8);
@@ -161,8 +162,8 @@ public sealed partial class ScratchSkillTreeUI
         var statusCaption = panel.Find("DetailStatusCaption")?.GetComponent<TMP_Text>();
         SetDetailVisible(panel, "DetailStatusCaption", locked);
         if (statusCaption != null) statusCaption.text = stateForVisuals == ScratchPurchaseStatus.PrerequisiteLocked ? "ABILITA' RICHIESTA" : "TRAGUARDO DI SBLOCCO";
-        statusLabel.rectTransform.anchoredPosition = new Vector2(675, done ? -202 : locked ? -169 : poor ? -123 : overview ? -137 : full ? -169 : -144);
-        statusLabel.rectTransform.sizeDelta = new Vector2(350, locked ? 76 : poor ? 26 : 64);
+        statusLabel.rectTransform.anchoredPosition = new Vector2(675, done ? -202 : locked ? -169 : showFunds ? -119 : overview ? -137 : full ? -169 : -144);
+        statusLabel.rectTransform.sizeDelta = new Vector2(350, locked ? 76 : showFunds ? 28 : 64);
         statusLabel.fontSizeMin = 18;
         statusLabel.fontSizeMax = done ? 30 : overview ? 26 : 24;
         var goal = System.Text.RegularExpressions.Regex.Match(overview ? ScratchRadialProgression.NextGoal(game, skills) :
@@ -193,15 +194,14 @@ public sealed partial class ScratchSkillTreeUI
         {
             if (locked) { statusLabel.text = "<color=#E9C879>" + statusLabel.text + "</color>"; statusLabel.color = new Color32(249,239,216,255); }
             else if (done) { statusLabel.text = "<b>Livello massimo raggiunto</b>"; statusLabel.color = new Color32(177,216,168,255); }
-            else if (poor) { statusLabel.text = "<color=#B1D8A8>Requisiti soddisfatti</color>"; }
-            else if (stateForVisuals == ScratchPurchaseStatus.Available) { statusLabel.text = "Requisiti soddisfatti"; statusLabel.color = new Color32(177,216,168,255); }
+            else if (showFunds) { statusLabel.text = "Requisiti soddisfatti"; statusLabel.color = new Color32(177,216,168,255); }
         }
         SetDetailVisible(panel, "SkillCompleteCheck", done);
         if (showLock && lockRoot is RectTransform lockRect)
         {
             float textWidth = Mathf.Min(350f, statusLabel.GetPreferredValues(statusLabel.text, 350f, 90f).x);
             float iconX = Mathf.Max(477f, (locked ? 667f : 670f) - textWidth * .5f);
-            lockRect.anchoredPosition = new Vector2(iconX, locked ? -166 : poor ? -131 : -152);
+            lockRect.anchoredPosition = new Vector2(iconX, locked ? -166 : -119);
             statusLabel.rectTransform.anchoredPosition += new Vector2(locked ? 12f : 15f, 0f);
         }
         var completeCheck = panel.Find("SkillCompleteCheck") as RectTransform;

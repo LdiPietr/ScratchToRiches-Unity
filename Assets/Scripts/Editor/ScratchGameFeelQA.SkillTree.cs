@@ -159,6 +159,7 @@ internal static partial class ScratchGameFeelQA
         }
         var panel = detail.transform.parent;
         bool poor = state == ScratchPurchaseStatus.InsufficientCoins;
+        bool showFunds = poor || state == ScratchPurchaseStatus.Available;
         bool locked = state == ScratchPurchaseStatus.MilestoneLocked || state == ScratchPurchaseStatus.PrerequisiteLocked;
         bool done = state == ScratchPurchaseStatus.MaxLevel;
         var funds = panel.Find("SkillFundsTrack");
@@ -166,11 +167,19 @@ internal static partial class ScratchGameFeelQA
         var openLock = panel.Find("SkillOpenLock");
         var check = panel.Find("SkillCompleteCheck");
         var cost = panel.Find("SkillCost")?.GetComponent<TMP_Text>();
-        ok &= funds != null && funds.gameObject.activeSelf == poor && fill != null && fill.gameObject.activeSelf == poor &&
+        ok &= funds != null && funds.gameObject.activeSelf == showFunds && fill != null && fill.gameObject.activeSelf == showFunds &&
             openLock != null && openLock.gameObject.activeSelf == (locked || poor || state == ScratchPurchaseStatus.Available) && check != null && check.gameObject.activeSelf == done;
-        if (poor)
-            ok &= cost != null && TextFits(cost) && cost.text == wallet.Coins.ToString("N0") + " / " + skills.GetPrice(entry.id).ToString("N0") &&
-                Mathf.Abs(fill.rect.width - 250f * Mathf.Clamp01((float)wallet.Coins / skills.GetPrice(entry.id))) < 1f;
+        if (showFunds)
+        {
+            bool aligned = cost != null && TextFits(cost) && cost.text == "Saldo: " + wallet.Coins.ToString("N0") + " / " + skills.GetPrice(entry.id).ToString("N0") &&
+                fill != null && Mathf.Abs(fill.rect.width - 250f * Mathf.Clamp01((float)wallet.Coins / Mathf.Max(1, skills.GetPrice(entry.id)))) < 1f &&
+                detail.text == "Requisiti soddisfatti" && openLock is RectTransform lockRect &&
+                Mathf.Abs(lockRect.anchoredPosition.y - detail.rectTransform.anchoredPosition.y) < .1f &&
+                Mathf.Abs(detail.rectTransform.anchoredPosition.y + 119f) < .1f &&
+                cost.rectTransform.anchoredPosition.y < detail.rectTransform.anchoredPosition.y - 30f;
+            TreeCheck("DETAIL_REQUIREMENTS_ALIGNED_" + entry.id, aligned, "same requirements and separate funds row in both purchase states");
+            ok &= aligned;
+        }
         else ok &= cost != null && string.IsNullOrEmpty(cost.text);
         if (locked) ok &= TextFits(detail);
         var description = Ref<TMP_Text>(new SerializedObject(ui), "selectedDescription");
@@ -461,7 +470,32 @@ internal static partial class ScratchGameFeelQA
             var body = panel as RectTransform;
             bool separated = plate != null && body != null && plate.anchoredPosition.y - plate.rect.height * .5f - (body.anchoredPosition.y + body.rect.height * .5f) >= 12f;
             TreeCheck("HEADER_SEPARATION_" + b, separated, "fixed header separated from branch body");
-            layoutOk &= present && separated;
+            string[] branchNames = { "Grattatura", "Biglietti", "Economia", "Fortuna", "Automazione" };
+            var branchIcon = content.Find("BranchIcon_" + b)?.GetComponent<Image>();
+            bool iconOk = branchIcon != null && branchIcon.gameObject.activeInHierarchy && !branchIcon.raycastTarget && branchIcon.preserveAspect && branchIcon.sprite != null &&
+                AssetDatabase.GetAssetPath(branchIcon.sprite) == "Assets/Art/PhysicalPrint/Upgrades/BranchIcons/0" + (b + 1) + "_" + branchNames[b] + ".png";
+            bool headerOk = header != null && TextFits(header.GetComponent<TMP_Text>()) && header.GetComponent<TMP_Text>().text == branchNames[b].ToUpperInvariant() &&
+                plate != null && Mathf.Abs(plate.rect.height - 128f) < .1f && body != null && Mathf.Abs(body.anchoredPosition.y - body.rect.height * .5f + 348f) < .1f;
+            bool slotsOk = true;
+            if (b < 4)
+            {
+                int total = 0, ownedCount = 0;
+                foreach (var e in ScratchSkillCatalogV2.All)
+                    if (e.demoEligible && e.id[0] == "GCEF"[b]) { total++; if (skills.GetLevel(e.id) > 0) ownedCount++; }
+                for (int i = 0; i < total; i++)
+                {
+                    var pip = content.Find("BranchPip_" + b + "_" + i)?.GetComponent<Image>();
+                    Color32 expected = i < ownedCount ? new Color32(234,194,92,255) : new Color32(77,110,94,255);
+                    slotsOk &= pip != null && pip.gameObject.activeInHierarchy && !pip.raycastTarget && ((Color32)pip.color).Equals(expected);
+                }
+                slotsOk &= content.Find("BranchPip_" + b + "_" + total) == null &&
+                    !content.Find("BranchProgress_" + b).gameObject.activeSelf && !content.Find("BranchProgressTrack_" + b).gameObject.activeSelf;
+            }
+            else slotsOk = content.Find("BranchPip_4_0") == null && content.Find("BranchFullGameCaption")?.GetComponent<TMP_Text>()?.text == "Gioco completo";
+            TreeCheck("BRANCH_ICON_" + b, iconOk, "approved scene-authored sprite");
+            TreeCheck("BRANCH_HEADER_" + b, headerOk, "enlarged fixed header, unchanged lower boundary");
+            TreeCheck("BRANCH_SLOTS_" + b, slotsOk, "one slot per demo skill; full game caption for automation");
+            layoutOk &= present && separated && iconOk && headerOk && slotsOk;
         }
         var automationCopy = content.Find("FullGameAutomation")?.GetComponent<TMP_Text>();
         bool automationClear = automationCopy != null && TextFits(automationCopy) &&
@@ -580,7 +614,10 @@ internal static partial class ScratchGameFeelQA
                 (thumb == null || !thumb.gameObject.activeInHierarchy);
             TreeCheck("NO_FAKE_SCROLLBAR_" + scroll.name, noFakeBar, "no noninteractive track or thumb visible");
             layoutOk &= noFakeBar;
-            bool viewportPreserved = Mathf.Abs(scroll.viewport.rect.height - 534f) < 1f && Mathf.Abs(scroll.viewport.rect.width - 247f) < 1f;
+            int branchNumber = int.Parse(scroll.name.Substring(scroll.name.LastIndexOf('_') + 1));
+            var bodyRect = content.Find("BranchPanel_" + branchNumber) as RectTransform;
+            bool viewportPreserved = Mathf.Abs(scroll.viewport.rect.height - 534f) < 1f && Mathf.Abs(scroll.viewport.rect.width - 247f) < 1f && bodyRect != null &&
+                Mathf.Abs(scroll.viewport.anchoredPosition.y - scroll.viewport.rect.height * .5f - (bodyRect.anchoredPosition.y - bodyRect.rect.height * .5f) - 12f) < 1f;
             bool fadesAuthored = scroll.transform.Find("EdgeFadeTop0")?.GetComponent<Image>()?.raycastTarget == false && scroll.transform.Find("EdgeFadeBottom0")?.GetComponent<Image>()?.raycastTarget == false;
             TreeCheck("BRANCH_VIEWPORT_" + scroll.name, viewportPreserved && fadesAuthored, "original viewport and passive authored fades");
             layoutOk &= viewportPreserved && fadesAuthored;
