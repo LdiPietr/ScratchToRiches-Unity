@@ -47,6 +47,21 @@ internal static partial class ScratchGameFeelQA
         t.ForceMeshUpdate();
         return !t.isTextOverflowing && !string.IsNullOrWhiteSpace(t.text);
     }
+    // Measure real corners, including the shackle children of the authored lock.
+    private static bool WithinVerticalInset(RectTransform plate, RectTransform item, float inset)
+    {
+        if (plate == null || item == null) return false;
+        var corners = new Vector3[4];
+        item.GetWorldCorners(corners);
+        foreach (var corner in corners)
+        {
+            float y = plate.InverseTransformPoint(corner).y;
+            if (y < plate.rect.yMin + inset - .01f || y > plate.rect.yMax - inset + .01f)
+                return false;
+        }
+        return true;
+    }
+
     private static bool rewardShopPassed;
     private static IEnumerator TestRewardShopEntry()
     {
@@ -177,6 +192,15 @@ internal static partial class ScratchGameFeelQA
             bool gap = action != null && track != null && track.anchoredPosition.y - track.rect.height * .5f - (action.anchoredPosition.y + action.rect.height * .5f) >= 16f;
             TreeCheck("FUNDS_ACTION_GAP_" + entry.id, gap, "minimum 16 px");
             ok &= gap;
+            bool lockInset = openLock != null && statusPlate != null && cost != null &&
+                WithinVerticalInset(statusPlate, detail.rectTransform, 8f) &&
+                detail.rectTransform.anchoredPosition.y - detail.rectTransform.rect.height * .5f -
+                    (cost.rectTransform.anchoredPosition.y + cost.rectTransform.rect.height * .5f) >= 6f;
+            if (openLock != null)
+                foreach (var part in openLock.GetComponentsInChildren<Image>(false))
+                    lockInset &= WithinVerticalInset(statusPlate, part.rectTransform, 8f);
+            TreeCheck("FUNDS_LOCK_INSET_" + entry.id, lockInset, "visible lock and text inside status plate, clear of amount");
+            ok &= lockInset;
         }
         var currentValue = panel.Find("DetailCurrentValue")?.GetComponent<TMP_Text>();
         var futureValue = panel.Find("DetailFutureValue")?.GetComponent<TMP_Text>();
@@ -191,6 +215,15 @@ internal static partial class ScratchGameFeelQA
             bool inset = effectPlate != null && effect != null && effect.rectTransform.anchoredPosition.y - effect.rectTransform.rect.height * .5f - (effectPlate.anchoredPosition.y - effectPlate.rect.height * .5f) >= 8f && currentValue.rectTransform.anchoredPosition.y - currentValue.rectTransform.rect.height * .5f - (effect.rectTransform.anchoredPosition.y + effect.rectTransform.rect.height * .5f) >= 4f;
             TreeCheck("COMPARISON_UNIT_INSET_" + entry.id, inset, "unit separated from numbers and plate edge");
             ok &= inset;
+            bool captionsInset = currentCaption != null && futureCaption != null && effectPlate != null &&
+                WithinVerticalInset(effectPlate, currentCaption.rectTransform, 8f) &&
+                WithinVerticalInset(effectPlate, futureCaption.rectTransform, 8f) &&
+                currentCaption.rectTransform.anchoredPosition.y - currentCaption.rectTransform.rect.height * .5f -
+                    (currentValue.rectTransform.anchoredPosition.y + currentValue.rectTransform.rect.height * .5f) >= 3f &&
+                futureCaption.rectTransform.anchoredPosition.y - futureCaption.rectTransform.rect.height * .5f -
+                    (futureValue.rectTransform.anchoredPosition.y + futureValue.rectTransform.rect.height * .5f) >= 3f;
+            TreeCheck("COMPARISON_CAPTION_INSET_" + entry.id, captionsInset, "captions clear the top edge and values");
+            ok &= captionsInset;
             ok &= TextFits(currentValue) && TextFits(futureValue) &&
                 futureValue.fontSize >= currentValue.fontSize &&
                 currentValue.rectTransform.anchoredPosition.x < futureValue.rectTransform.anchoredPosition.x &&
@@ -402,7 +435,13 @@ internal static partial class ScratchGameFeelQA
             TreeCheck("HEADER_SEPARATION_" + b, separated, "fixed header separated from branch body");
             layoutOk &= present && separated;
         }
-        layoutOk &= content.Find("FullGameAutomation") != null;
+        var automationCopy = content.Find("FullGameAutomation")?.GetComponent<TMP_Text>();
+        bool automationClear = automationCopy != null && TextFits(automationCopy) &&
+            automationCopy.text.Contains("GIOCO COMPLETO") &&
+            automationCopy.text.Contains("Mantieni il controllo manuale") &&
+            !automationCopy.text.Contains("La tua prossima evoluzione");
+        TreeCheck("AUTOMATION_COPY", automationClear, "full-game scope and manual control, no filler copy");
+        layoutOk &= automationClear;
         var detailPanel = title.transform.parent;
         var detailIcon = detailPanel.Find("SelectedSkillIcon")?.GetComponent<Image>();
         var detailNext = detailPanel.Find("SkillNextLevel")?.GetComponent<TMP_Text>();
@@ -415,6 +454,16 @@ internal static partial class ScratchGameFeelQA
         bool detailPlates = !detailPanel.Find("DetailTitlePlate").gameObject.activeSelf && detailPanel.Find("DetailNextEffectPlate").gameObject.activeSelf && detailPanel.Find("DetailStatusPlate").gameObject.activeSelf && detailPanel.Find("DetailBranchAccent").gameObject.activeSelf && !detailPanel.Find("DetailDivider_-103").gameObject.activeSelf && !detailPanel.Find("DetailDivider_-224").gameObject.activeSelf && detailPanel.Find("SkillOpenLock") != null && detailPanel.Find("SkillLevelPip0") != null;
         TreeCheck("DETAIL_SECTIONS", detailPlates, "authored visual hierarchy");
         layoutOk &= detailPlates;
+        var detailSideImage = detailPanel.Find("SkillDetailsSidePanel")?.GetComponent<Image>();
+        var detailStatusImage = detailPanel.Find("DetailStatusPlate")?.GetComponent<Image>();
+        var detailEffectImage = detailPanel.Find("DetailNextEffectPlate")?.GetComponent<Image>();
+        bool sharedMaterial = detailSideImage != null && detailStatusImage != null && detailEffectImage != null &&
+            detailSideImage.sprite != null && detailSideImage.sprite == detailStatusImage.sprite &&
+            detailSideImage.sprite == detailEffectImage.sprite &&
+            AssetDatabase.GetAssetPath(detailSideImage.sprite) == "Assets/Art/PhysicalPrint/UI/Panels/Panel_Green_9Slice.png" &&
+            detailSideImage.color.g < detailStatusImage.color.g && detailStatusImage.color.g < detailEffectImage.color.g;
+        TreeCheck("DETAIL_SHARED_GREEN_MATERIAL", sharedMaterial, "authored green material with distinct surface hierarchy");
+        layoutOk &= sharedMaterial;
         bool roundedCards = true;
         foreach (var pair in nodes)
         {

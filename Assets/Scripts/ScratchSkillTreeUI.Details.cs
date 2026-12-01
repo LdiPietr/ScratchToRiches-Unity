@@ -147,8 +147,8 @@ public sealed partial class ScratchSkillTreeUI
         var effectPlate = panel.Find("DetailNextEffectPlate") as RectTransform;
         if (effectPlate != null)
         {
-            effectPlate.anchoredPosition = new Vector2(675, full ? 18 : 65);
-            effectPlate.sizeDelta = new Vector2(422, full ? 206 : 112);
+            effectPlate.anchoredPosition = new Vector2(675, full ? 18 : compare ? 67 : 65);
+            effectPlate.sizeDelta = new Vector2(422, full ? 206 : compare ? 116 : 112);
         }
         SetDetailVisible(panel, "DetailStatusPlate", true);
         SetDetailVisible(panel, "SkillOverviewHint", entry == null);
@@ -161,7 +161,7 @@ public sealed partial class ScratchSkillTreeUI
         var statusCaption = panel.Find("DetailStatusCaption")?.GetComponent<TMP_Text>();
         SetDetailVisible(panel, "DetailStatusCaption", locked);
         if (statusCaption != null) statusCaption.text = stateForVisuals == ScratchPurchaseStatus.PrerequisiteLocked ? "ABILITA' RICHIESTA" : "TRAGUARDO DI SBLOCCO";
-        statusLabel.rectTransform.anchoredPosition = new Vector2(675, done ? -202 : locked ? -169 : poor ? -122 : overview ? -137 : full ? -169 : -139);
+        statusLabel.rectTransform.anchoredPosition = new Vector2(675, done ? -202 : locked ? -169 : poor ? -130 : overview ? -137 : full ? -169 : -139);
         statusLabel.rectTransform.sizeDelta = new Vector2(350, locked ? 76 : poor ? 30 : 64);
         statusLabel.fontSizeMin = 18;
         statusLabel.fontSizeMax = done ? 30 : overview ? 26 : 24;
@@ -201,7 +201,7 @@ public sealed partial class ScratchSkillTreeUI
         {
             float textWidth = Mathf.Min(350f, statusLabel.GetPreferredValues(statusLabel.text, 350f, 90f).x);
             float iconX = Mathf.Max(477f, 675f - textWidth * .5f - 8f);
-            lockRect.anchoredPosition = new Vector2(iconX, locked ? -166 : poor ? -122 : -139);
+            lockRect.anchoredPosition = new Vector2(iconX, locked ? -166 : poor ? -137 : -139);
             statusLabel.rectTransform.anchoredPosition += new Vector2(12f, 0f);
         }
         var completeCheck = panel.Find("SkillCompleteCheck") as RectTransform;
