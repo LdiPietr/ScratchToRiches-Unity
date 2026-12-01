@@ -129,6 +129,19 @@ internal static partial class ScratchGameFeelQA
             purchase.gameObject.activeSelf == (state == ScratchPurchaseStatus.Available || state == ScratchPurchaseStatus.InsufficientCoins);
         if (state == ScratchPurchaseStatus.Available || state == ScratchPurchaseStatus.InsufficientCoins)
             ok &= label != null && label.text.Contains(skills.GetPrice(entry.id).ToString("N0"));
+        if (state == ScratchPurchaseStatus.MaxLevel)
+        {
+            bool clean = label != null && !label.text.Contains(" requisito") && detail.text == "<b>Livello massimo raggiunto</b>";
+            TreeCheck("COMPLETED_CARD_CLEAN_" + entry.id, clean, "no obsolete requirement count or repeated completion message");
+            ok &= clean;
+        }
+        if (state == ScratchPurchaseStatus.InsufficientCoins)
+        {
+            var actionLabel = Ref<TMP_Text>(new SerializedObject(ui), "purchaseLabel");
+            bool distinct = actionLabel != null && actionLabel.text == "SALDO BASSO" && TextFits(actionLabel) && purchase != null && !purchase.interactable && purchase.targetGraphic != null && ((Color32)purchase.targetGraphic.color).Equals(new Color32(130,145,137,255));
+            TreeCheck("FUNDS_ACTION_DISTINCT_" + entry.id, distinct, "muted disabled button with explicit balance state");
+            ok &= distinct;
+        }
         var panel = detail.transform.parent;
         bool poor = state == ScratchPurchaseStatus.InsufficientCoins;
         bool locked = state == ScratchPurchaseStatus.MilestoneLocked || state == ScratchPurchaseStatus.PrerequisiteLocked;
@@ -175,6 +188,9 @@ internal static partial class ScratchGameFeelQA
             var futureCaption = panel.Find("DetailFutureCaption")?.GetComponent<TMP_Text>();
             var divider = panel.Find("DetailComparisonDivider") as RectTransform;
             ok &= TextFits(currentCaption) && TextFits(futureCaption) && Mathf.Abs(currentCaption.fontSize - futureCaption.fontSize) < .1f && divider != null && Mathf.Abs(divider.anchoredPosition.y - currentValue.rectTransform.anchoredPosition.y) < .1f;
+            bool inset = effectPlate != null && effect != null && effect.rectTransform.anchoredPosition.y - effect.rectTransform.rect.height * .5f - (effectPlate.anchoredPosition.y - effectPlate.rect.height * .5f) >= 8f && currentValue.rectTransform.anchoredPosition.y - currentValue.rectTransform.rect.height * .5f - (effect.rectTransform.anchoredPosition.y + effect.rectTransform.rect.height * .5f) >= 4f;
+            TreeCheck("COMPARISON_UNIT_INSET_" + entry.id, inset, "unit separated from numbers and plate edge");
+            ok &= inset;
             ok &= TextFits(currentValue) && TextFits(futureValue) &&
                 futureValue.fontSize >= currentValue.fontSize &&
                 currentValue.rectTransform.anchoredPosition.x < futureValue.rectTransform.anchoredPosition.x &&
@@ -316,8 +332,10 @@ internal static partial class ScratchGameFeelQA
                     referencesOk &= source != null && (skills.GetPurchaseStatus(entry.id) != ScratchPurchaseStatus.PrerequisiteLocked || status.text.Contains(source.title));
                 }
                 if (requiredIds.Count > 0)
-                    referencesOk &= label != null && label.text.Contains(requiredIds.Count +
-                        (requiredIds.Count == 1 ? " requisito" : " requisiti"));
+                {
+                    string count = requiredIds.Count + (requiredIds.Count == 1 ? " requisito" : " requisiti");
+                    referencesOk &= label != null && (skills.GetPurchaseStatus(entry.id) == ScratchPurchaseStatus.MaxLevel ? !label.text.Contains(count) : label.text.Contains(count));
+                }
                 foreach (var pair in nodes)
                 {
                     bool expected = pair.Key == entry.id || requiredIds.Contains(pair.Key);

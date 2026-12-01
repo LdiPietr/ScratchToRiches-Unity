@@ -104644,7 +104644,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   m_Material: {fileID: 0}
-  m_Color: {r: 0.92, g: 0.98, b: 0.94, a: 1}
+  m_Color: {r: 0.77, g: 0.96, b: 0.82, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -106471,7 +106471,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "<color=#D5C5F4><b>GIOCO COMPLETO</b></color>\n\n<size=85%>Automazione progressiva</size>\n\n<size=75%>Nuovi automatismi, senza rinunciare al controllo manuale.</size>"
+  m_text: "<color=#D5C5F4><b>GIOCO COMPLETO</b></color>\n\n<color=#F9EFD8><b>Automazione progressiva</b></color>\n\n<size=85%>Sblocca nuovi automatismi\nMantieni il controllo manuale</size>\n\n<color=#D5C5F4>La tua prossima evoluzione</color>"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -106895,7 +106895,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "<color=#EAC25C>ACQUISTABILE</color>   /   <color=#EC9753>SALDO BASSO</color>   /   <color=#ABBDB2>BLOCCATO</color>   /   <color=#8ED49D>COMPLETATO</color>   /   <color=#A6D6AE>PRESO: livelli posseduti</color>   /   <color=#7CCBE1>AZZURRO: prerequisito</color>"
+  m_text: "<color=#EAC25C><b>ACQUISTABILE</b></color>     <color=#EC9753><b>SALDO BASSO</b></color>     <color=#ABBDB2><b>BLOCCATO</b></color>     <color=#8ED49D><b>COMPLETATO</b></color>     <color=#7CCBE1>PREREQUISITO</color>"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -118483,7 +118483,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   m_Material: {fileID: 0}
-  m_Color: {r: 0.95, g: 1, b: 0.95, a: 1}
+  m_Color: {r: 0.79, g: 0.97, b: 0.85, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -123221,7 +123221,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 570, y: 69}
-  m_SizeDelta: {x: 170, y: 48}
+  m_SizeDelta: {x: 170, y: 44}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &9876200006
 CanvasRenderer:
@@ -123358,7 +123358,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 780, y: 69}
-  m_SizeDelta: {x: 170, y: 48}
+  m_SizeDelta: {x: 170, y: 44}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &9876200010
 CanvasRenderer:

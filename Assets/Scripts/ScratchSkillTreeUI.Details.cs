@@ -99,7 +99,7 @@ public sealed partial class ScratchSkillTreeUI
         }
         if (nextLevel != null)
         {
-            nextLevel.rectTransform.anchoredPosition = new Vector2(675, full ? 18 : compare ? 23 : 65);
+            nextLevel.rectTransform.anchoredPosition = new Vector2(675, full ? 18 : compare ? 29 : 65);
             nextLevel.rectTransform.sizeDelta = new Vector2(398, full ? 168 : compare ? 24 : 96);
             nextLevel.fontSizeMin = compare ? 18 : 20;
             nextLevel.fontSizeMax = full ? 26 : compare ? 20 : 44;
@@ -115,8 +115,8 @@ public sealed partial class ScratchSkillTreeUI
         var goalCaption = panel.Find("DetailGoalCaption")?.GetComponent<TMP_Text>();
         if (goalCaption != null) goalCaption.text = "PROSSIMO TRAGUARDO";
         selectedDescription.enabled = !full;
-        selectedDescription.rectTransform.anchoredPosition = new Vector2(675, overview ? 48 : -38);
-        selectedDescription.rectTransform.sizeDelta = new Vector2(410, overview ? 92 : 88);
+        selectedDescription.rectTransform.anchoredPosition = new Vector2(675, overview ? 48 : -40);
+        selectedDescription.rectTransform.sizeDelta = new Vector2(410, overview ? 92 : 80);
         selectedDescription.fontSizeMin = overview ? 20 : 19;
         selectedDescription.fontSizeMax = overview ? 34 : 24;
         if (cost != null)
@@ -192,7 +192,7 @@ public sealed partial class ScratchSkillTreeUI
         if (entry != null)
         {
             if (locked) { statusLabel.text = "<color=#E9C879>" + statusLabel.text + "</color>"; statusLabel.color = new Color32(249,239,216,255); }
-            else if (done) { statusLabel.text = "<b>Livello massimo raggiunto</b>\n<size=70%>Tutti i livelli acquisiti</size>"; statusLabel.color = new Color32(177,216,168,255); }
+            else if (done) { statusLabel.text = "<b>Livello massimo raggiunto</b>"; statusLabel.color = new Color32(177,216,168,255); }
             else if (poor) { statusLabel.text = "<color=#B1D8A8>Requisiti soddisfatti</color>"; }
             else if (stateForVisuals == ScratchPurchaseStatus.Available) { statusLabel.text = "Requisiti soddisfatti"; statusLabel.color = new Color32(177,216,168,255); }
         }
@@ -251,13 +251,13 @@ public sealed partial class ScratchSkillTreeUI
             purchaseButton.gameObject.SetActive(entry != null && !done && !locked && stateForVisuals != ScratchPurchaseStatus.FullGameOnly && stateForVisuals != ScratchPurchaseStatus.NotImplemented);
             purchaseButton.interactable = buy;
             if (purchaseButton.targetGraphic != null)
-                purchaseButton.targetGraphic.color = Color.white; // Authored SpriteSwap conveys availability.
+                purchaseButton.targetGraphic.color = buy ? Color.white : new Color32(130,145,137,255); // State tint on the authored disabled sprite.
         }
         if (purchaseLabel != null)
         {
-            purchaseLabel.text = entry == null ? "" : buy ? "POTENZIA   |   " + price.ToString("N0") : poor ? "POTENZIA" :
+            purchaseLabel.text = entry == null ? "" : buy ? "POTENZIA   |   " + price.ToString("N0") : poor ? "SALDO BASSO" :
                 done ? "COMPLETATO" : locked ? "DA SBLOCCARE" : ScratchSkillMapNodeView.StatusText(stateForVisuals);
-            purchaseLabel.color = buy ? new Color32(46,34,20,255) : new Color32(249,239,216,255);
+            purchaseLabel.color = buy ? new Color32(46,34,20,255) : poor ? new Color32(201,211,202,255) : new Color32(249,239,216,255);
         }
     }
     private static string FormatGoal(string raw)
@@ -318,14 +318,28 @@ public sealed partial class ScratchSkillTreeUI
     {
         switch (entry.id)
         {
-            case "G03": return "Una traccia parallela a 12 px. Al livello 2, due tracce extra.";
+            case "G01": return "Copri più superficie a ogni gesto. Massimo +10 px.";
+            case "G02": return "Parti con un tratto più ampio al primo contatto con ogni casella.";
+            case "G03": return "Le tracce parallele seguono il gesto manuale, distanziate di 12 px.";
+            case "G05": return "Il bonus si applica alla prima casella selezionata di ogni biglietto.";
+            case "G06": return "Completa una casella con meno superficie grattata. Il gesto resta manuale.";
+            case "C01": return "Scopri un simbolo casuale prima della prima grattata.";
+            case "C02": return "Le anteprime si sostituiscono a quelle precedenti, senza sommarsi.";
+            case "C04": return "Più informazioni prima di grattare. Le anteprime non sono cumulative.";
+            case "E01": return "Bonus al premio base di ogni combinazione vincente.";
+            case "E02": return "Bonus sul premio lordo, moltiplicatore di coppia compreso.";
+            case "E03": return "Bonus sul premio lordo del tris.";
+            case "E04": return "Bonus sul premio lordo di poker e cinquina.";
+            case "F01": return "Un simbolo casuale viene favorito a ogni generazione.";
+            case "F02": return "Aumenta la frequenza relativa del simbolo favorito.";
+            case "F03": return "Il simbolo favorito appare più spesso, senza garantire combinazioni.";
             case "G04": return "Tre tracce a ventaglio durante la grattata. F: attiva/disattiva.";
             case "G07": return "Passa tra caselle selezionate senza interrompere il gesto. Limite invariato.";
             case "G08": return "1 carica all'acquisto, poi ogni 5 caselle. SHIFT + gratta: raggio x2,5 e 3 tracce extra. Solo manuale.";
             case "C03": return "Fortunato 4x4: costo 10, premio base 50. Scelte regolate da Scelta bonus.";
             case "C05": return "Dorato 5x5: costo 25, premio base 110. Scelte regolate da Scelta bonus.";
             case "C06": return "Destro/CTRL+clic: scopri un simbolo coperto una volta per biglietto. Mantieni le 3 anteprime, senza consumare scelte.";
-            case "C11": return "+1 casella grattabile per livello: da 3 a 5, su tutti i biglietti.";
+            case "C11": return "Vale per ogni tipo di biglietto, indipendentemente dalla griglia.";
             case "E05": return "Se perdi: 3 monete per livello + 20% del costo, arrotondato in alto.";
             case "F04": return "Primi 8 Dorati: jolly certo e anteprima gratuita. Poi 10% per biglietto. Vale solo se grattato.";
             default: return entry.description;

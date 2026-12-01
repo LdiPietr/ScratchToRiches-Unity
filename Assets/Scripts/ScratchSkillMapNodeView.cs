@@ -54,7 +54,7 @@ internal static class ScratchSkillMapNodeView
                 "LV 0/" + entry.maxLevel;
             smallLabel.text = "<b>" + entry.title + "</b>\n<size=85%>" + ownership +
                 "\n<color=#" + stateColor + ">" + "<b>" + state + "</b></color></size>" +
-                (required == 0 ? "" : "\n<size=75%><color=#B9CFD9>" +
+                (required == 0 || completed ? "" : "\n<size=75%><color=#B9CFD9>" +
                     required + (required == 1 ? " requisito" : " requisiti") + "</color></size>");
             smallLabel.color = unavailable ? new Color(.74f,.79f,.75f) : new Color(.98f,.94f,.85f);
             smallLabel.fontStyle = FontStyles.Normal;
