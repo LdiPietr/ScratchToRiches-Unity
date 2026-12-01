@@ -24,6 +24,8 @@ public sealed partial class ScratchFlowPresentation
         if (primaryActionButton != null) primaryActionButton.interactable = false;
         ticketChooser.Refresh();
         if (!shopContent.activeSelf) shopContent.SetActive(true);
+        var skillUi = game.GetComponent<ScratchSkillTreeUI>();
+        if (skillUi != null) skillUi.OpenOverview();
         curtainObject.SetActive(true);
         continueButton.interactable = false;
         curtainRect.anchoredPosition = curtainHome + new Vector2(0f, 1200f);

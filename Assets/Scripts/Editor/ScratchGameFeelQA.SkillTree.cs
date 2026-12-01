@@ -126,7 +126,7 @@ internal static partial class ScratchGameFeelQA
             detail != null && (string.IsNullOrWhiteSpace(detail.text) || TextFits(detail)) &&
             ((Color32)detail.color).Equals(state == ScratchPurchaseStatus.Available || state == ScratchPurchaseStatus.MaxLevel ? new Color32(177,216,168,255) : state == ScratchPurchaseStatus.PrerequisiteLocked || state == ScratchPurchaseStatus.MilestoneLocked ? new Color32(249,239,216,255) : expected) &&
             purchase != null && purchase.interactable == (state == ScratchPurchaseStatus.Available) &&
-            purchase.gameObject.activeSelf == (state != ScratchPurchaseStatus.MaxLevel);
+            purchase.gameObject.activeSelf == (state == ScratchPurchaseStatus.Available || state == ScratchPurchaseStatus.InsufficientCoins);
         if (state == ScratchPurchaseStatus.Available || state == ScratchPurchaseStatus.InsufficientCoins)
             ok &= label != null && label.text.Contains(skills.GetPrice(entry.id).ToString("N0"));
         var panel = detail.transform.parent;
@@ -145,6 +145,17 @@ internal static partial class ScratchGameFeelQA
                 Mathf.Abs(fill.rect.width - 250f * Mathf.Clamp01((float)wallet.Coins / skills.GetPrice(entry.id))) < 1f;
         else ok &= cost != null && string.IsNullOrEmpty(cost.text);
         if (locked) ok &= TextFits(detail);
+        var currentValue = panel.Find("DetailCurrentValue")?.GetComponent<TMP_Text>();
+        var futureValue = panel.Find("DetailFutureValue")?.GetComponent<TMP_Text>();
+        var effect = panel.Find("SkillNextLevel")?.GetComponent<TMP_Text>();
+        ok &= currentValue != null && futureValue != null && effect != null && TextFits(effect);
+        if (currentValue != null && futureValue != null && currentValue.gameObject.activeSelf)
+            ok &= TextFits(currentValue) && TextFits(futureValue) &&
+                futureValue.fontSize >= currentValue.fontSize &&
+                currentValue.rectTransform.anchoredPosition.x < futureValue.rectTransform.anchoredPosition.x &&
+                Mathf.Abs(currentValue.rectTransform.anchoredPosition.y - futureValue.rectTransform.anchoredPosition.y) < .1f;
+        ok &= TextFits(title) && detail.fontSize >= 18f && title.fontSize >= 26f;
+        TreeCheck("DETAIL_READABILITY_" + entry.id, ok, "state=" + state + "|title=" + title.fontSize + "|status=" + detail.fontSize);
         if (openLock != null && openLock.gameObject.activeSelf)
         {
             var closed = openLock.Find("ShackleClosed");
@@ -214,6 +225,8 @@ internal static partial class ScratchGameFeelQA
         bool overviewOk = overviewPanel.Find("SkillOverviewHint")?.gameObject.activeInHierarchy == true &&
             overviewPanel.Find("SkillBuyButton")?.gameObject.activeInHierarchy == false &&
             overviewPanel.Find("DetailBranchAccent")?.gameObject.activeInHierarchy == false &&
+            overviewPanel.Find("DetailOverviewPlate")?.gameObject.activeInHierarchy == true &&
+            overviewPanel.Find("DetailGoalCaption")?.gameObject.activeInHierarchy == true &&
             overviewPanel.parent.Find("CurtainInstructions")?.gameObject.activeInHierarchy == false;
         TreeCheck("OVERVIEW_VISUAL_HIERARCHY", overviewOk, "no demo count, no fake purchase, overview hint visible");
 
