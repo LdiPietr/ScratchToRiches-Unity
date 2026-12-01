@@ -155,8 +155,8 @@ public sealed partial class ScratchSkillTreeUI
         var statusPlate = panel.Find("DetailStatusPlate") as RectTransform;
         if (statusPlate != null)
         {
-            statusPlate.anchoredPosition = new Vector2(675, done ? -183 : locked ? -177 : poor ? -153 : overview ? -137 : full ? -169 : -139);
-            statusPlate.sizeDelta = new Vector2(422, done ? 148 : locked ? 156 : poor ? 112 : overview ? 100 : full ? 140 : 70);
+            statusPlate.anchoredPosition = new Vector2(675, done ? -183 : locked ? -177 : poor ? -150 : overview ? -137 : full ? -169 : -139);
+            statusPlate.sizeDelta = new Vector2(422, done ? 148 : locked ? 156 : poor ? 104 : overview ? 100 : full ? 140 : 70);
         }
         var statusCaption = panel.Find("DetailStatusCaption")?.GetComponent<TMP_Text>();
         SetDetailVisible(panel, "DetailStatusCaption", locked);

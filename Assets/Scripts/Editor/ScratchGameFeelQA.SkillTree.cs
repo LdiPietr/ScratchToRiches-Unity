@@ -185,6 +185,19 @@ internal static partial class ScratchGameFeelQA
             effectPlate.rect.width <= side.rect.width - 40f && statusPlate.rect.width <= side.rect.width - 40f;
         TreeCheck("DETAIL_GROUP_GEOMETRY_" + entry.id, hierarchy, "title, effect, description and status separated; internal margins");
         ok &= hierarchy;
+        if (purchase != null && purchase.gameObject.activeSelf)
+        {
+            var actionRect = purchase.transform as RectTransform;
+            bool grace = side != null && actionRect != null && statusPlate != null &&
+                Mathf.Abs(actionRect.anchoredPosition.x - side.anchoredPosition.x) < .1f &&
+                (side.rect.width - actionRect.rect.width) * .5f >= 40f &&
+                actionRect.anchoredPosition.y - actionRect.rect.height * .5f -
+                    (side.anchoredPosition.y - side.rect.height * .5f) >= 24f &&
+                statusPlate.anchoredPosition.y - statusPlate.rect.height * .5f -
+                    (actionRect.anchoredPosition.y + actionRect.rect.height * .5f) >= 8f;
+            TreeCheck("PURCHASE_BUTTON_GRACE_" + entry.id, grace, "40 px sides, 24 px bottom, 8 px minimum from status");
+            ok &= grace;
+        }
         if (poor && fill != null && purchase != null)
         {
             var action = purchase.transform as RectTransform;
@@ -460,10 +473,10 @@ internal static partial class ScratchGameFeelQA
         var detailOverviewImage = detailPanel.Find("DetailOverviewPlate")?.GetComponent<Image>();
         var branchSurface = content.Find("BranchPanel_0")?.GetComponent<Image>();
         bool rewardMaterial = detailSideImage != null && detailSideImage.sprite != null &&
-            AssetDatabase.GetAssetPath(detailSideImage.sprite) == "Assets/Art/UI/S02_Classic/Panels/ResultPopupFrame.png" &&
+            AssetDatabase.GetAssetPath(detailSideImage.sprite) == "Assets/Art/UI/S02_Classic/Panels/SkillDetailsNeutralFrame.png" &&
             detailSideImage.type == Image.Type.Sliced && detailSideImage.color == Color.white &&
             Mathf.Abs(detailSideImage.pixelsPerUnitMultiplier - 1f) < .01f;
-        TreeCheck("DETAIL_SHARED_REWARD_MATERIAL", rewardMaterial, "same untinted nine-sliced frame as the reward popup");
+        TreeCheck("DETAIL_NEUTRAL_FRAME", rewardMaterial, "neutral petrol reward-frame variant, untinted and nine-sliced");
         bool innerMaterial = detailStatusImage != null && detailEffectImage != null && detailOverviewImage != null &&
             branchSurface != null && branchSurface.sprite != null && detailStatusImage.sprite == branchSurface.sprite &&
             detailEffectImage.sprite == branchSurface.sprite && detailOverviewImage.sprite == branchSurface.sprite &&
@@ -719,7 +732,10 @@ internal static partial class ScratchGameFeelQA
             purchase != null && Mathf.Abs(((RectTransform)back.transform).rect.width - ((RectTransform)purchase.transform).rect.width) < 1f &&
             Mathf.Abs(((RectTransform)back.transform).rect.height - ((RectTransform)purchase.transform).rect.height) < 1f &&
             Mathf.Abs(((RectTransform)back.transform).anchoredPosition.x - 675f) < 1f &&
-            Mathf.Abs(((RectTransform)back.transform).anchoredPosition.y + 393f) < 1f;
+            Mathf.Abs(((RectTransform)back.transform).anchoredPosition.y + 393f) < 1f &&
+            Mathf.Abs(((RectTransform)back.transform).rect.width - 390f) < 1f &&
+            Mathf.Abs(((RectTransform)back.transform).rect.height - 48f) < 1f &&
+            TextFits(back.GetComponentInChildren<TMP_Text>(true));
         TreeCheck("SIDE_RETURN_BUTTON", backReady, "authored button below details, interactable");
         var shopRoot = back != null ? back.transform.parent : null;
         var backdrop = shopRoot != null ? shopRoot.GetComponent<Image>() : null;
