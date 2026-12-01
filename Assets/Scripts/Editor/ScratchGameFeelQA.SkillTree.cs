@@ -124,8 +124,9 @@ internal static partial class ScratchGameFeelQA
         bool ok = border != null && ((Color32)border.color).Equals(expected) &&
             label != null && label.text.Contains("<b>" + word) && TextFits(label) &&
             detail != null && (string.IsNullOrWhiteSpace(detail.text) || TextFits(detail)) &&
-            ((Color32)detail.color).Equals(expected) &&
-            purchase != null && purchase.interactable == (state == ScratchPurchaseStatus.Available);
+            ((Color32)detail.color).Equals(state == ScratchPurchaseStatus.Available || state == ScratchPurchaseStatus.MaxLevel ? new Color32(177,216,168,255) : state == ScratchPurchaseStatus.PrerequisiteLocked || state == ScratchPurchaseStatus.MilestoneLocked ? new Color32(249,239,216,255) : expected) &&
+            purchase != null && purchase.interactable == (state == ScratchPurchaseStatus.Available) &&
+            purchase.gameObject.activeSelf == (state != ScratchPurchaseStatus.MaxLevel);
         if (state == ScratchPurchaseStatus.Available || state == ScratchPurchaseStatus.InsufficientCoins)
             ok &= label != null && label.text.Contains(skills.GetPrice(entry.id).ToString("N0"));
         var panel = detail.transform.parent;
@@ -138,7 +139,7 @@ internal static partial class ScratchGameFeelQA
         var check = panel.Find("SkillCompleteCheck");
         var cost = panel.Find("SkillCost")?.GetComponent<TMP_Text>();
         ok &= funds != null && funds.gameObject.activeSelf == poor && fill != null && fill.gameObject.activeSelf == poor &&
-            openLock != null && openLock.gameObject.activeSelf == locked && check != null && check.gameObject.activeSelf == done;
+            openLock != null && !openLock.gameObject.activeSelf && check != null && check.gameObject.activeSelf == done;
         if (poor)
             ok &= cost != null && TextFits(cost) && cost.text == wallet.Coins.ToString("N0") + " / " + skills.GetPrice(entry.id).ToString("N0") &&
                 Mathf.Abs(fill.rect.width - 250f * Mathf.Clamp01((float)wallet.Coins / skills.GetPrice(entry.id))) < 1f;
@@ -152,7 +153,7 @@ internal static partial class ScratchGameFeelQA
         }
         if (level > 0)
             ok &= label != null && label.text.Contains("PRESO " + level + "/" + entry.maxLevel) &&
-                title != null && title.text.Contains(level + " / " + entry.maxLevel);
+                title != null && title.text.Contains(entry.title) && !title.text.Contains(level + " / " + entry.maxLevel);
         else
             ok &= label != null && !label.text.Contains("PRESO ");
         return ok;
