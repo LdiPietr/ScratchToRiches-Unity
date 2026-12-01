@@ -174,7 +174,7 @@ internal static partial class ScratchGameFeelQA
             bool aligned = cost != null && TextFits(cost) && cost.text == "Saldo: " + wallet.Coins.ToString("N0") + " / " + skills.GetPrice(entry.id).ToString("N0") &&
                 fill != null && Mathf.Abs(fill.rect.width - 250f * Mathf.Clamp01((float)wallet.Coins / Mathf.Max(1, skills.GetPrice(entry.id)))) < 1f &&
                 detail.text == "Requisiti soddisfatti" && openLock is RectTransform lockRect &&
-                Mathf.Abs(lockRect.anchoredPosition.y - detail.rectTransform.anchoredPosition.y) < .1f &&
+                Mathf.Abs(lockRect.anchoredPosition.y + 8f - detail.rectTransform.anchoredPosition.y) < .1f &&
                 Mathf.Abs(detail.rectTransform.anchoredPosition.y + 119f) < .1f &&
                 cost.rectTransform.anchoredPosition.y < detail.rectTransform.anchoredPosition.y - 30f;
             TreeCheck("DETAIL_REQUIREMENTS_ALIGNED_" + entry.id, aligned, "same requirements and separate funds row in both purchase states");
@@ -784,10 +784,30 @@ internal static partial class ScratchGameFeelQA
             purchase != null && Mathf.Abs(((RectTransform)back.transform).rect.width - ((RectTransform)purchase.transform).rect.width) < 1f &&
             Mathf.Abs(((RectTransform)back.transform).rect.height - ((RectTransform)purchase.transform).rect.height) < 1f &&
             Mathf.Abs(((RectTransform)back.transform).anchoredPosition.x - 675f) < 1f &&
-            Mathf.Abs(((RectTransform)back.transform).anchoredPosition.y + 393f) < 1f &&
+            Mathf.Abs(((RectTransform)back.transform).anchoredPosition.y + 398f) < 1f &&
             Mathf.Abs(((RectTransform)back.transform).rect.width - 390f) < 1f &&
             Mathf.Abs(((RectTransform)back.transform).rect.height - 48f) < 1f &&
             TextFits(back.GetComponentInChildren<TMP_Text>(true));
+        var stackSide = purchase != null ? purchase.transform.parent.Find("SkillDetailsSidePanel") as RectTransform : null;
+        var stackHeader = content.Find("BranchHeaderPlate_4") as RectTransform;
+        var stackBody = content.Find("BranchPanel_4") as RectTransform;
+        var stackBack = back != null ? back.transform as RectTransform : null;
+        bool stackSymmetric = stackSide != null && stackHeader != null && stackBody != null && stackBack != null;
+        if (stackSymmetric)
+        {
+            // Compare in the same authored canvas space, including different parents.
+            var stackSpace = stackBack.parent;
+            float topSide = stackSpace.InverseTransformPoint(stackSide.TransformPoint(new Vector3(0, stackSide.rect.yMax, 0))).y;
+            float topHeader = stackSpace.InverseTransformPoint(stackHeader.TransformPoint(new Vector3(0, stackHeader.rect.yMax, 0))).y;
+            float bottomBack = stackSpace.InverseTransformPoint(stackBack.TransformPoint(new Vector3(0, stackBack.rect.yMin, 0))).y;
+            float bottomBody = stackSpace.InverseTransformPoint(stackBody.TransformPoint(new Vector3(0, stackBody.rect.yMin, 0))).y;
+            float centerSide = stackSpace.InverseTransformPoint(stackSide.TransformPoint(stackSide.rect.center)).x;
+            float centerBack = stackSpace.InverseTransformPoint(stackBack.TransformPoint(stackBack.rect.center)).x;
+            stackSymmetric = Mathf.Abs(topSide - topHeader) < .5f && Mathf.Abs(bottomBack - bottomBody) < .5f &&
+                Mathf.Abs(centerSide - centerBack) < .5f && Mathf.Abs((stackSide.rect.width - stackBack.rect.width) * .5f - 40f) < .5f;
+        }
+        TreeCheck("SIDE_STACK_SYMMETRY", stackSymmetric, "shared center, equal 40 px lateral insets, top and bottom aligned to columns");
+        backReady &= stackSymmetric;
         TreeCheck("SIDE_RETURN_BUTTON", backReady, "authored button below details, interactable");
         var shopRoot = back != null ? back.transform.parent : null;
         var backdrop = shopRoot != null ? shopRoot.GetComponent<Image>() : null;
