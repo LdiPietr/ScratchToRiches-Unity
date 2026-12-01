@@ -153,7 +153,7 @@ internal static partial class ScratchGameFeelQA
         if (state == ScratchPurchaseStatus.InsufficientCoins)
         {
             var actionLabel = Ref<TMP_Text>(new SerializedObject(ui), "purchaseLabel");
-            bool distinct = actionLabel != null && actionLabel.text == "SALDO BASSO" && TextFits(actionLabel) && purchase != null && !purchase.interactable && purchase.targetGraphic != null && ((Color32)purchase.targetGraphic.color).Equals(new Color32(130,145,137,255));
+            bool distinct = actionLabel != null && actionLabel.text == "SALDO BASSO" && TextFits(actionLabel) && purchase != null && !purchase.interactable && purchase.targetGraphic != null && ((Color32)purchase.targetGraphic.color).Equals(new Color32(85,101,93,255));
             TreeCheck("FUNDS_ACTION_DISTINCT_" + entry.id, distinct, "muted disabled button with explicit balance state");
             ok &= distinct;
         }
@@ -194,9 +194,24 @@ internal static partial class ScratchGameFeelQA
                 actionRect.anchoredPosition.y - actionRect.rect.height * .5f -
                     (side.anchoredPosition.y - side.rect.height * .5f) >= 24f &&
                 statusPlate.anchoredPosition.y - statusPlate.rect.height * .5f -
-                    (actionRect.anchoredPosition.y + actionRect.rect.height * .5f) >= 8f;
-            TreeCheck("PURCHASE_BUTTON_GRACE_" + entry.id, grace, "40 px sides, 24 px bottom, 8 px minimum from status");
+                    (actionRect.anchoredPosition.y + actionRect.rect.height * .5f) >= 16f &&
+                statusPlate.anchoredPosition.y - statusPlate.rect.height * .5f -
+                    (actionRect.anchoredPosition.y + actionRect.rect.height * .5f) <= 20f &&
+                Mathf.Abs(statusPlate.anchoredPosition.y + 144f) < .1f && Mathf.Abs(statusPlate.rect.height - 100f) < .1f;
+            TreeCheck("PURCHASE_BUTTON_GRACE_" + entry.id, grace, "40 px sides, 24 px bottom, fixed status and 16-20 px gap");
             ok &= grace;
+            var accent = panel.Find("DetailBranchAccent") as RectTransform;
+            var pip = panel.Find("SkillLevelPip0") as RectTransform;
+            bool rhythm = accent != null && pip != null && effectPlate != null && description != null && side != null &&
+                side.anchoredPosition.y + side.rect.height * .5f - (accent.anchoredPosition.y + accent.rect.height * .5f) >= 20f &&
+                pip.anchoredPosition.y - pip.rect.height * .5f - (effectPlate.anchoredPosition.y + effectPlate.rect.height * .5f) >= 16f &&
+                Mathf.Abs((effectPlate.anchoredPosition.y - effectPlate.rect.height * .5f - (description.rectTransform.anchoredPosition.y + description.rectTransform.rect.height * .5f)) - (description.rectTransform.anchoredPosition.y - description.rectTransform.rect.height * .5f - (statusPlate.anchoredPosition.y + statusPlate.rect.height * .5f))) <= 4f;
+            TreeCheck("DETAIL_VERTICAL_RHYTHM_" + entry.id, rhythm, "accent, levels and balanced description gaps");
+            ok &= rhythm;
+            var buttonImage = purchase.targetGraphic as Image;
+            bool sameShape = buttonImage != null && purchase.spriteState.disabledSprite == buttonImage.sprite;
+            TreeCheck("PURCHASE_SHARED_SHAPE_" + entry.id, sameShape, "same base and disabled sprite silhouette");
+            ok &= sameShape;
         }
         if (poor && fill != null && purchase != null)
         {
@@ -440,8 +455,8 @@ internal static partial class ScratchGameFeelQA
             var panel = content.Find("BranchPanel_" + b);
             bool present = header != null && footer != null && panel != null &&
                 header.gameObject.activeInHierarchy && footer.gameObject.activeInHierarchy && panel.gameObject.activeInHierarchy;
-            present &= footer?.GetComponent<TMP_Text>()?.text.Contains("SCORRI") == false;
-            TreeCheck("COLUMN_" + b, present, "authored header, footer, panel; no scroll instructions");
+            present &= string.IsNullOrWhiteSpace(footer?.GetComponent<TMP_Text>()?.text);
+            TreeCheck("COLUMN_" + b, present, "authored header and panel; no repeated full-game count");
             var plate = content.Find("BranchHeaderPlate_" + b) as RectTransform;
             var body = panel as RectTransform;
             bool separated = plate != null && body != null && plate.anchoredPosition.y - plate.rect.height * .5f - (body.anchoredPosition.y + body.rect.height * .5f) >= 12f;
@@ -741,8 +756,8 @@ internal static partial class ScratchGameFeelQA
         var backdrop = shopRoot != null ? shopRoot.GetComponent<Image>() : null;
         var headerArt = shopRoot != null ? shopRoot.Find("SkillShopHeaderStrip")?.GetComponent<Image>() : null;
         var legend = shopRoot != null ? shopRoot.Find("SkillShopLegend")?.GetComponent<TMP_Text>() : null;
-        bool authoredTheme = backdrop != null && backdrop.sprite != null && headerArt != null && headerArt.sprite != null && legend != null && TextFits(legend);
-        TreeCheck("AUTHORED_SHOP_THEME", authoredTheme, "game background, header art and fitting legend");
+        bool authoredTheme = backdrop != null && backdrop.sprite != null && headerArt != null && headerArt.sprite != null && legend != null && TextFits(legend) && legend.text.Contains("Altre abilità ti aspettano nel gioco completo.") && !legend.text.Contains("ACQUISTABILE");
+        TreeCheck("AUTHORED_SHOP_THEME", authoredTheme, "game background, header art and single full-game message");
         if (backReady)
             ExecuteEvents.Execute(back.gameObject, new PointerEventData(EventSystem.current) { button = PointerEventData.InputButton.Left }, ExecuteEvents.pointerClickHandler);
         yield return Hold(2f);

@@ -115,8 +115,8 @@ public sealed partial class ScratchSkillTreeUI
         var goalCaption = panel.Find("DetailGoalCaption")?.GetComponent<TMP_Text>();
         if (goalCaption != null) goalCaption.text = "PROSSIMO TRAGUARDO";
         selectedDescription.enabled = !full;
-        selectedDescription.rectTransform.anchoredPosition = new Vector2(675, overview ? 48 : -40);
-        selectedDescription.rectTransform.sizeDelta = new Vector2(410, overview ? 92 : 80);
+        selectedDescription.rectTransform.anchoredPosition = new Vector2(675, overview ? 48 : -42);
+        selectedDescription.rectTransform.sizeDelta = new Vector2(410, overview ? 92 : 78);
         selectedDescription.fontSizeMin = overview ? 20 : 19;
         selectedDescription.fontSizeMax = overview ? 34 : 24;
         if (cost != null)
@@ -127,7 +127,7 @@ public sealed partial class ScratchSkillTreeUI
             if (pip == null) continue;
             bool show = entry != null && i < entry.maxLevel;
             pip.gameObject.SetActive(show);
-            if (show) pip.rectTransform.anchoredPosition = new Vector2(675 + (i - (entry.maxLevel - 1) * .5f) * 23f, 140);
+            if (show) pip.rectTransform.anchoredPosition = new Vector2(675 + (i - (entry.maxLevel - 1) * .5f) * 23f, 146);
             pip.color = i < owned ? new Color32(234,194,92,255) :
                 i == owned && stateForVisuals == ScratchPurchaseStatus.Available ? new Color32(126,159,134,255) : new Color32(64,99,82,255);
         }
@@ -138,7 +138,7 @@ public sealed partial class ScratchSkillTreeUI
         {
             float width = 250f * Mathf.Clamp01((float)economy.Coins / Mathf.Max(1, price));
             fill.sizeDelta = new Vector2(width, 8);
-            fill.anchoredPosition = new Vector2(550 + width * .5f, -190);
+            fill.anchoredPosition = new Vector2(550 + width * .5f, -180);
         }
         SetDetailVisible(panel, "DetailBranchAccent", entry != null);
         var accent = panel.Find("DetailBranchAccent")?.GetComponent<Image>();
@@ -155,14 +155,14 @@ public sealed partial class ScratchSkillTreeUI
         var statusPlate = panel.Find("DetailStatusPlate") as RectTransform;
         if (statusPlate != null)
         {
-            statusPlate.anchoredPosition = new Vector2(675, done ? -183 : locked ? -177 : poor ? -150 : overview ? -137 : full ? -169 : -139);
-            statusPlate.sizeDelta = new Vector2(422, done ? 148 : locked ? 156 : poor ? 104 : overview ? 100 : full ? 140 : 70);
+            statusPlate.anchoredPosition = new Vector2(675, done ? -183 : locked ? -177 : overview ? -137 : full ? -169 : -144);
+            statusPlate.sizeDelta = new Vector2(422, done ? 148 : locked ? 156 : overview ? 100 : full ? 140 : 100);
         }
         var statusCaption = panel.Find("DetailStatusCaption")?.GetComponent<TMP_Text>();
         SetDetailVisible(panel, "DetailStatusCaption", locked);
         if (statusCaption != null) statusCaption.text = stateForVisuals == ScratchPurchaseStatus.PrerequisiteLocked ? "ABILITA' RICHIESTA" : "TRAGUARDO DI SBLOCCO";
-        statusLabel.rectTransform.anchoredPosition = new Vector2(675, done ? -202 : locked ? -169 : poor ? -130 : overview ? -137 : full ? -169 : -139);
-        statusLabel.rectTransform.sizeDelta = new Vector2(350, locked ? 76 : poor ? 30 : 64);
+        statusLabel.rectTransform.anchoredPosition = new Vector2(675, done ? -202 : locked ? -169 : poor ? -123 : overview ? -137 : full ? -169 : -144);
+        statusLabel.rectTransform.sizeDelta = new Vector2(350, locked ? 76 : poor ? 26 : 64);
         statusLabel.fontSizeMin = 18;
         statusLabel.fontSizeMax = done ? 30 : overview ? 26 : 24;
         var goal = System.Text.RegularExpressions.Regex.Match(overview ? ScratchRadialProgression.NextGoal(game, skills) :
@@ -200,9 +200,9 @@ public sealed partial class ScratchSkillTreeUI
         if (showLock && lockRoot is RectTransform lockRect)
         {
             float textWidth = Mathf.Min(350f, statusLabel.GetPreferredValues(statusLabel.text, 350f, 90f).x);
-            float iconX = Mathf.Max(477f, 675f - textWidth * .5f - 8f);
-            lockRect.anchoredPosition = new Vector2(iconX, locked ? -166 : poor ? -137 : -139);
-            statusLabel.rectTransform.anchoredPosition += new Vector2(12f, 0f);
+            float iconX = Mathf.Max(477f, (locked ? 667f : 670f) - textWidth * .5f);
+            lockRect.anchoredPosition = new Vector2(iconX, locked ? -166 : poor ? -131 : -152);
+            statusLabel.rectTransform.anchoredPosition += new Vector2(locked ? 12f : 15f, 0f);
         }
         var completeCheck = panel.Find("SkillCompleteCheck") as RectTransform;
         if (completeCheck != null && done) completeCheck.anchoredPosition = new Vector2(675, -143);
@@ -251,7 +251,7 @@ public sealed partial class ScratchSkillTreeUI
             purchaseButton.gameObject.SetActive(entry != null && !done && !locked && stateForVisuals != ScratchPurchaseStatus.FullGameOnly && stateForVisuals != ScratchPurchaseStatus.NotImplemented);
             purchaseButton.interactable = buy;
             if (purchaseButton.targetGraphic != null)
-                purchaseButton.targetGraphic.color = buy ? Color.white : new Color32(130,145,137,255); // State tint on the authored disabled sprite.
+                purchaseButton.targetGraphic.color = buy ? Color.white : new Color32(85,101,93,255); // Same authored button shape; subdued disabled tint.
         }
         if (purchaseLabel != null)
         {
