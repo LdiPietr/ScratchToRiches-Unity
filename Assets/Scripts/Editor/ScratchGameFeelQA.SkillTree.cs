@@ -145,6 +145,18 @@ internal static partial class ScratchGameFeelQA
                 Mathf.Abs(fill.rect.width - 250f * Mathf.Clamp01((float)wallet.Coins / skills.GetPrice(entry.id))) < 1f;
         else ok &= cost != null && string.IsNullOrEmpty(cost.text);
         if (locked) ok &= TextFits(detail);
+        var description = Ref<TMP_Text>(new SerializedObject(ui), "selectedDescription");
+        var effectPlate = panel.Find("DetailNextEffectPlate") as RectTransform;
+        var statusPlate = panel.Find("DetailStatusPlate") as RectTransform;
+        var side = panel.Find("SkillDetailsSidePanel") as RectTransform;
+        bool hierarchy = description != null && TextFits(description) && description.fontSize >= 19f &&
+            effectPlate != null && statusPlate != null && side != null &&
+            title.rectTransform.anchoredPosition.y > effectPlate.anchoredPosition.y &&
+            effectPlate.anchoredPosition.y - effectPlate.rect.height * .5f >= description.rectTransform.anchoredPosition.y + description.rectTransform.rect.height * .5f + 2f &&
+            description.rectTransform.anchoredPosition.y - description.rectTransform.rect.height * .5f >= statusPlate.anchoredPosition.y + statusPlate.rect.height * .5f + 2f &&
+            effectPlate.rect.width <= side.rect.width - 40f && statusPlate.rect.width <= side.rect.width - 40f;
+        TreeCheck("DETAIL_GROUP_GEOMETRY_" + entry.id, hierarchy, "title, effect, description and status separated; internal margins");
+        ok &= hierarchy;
         var currentValue = panel.Find("DetailCurrentValue")?.GetComponent<TMP_Text>();
         var futureValue = panel.Find("DetailFutureValue")?.GetComponent<TMP_Text>();
         var effect = panel.Find("SkillNextLevel")?.GetComponent<TMP_Text>();
