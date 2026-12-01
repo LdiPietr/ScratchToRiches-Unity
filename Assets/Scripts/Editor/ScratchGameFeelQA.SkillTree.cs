@@ -139,16 +139,25 @@ internal static partial class ScratchGameFeelQA
         var check = panel.Find("SkillCompleteCheck");
         var cost = panel.Find("SkillCost")?.GetComponent<TMP_Text>();
         ok &= funds != null && funds.gameObject.activeSelf == poor && fill != null && fill.gameObject.activeSelf == poor &&
-            openLock != null && !openLock.gameObject.activeSelf && check != null && check.gameObject.activeSelf == done;
+            openLock != null && openLock.gameObject.activeSelf == (locked || poor || state == ScratchPurchaseStatus.Available) && check != null && check.gameObject.activeSelf == done;
         if (poor)
             ok &= cost != null && TextFits(cost) && cost.text == wallet.Coins.ToString("N0") + " / " + skills.GetPrice(entry.id).ToString("N0") &&
                 Mathf.Abs(fill.rect.width - 250f * Mathf.Clamp01((float)wallet.Coins / skills.GetPrice(entry.id))) < 1f;
         else ok &= cost != null && string.IsNullOrEmpty(cost.text);
         if (locked) ok &= TextFits(detail);
+        if (openLock != null && openLock.gameObject.activeSelf)
+        {
+            var closed = openLock.Find("ShackleClosed");
+            var opened = openLock.Find("ShackleRight");
+            var lockImage = openLock.GetComponent<Image>();
+            ok &= closed != null && closed.gameObject.activeSelf == locked && opened != null && opened.gameObject.activeSelf == !locked &&
+                lockImage != null && ((Color32)lockImage.color).Equals(locked ? new Color32(234,194,92,255) : new Color32(177,216,168,255));
+        }
         for (int i = 0; i < 5; i++)
         {
             var pip = panel.Find("SkillLevelPip" + i)?.GetComponent<Image>();
             ok &= pip != null && pip.gameObject.activeSelf == (i < entry.maxLevel);
+            if (pip != null && i < entry.maxLevel) ok &= Mathf.Abs(pip.rectTransform.anchoredPosition.x - (675 + (i - (entry.maxLevel - 1) * .5f) * 23f)) < .1f;
             if (pip != null && i < level) ok &= ((Color32)pip.color).Equals(new Color32(234,194,92,255));
         }
         if (level > 0)
@@ -201,6 +210,12 @@ internal static partial class ScratchGameFeelQA
         rows.Add("VIEW;INFO;screen=" + Screen.width + "x" + Screen.height + "|viewport=" +
             Num(viewport.rect.width) + "x" + Num(viewport.rect.height) + "|zoom=" + Num(nav.Zoom));
         yield return TreeShot("00_initial");
+        var overviewPanel = title.transform.parent;
+        bool overviewOk = overviewPanel.Find("SkillOverviewHint")?.gameObject.activeInHierarchy == true &&
+            overviewPanel.Find("SkillBuyButton")?.gameObject.activeInHierarchy == false &&
+            overviewPanel.Find("DetailBranchAccent")?.gameObject.activeInHierarchy == false &&
+            overviewPanel.parent.Find("CurtainInstructions")?.gameObject.activeInHierarchy == false;
+        TreeCheck("OVERVIEW_VISUAL_HIERARCHY", overviewOk, "no demo count, no fake purchase, overview hint visible");
 
         bool catalog = duplicates == 0 && nodes.Count == 90 && ScratchSkillCatalogV2.All.Count == 90 &&
             !links.raycastTarget && viewport.GetComponent<RectMask2D>() != null;
@@ -313,7 +328,7 @@ internal static partial class ScratchGameFeelQA
         ui.OpenOverview();
         nav.SetZoom(1f, Vector2.zero);
         yield return TreeShot("01_columns");
-        bool layoutOk = Mathf.Abs(nav.Zoom - 1f) < .01f && overlaps == 0 && misaligned == 0 && allFits;
+        bool layoutOk = Mathf.Abs(nav.Zoom - 1f) < .01f && overlaps == 0 && misaligned == 0 && allFits && overviewOk;
         var parent = viewport.transform.parent;
         for (int b = 0; b < 5; b++)
         {
@@ -340,7 +355,7 @@ internal static partial class ScratchGameFeelQA
         bool detailOk = detailIcon != null && detailIcon.enabled && (string.IsNullOrEmpty(detailNext.text) || TextFits(detailNext)) && detailCost != null && (string.IsNullOrEmpty(detailCost.text) || TextFits(detailCost));
         TreeCheck("DETAIL_FIELDS", detailOk, "selected icon, next level, cost");
         layoutOk &= detailOk;
-        bool detailPlates = !detailPanel.Find("DetailTitlePlate").gameObject.activeSelf && !detailPanel.Find("DetailNextEffectPlate").gameObject.activeSelf && !detailPanel.Find("DetailStatusPlate").gameObject.activeSelf && detailPanel.Find("SkillOpenLock") != null && detailPanel.Find("SkillLevelPip0") != null;
+        bool detailPlates = !detailPanel.Find("DetailTitlePlate").gameObject.activeSelf && detailPanel.Find("DetailNextEffectPlate").gameObject.activeSelf && detailPanel.Find("DetailStatusPlate").gameObject.activeSelf && detailPanel.Find("DetailBranchAccent").gameObject.activeSelf && !detailPanel.Find("DetailDivider_-103").gameObject.activeSelf && !detailPanel.Find("DetailDivider_-224").gameObject.activeSelf && detailPanel.Find("SkillOpenLock") != null && detailPanel.Find("SkillLevelPip0") != null;
         TreeCheck("DETAIL_SECTIONS", detailPlates, "authored visual hierarchy");
         layoutOk &= detailPlates;
         bool roundedCards = true;
@@ -585,6 +600,8 @@ internal static partial class ScratchGameFeelQA
         TreeStage("CLICK_PURCHASE", clickOk);
         var back = Ref<Button>(new SerializedObject(flow), "continueButton");
         bool backReady = back != null && back.gameObject.activeInHierarchy && back.interactable &&
+            purchase != null && Mathf.Abs(((RectTransform)back.transform).rect.width - ((RectTransform)purchase.transform).rect.width) < 1f &&
+            Mathf.Abs(((RectTransform)back.transform).rect.height - ((RectTransform)purchase.transform).rect.height) < 1f &&
             Mathf.Abs(((RectTransform)back.transform).anchoredPosition.x - 675f) < 1f &&
             Mathf.Abs(((RectTransform)back.transform).anchoredPosition.y + 393f) < 1f;
         TreeCheck("SIDE_RETURN_BUTTON", backReady, "authored button below details, interactable");
