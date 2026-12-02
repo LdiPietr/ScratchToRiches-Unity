@@ -5,8 +5,8 @@
     {
       "id": "G01",
       "branch": "Grattatura",
-      "title": "Pennello XXL",
-      "description": "Raggio della grattata +2 px per livello, fino a +10 px.",
+      "title": "MegaScratch",
+      "description": "Rimuovi più patina a ogni passata.",
       "maxLevel": 5,
       "initialPrice": 16,
       "prerequisites": "",

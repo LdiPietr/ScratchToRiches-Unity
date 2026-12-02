@@ -303,6 +303,15 @@ internal static partial class ScratchGameFeelQA
                 Mathf.Abs(currentValue.rectTransform.anchoredPosition.y - futureValue.rectTransform.anchoredPosition.y) < .1f;
         }
         ok &= TextFits(title) && detail.fontSize >= 18f && title.fontSize >= 26f;
+        if (entry.id == "G01")
+        {
+            var cells = game.GetComponent<ScratchCellManager>();
+            int baseRadius = cells != null ? Mathf.Clamp(cells.BrushRadius, 1, 128) : 10;
+            string Width(int lv) => (100.0 * Mathf.Clamp(baseRadius + 2 * Mathf.Clamp(lv, 0, 5), 1, 128) / baseRadius).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + "%";
+            bool max = state == ScratchPurchaseStatus.MaxLevel;
+            ok &= title.text.Contains("MegaScratch") && effect != null && effect.text.Contains("Ampiezza della grattata") &&
+                (max ? effect.text.Contains(Width(level)) : currentValue != null && futureValue != null && currentValue.text.Contains(Width(level)) && futureValue.text.Contains(Width(level + 1)));
+        }
         TreeCheck("DETAIL_READABILITY_" + entry.id, ok, "state=" + state + "|title=" + title.fontSize + "|status=" + detail.fontSize);
         if (openLock != null && openLock.gameObject.activeSelf)
         {

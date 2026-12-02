@@ -1,0 +1,27 @@
+{
+  "id": "G01",
+  "name": "MegaScratch",
+  "note": "Reference strings for future full-game localization; current scene uses Italian.",
+  "locales": {
+    "it": {
+      "width": "Ampiezza della grattata",
+      "description": "Rimuovi più patina a ogni passata."
+    },
+    "en": {
+      "width": "Scratch width",
+      "description": "Remove more coating with every scratch."
+    },
+    "fr": {
+      "width": "Largeur de grattage",
+      "description": "Retire plus de pellicule à chaque passage."
+    },
+    "es": {
+      "width": "Anchura de raspado",
+      "description": "Retira más recubrimiento en cada pasada."
+    },
+    "de": {
+      "width": "Kratzbreite",
+      "description": "Entferne mehr Beschichtung pro Zug."
+    }
+  }
+}

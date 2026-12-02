@@ -382,7 +382,7 @@ public sealed partial class ScratchSkillTreeUI
     {
         switch (entry.id)
         {
-            case "G01": return "Copri più superficie a ogni gesto. Massimo +10 px.";
+            case "G01": return entry.description;
             case "G02": return "Parti con un tratto più ampio al primo contatto con ogni casella.";
             case "G03": return "Le tracce parallele seguono il gesto manuale, distanziate di 12 px.";
             case "G05": return "Il bonus si applica alla prima casella selezionata di ogni biglietto.";
@@ -410,11 +410,20 @@ public sealed partial class ScratchSkillTreeUI
         }
     }
 
-    private static string NextEffect(string id, int lv)
+    // Relative width of the normal manual stroke; other skills have separate effects.
+    private string MegaScratchWidth(int level)
+    {
+        var cells = game != null ? game.GetComponent<ScratchCellManager>() : null;
+        int baseRadius = Mathf.Clamp(cells != null ? cells.BrushRadius : 10, 1, 128);
+        int radius = Mathf.Clamp(baseRadius + 2 * Mathf.Clamp(level, 0, 5), 1, 128);
+        return (100.0 * radius / baseRadius).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + "%";
+    }
+
+    private string NextEffect(string id, int lv)
     {
         switch (id)
         {
-            case "G01": return "+" + (lv * 2) + " > +" + ((lv + 1) * 2) + " px raggio";
+            case "G01": return MegaScratchWidth(lv) + " > " + MegaScratchWidth(lv + 1) + " Ampiezza della grattata";
             case "G02": return "+" + (lv * 4) + " > +" + ((lv + 1) * 4) + " px iniziali";
             case "G03": return lv + " > " + (lv + 1) + " tracce extra";
             case "G04": return "Sblocca ventaglio a 3 tracce";
