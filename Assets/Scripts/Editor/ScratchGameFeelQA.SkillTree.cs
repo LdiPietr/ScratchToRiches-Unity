@@ -309,6 +309,8 @@ internal static partial class ScratchGameFeelQA
             int baseRadius = cells != null ? Mathf.Clamp(cells.BrushRadius, 1, 128) : 10;
             string Width(int lv) => (100.0 * Mathf.Clamp(baseRadius + 2 * Mathf.Clamp(lv, 0, 5), 1, 128) / baseRadius).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + "%";
             bool max = state == ScratchPurchaseStatus.MaxLevel;
+            var megaIcon = node.transform.Find("Icon")?.GetComponent<Image>();
+            ok &= megaIcon != null && megaIcon.sprite != null && AssetDatabase.GetAssetPath(megaIcon.sprite) == "Assets/Art/PhysicalPrint/Upgrades/G01_MegaScratch.png";
             ok &= title.text.Contains("MegaScratch") && effect != null && effect.text.Contains("Ampiezza della grattata") &&
                 (max ? effect.text.Contains(Width(level)) : currentValue != null && futureValue != null && currentValue.text.Contains(Width(level)) && futureValue.text.Contains(Width(level + 1)));
         }
