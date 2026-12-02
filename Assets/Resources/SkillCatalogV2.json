@@ -35,8 +35,8 @@
     {
       "id": "G03",
       "branch": "Grattatura",
-      "title": "Grattata doppia",
-      "description": "Ogni trascinamento manuale genera una seconda striscia parallela a 12 px di distanza; L2 la porta a due strisce extra.",
+      "title": "DoubleScratch",
+      "description": "Gratta più strisce parallele con un solo movimento.",
       "maxLevel": 2,
       "initialPrice": 72,
       "prerequisites": "G02:1",

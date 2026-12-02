@@ -384,7 +384,7 @@ public sealed partial class ScratchSkillTreeUI
         {
             case "G01": return entry.description;
             case "G02": return entry.description;
-            case "G03": return "Le tracce parallele seguono il gesto manuale, distanziate di 12 px.";
+            case "G03": return entry.description;
             case "G05": return "Il bonus si applica alla prima casella selezionata di ogni biglietto.";
             case "G06": return "Completa una casella con meno superficie grattata. Il gesto resta manuale.";
             case "C01": return "Scopri un simbolo casuale prima della prima grattata.";
@@ -433,7 +433,7 @@ public sealed partial class ScratchSkillTreeUI
         {
             case "G01": return MegaScratchWidth(lv) + " > " + MegaScratchWidth(lv + 1) + " Ampiezza della grattata";
             case "G02": return PowerStartBonus(lv) + " > " + PowerStartBonus(lv + 1) + " Bonus al primo tocco";
-            case "G03": return lv + " > " + (lv + 1) + " tracce extra";
+            case "G03": return (lv + 1) + " > " + (lv + 2) + " Tracce simultanee";
             case "G04": return "Sblocca ventaglio a 3 tracce";
             case "G05": return "+" + (lv * 3) + " > +" + ((lv + 1) * 3) + " px prima casella";
             case "G06": return (85 - lv * 5) + "% > " + (80 - lv * 5) + "% soglia";

@@ -325,6 +325,14 @@ internal static partial class ScratchGameFeelQA
             ok &= title.text.Contains("PowerStart") && effect != null && effect.text.Contains("Bonus al primo tocco") &&
                 (max ? effect.text.Contains(Bonus(level)) : currentValue != null && futureValue != null && currentValue.text.Contains(Bonus(level)) && futureValue.text.Contains(Bonus(level + 1)));
         }
+        if (entry.id == "G03")
+        {
+            bool max = state == ScratchPurchaseStatus.MaxLevel;
+            var doubleIcon = node.transform.Find("Icon")?.GetComponent<Image>();
+            ok &= doubleIcon != null && doubleIcon.sprite != null && AssetDatabase.GetAssetPath(doubleIcon.sprite) == "Assets/Art/PhysicalPrint/Upgrades/G03_DoubleScratch.png";
+            ok &= title.text.Contains("DoubleScratch") && effect != null && effect.text.Contains("Tracce simultanee") &&
+                (max ? effect.text.Contains((level + 1).ToString()) : currentValue != null && futureValue != null && currentValue.text.Contains((level + 1).ToString()) && futureValue.text.Contains((level + 2).ToString()));
+        }
         TreeCheck("DETAIL_READABILITY_" + entry.id, ok, "state=" + state + "|title=" + title.fontSize + "|status=" + detail.fontSize);
         if (openLock != null && openLock.gameObject.activeSelf)
         {

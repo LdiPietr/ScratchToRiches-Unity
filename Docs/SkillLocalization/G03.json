@@ -1,0 +1,27 @@
+{
+  "id": "G03",
+  "name": "DoubleScratch",
+  "note": "Reference strings for future full-game localization; current scene uses Italian.",
+  "locales": {
+    "it": {
+      "strokes": "Tracce simultanee",
+      "description": "Gratta più strisce parallele con un solo movimento."
+    },
+    "en": {
+      "strokes": "Simultaneous strokes",
+      "description": "Scratch multiple parallel strips in one motion."
+    },
+    "fr": {
+      "strokes": "Tracés simultanés",
+      "description": "Gratte plusieurs bandes parallèles en un seul geste."
+    },
+    "es": {
+      "strokes": "Trazos simultáneos",
+      "description": "Raspa varias franjas paralelas con un solo movimiento."
+    },
+    "de": {
+      "strokes": "Gleichzeitige Kratzspuren",
+      "description": "Kratze mehrere parallele Spuren mit einer Bewegung frei."
+    }
+  }
+}
