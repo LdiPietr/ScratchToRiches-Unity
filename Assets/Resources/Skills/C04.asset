@@ -31,3 +31,7 @@ MonoBehaviour:
     requiredFortunato: 22
     requiredGold: 0
     sortOrder: 23
+    effects:
+    - stat: 14
+      operation: 2
+      value: 3

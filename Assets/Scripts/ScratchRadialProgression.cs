@@ -46,7 +46,8 @@ public static class ScratchRadialProgression
             game.CompletedByTier(ScratchGameManager.TicketKind.Fortunato),
             game.CompletedByTier(ScratchGameManager.TicketKind.Gold),
             game.CompletedByTier(ScratchGameManager.TicketKind.Diamond),
-            skills.GetLevel("C03") > 0, skills.GetLevel("C05") > 0,
+            skills.IntEffect(SkillStat.FortunatoUnlocked) > 0,
+            skills.IntEffect(SkillStat.GoldUnlocked) > 0,
             skills.GetLevel("C07") > 0, ScratchSkillTree.DemoEdition);
 
         // Existing saves do not lose access to purchased skill levels. A
@@ -105,7 +106,7 @@ public static class ScratchRadialProgression
         switch (UnlockedChapter(game, skills))
         {
             case 1: return "COMPLETA 3 CLASSICI (" + game.CompletedByTier(ScratchGameManager.TicketKind.Standard) + "/3)";
-            case 2: return skills.GetLevel("C03") == 0
+            case 2: return skills.IntEffect(SkillStat.FortunatoUnlocked) <= 0
                 ? "ACQUISTA FORTUNATO (C03)"
                 : "COMPLETA 2 FORTUNATI (" + game.CompletedByTier(ScratchGameManager.TicketKind.Fortunato) + "/2)";
             case 3: return "COMPLETA 9 FORTUNATI (" + game.CompletedByTier(ScratchGameManager.TicketKind.Fortunato) + "/9)";

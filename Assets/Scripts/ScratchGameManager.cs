@@ -95,6 +95,7 @@ public sealed partial class ScratchGameManager : MonoBehaviour
     public bool DemoFinalPowerActivated => skillTree != null &&
         (skillTree.TitanActivationCount > titanActivationBaseline ||
          skillTree.JollyActivationCount > jollyActivationBaseline);
+    public bool InspectionUnlocked => (skillTree?.IntEffect(SkillStat.ManualPreview) ?? 0) > 0;
     public bool InspectionUsedThisTicket => targetedPreviewUsed;
 
     /// <summary>Pure final-goal predicate, also exercised by the Editor scene audit.</summary>
@@ -166,8 +167,8 @@ public sealed partial class ScratchGameManager : MonoBehaviour
         switch (kind)
         {
             case TicketKind.Standard: return true;
-            case TicketKind.Fortunato: return Level(ScratchSkillTree.SkillId.C3) > 0;
-            case TicketKind.Gold: return Level(ScratchSkillTree.SkillId.C5) > 0;
+            case TicketKind.Fortunato: return (skillTree?.IntEffect(SkillStat.FortunatoUnlocked) ?? 0) > 0;
+            case TicketKind.Gold: return (skillTree?.IntEffect(SkillStat.GoldUnlocked) ?? 0) > 0;
             case TicketKind.Diamond: return Level(ScratchSkillTree.SkillId.C7) > 0;
             default: return false;
         }
@@ -196,7 +197,7 @@ public sealed partial class ScratchGameManager : MonoBehaviour
     public static int PickLimitFromPerk(int extraPickLevel) =>
         Mathf.Clamp(3 + extraPickLevel, 3, 5);
 
-    public int MaxScratches => PickLimitFromPerk(skillTree != null ? skillTree.GetLevel("C11") : 0);
+    public int MaxScratches => PickLimitFromPerk(skillTree?.IntEffect(SkillStat.ExtraPicks) ?? 0);
 
     public ScratchSymbolManager.MatchResult CurrentMatch =>
         !ticketActive ? settledMatch : symbolManager != null ? symbolManager.Evaluate(selectedCells) : default;

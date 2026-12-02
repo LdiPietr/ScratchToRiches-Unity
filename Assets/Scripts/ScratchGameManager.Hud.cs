@@ -65,7 +65,7 @@ public sealed partial class ScratchGameManager
             return $"+{ticketPayout} monete! Scegli il prossimo biglietto o apri i potenziamenti.";
 
         string ticket = $"{TicketDisplayName(currentTicketKind)} {CurrentGridSide}x{CurrentGridSide} - {MaxScratches} caselle!";
-        if (Level(ScratchSkillTree.SkillId.C6) > 0)
+        if (InspectionUnlocked)
             ticket += targetedPreviewUsed ? " | ISPEZIONE USATA" :
                 " | DESTRO/CTRL+CLIC: ISPEZIONA";
         return ticket;

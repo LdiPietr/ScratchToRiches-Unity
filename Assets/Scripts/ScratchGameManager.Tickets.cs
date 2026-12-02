@@ -138,7 +138,7 @@ public sealed partial class ScratchGameManager
     public bool TryInspectCell(ScratchCell cell)
     {
         if (state != RoundState.Playing || !ticketActive || targetedPreviewUsed ||
-            Level(ScratchSkillTree.SkillId.C6) <= 0 || cell == null ||
+            !InspectionUnlocked || cell == null ||
             !cell.isActiveAndEnabled || cell.IsComplete || cell.IsPreviewVisible ||
             cell.RevealedPercentage > 0f ||
             (presentation != null && !presentation.CanScratch))
@@ -263,9 +263,7 @@ public sealed partial class ScratchGameManager
 
         // C06 is now a separate manual right-click inspection, not five
         // randomly revealed symbols at ticket generation.
-        int count = Level(ScratchSkillTree.SkillId.C4) > 0 ? 3 :
-            Level(ScratchSkillTree.SkillId.C2) > 0 ? 2 :
-            Level(ScratchSkillTree.SkillId.C1) > 0 ? 1 : 0;
+        int count = skillTree?.IntEffect(SkillStat.PreviewCount) ?? 0;
 
         // The joker preview from F04 is an EXTRA free preview. Never waste one
         // of the regular C-branch preview slots on the same cell.

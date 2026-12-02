@@ -19,7 +19,7 @@ public sealed partial class ScratchVintageGameplayHUD
         if (!HasAbilityHud) return;
         bool live = game.TicketActive && flow.ShowingTicketHud && !flow.ShowingResult;
         bool fanUnlocked = live && skills.GetLevel("G04") > 0;
-        bool hawkUnlocked = live && skills.GetLevel("C06") > 0;
+        bool hawkUnlocked = live && game.InspectionUnlocked;
         bool titanUnlocked = live && skills.GetLevel("G08") > 0;
         int slot = 0;
         string hint = "";
