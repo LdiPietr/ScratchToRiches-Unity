@@ -330,7 +330,7 @@ internal static partial class ScratchGameFeelQA
             bool max = state == ScratchPurchaseStatus.MaxLevel;
             var doubleIcon = node.transform.Find("Icon")?.GetComponent<Image>();
             ok &= doubleIcon != null && doubleIcon.sprite != null && AssetDatabase.GetAssetPath(doubleIcon.sprite) == "Assets/Art/PhysicalPrint/Upgrades/G03_DoubleScratch.png";
-            ok &= title.text.Contains("DoubleScratch") && effect != null && effect.text.Contains("Tracce simultanee") &&
+            ok &= title.text.Contains("DoubleScratch") && effect != null && effect.text.Contains("Grattate simultanee") &&
                 (max ? effect.text.Contains((level + 1).ToString()) : currentValue != null && futureValue != null && currentValue.text.Contains((level + 1).ToString()) && futureValue.text.Contains((level + 2).ToString()));
         }
         TreeCheck("DETAIL_READABILITY_" + entry.id, ok, "state=" + state + "|title=" + title.fontSize + "|status=" + detail.fontSize);

@@ -433,7 +433,7 @@ public sealed partial class ScratchSkillTreeUI
         {
             case "G01": return MegaScratchWidth(lv) + " > " + MegaScratchWidth(lv + 1) + " Ampiezza della grattata";
             case "G02": return PowerStartBonus(lv) + " > " + PowerStartBonus(lv + 1) + " Bonus al primo tocco";
-            case "G03": return (lv + 1) + " > " + (lv + 2) + " Tracce simultanee";
+            case "G03": return (lv + 1) + " > " + (lv + 2) + " Grattate simultanee";
             case "G04": return "Sblocca ventaglio a 3 tracce";
             case "G05": return "+" + (lv * 3) + " > +" + ((lv + 1) * 3) + " px prima casella";
             case "G06": return (85 - lv * 5) + "% > " + (80 - lv * 5) + "% soglia";

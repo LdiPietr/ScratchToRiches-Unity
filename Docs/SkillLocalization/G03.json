@@ -4,24 +4,24 @@
   "note": "Reference strings for future full-game localization; current scene uses Italian.",
   "locales": {
     "it": {
-      "strokes": "Tracce simultanee",
-      "description": "Gratta più strisce parallele con un solo movimento."
+      "strokes": "Grattate simultanee",
+      "description": "Gratta più strisce con un solo movimento."
     },
     "en": {
-      "strokes": "Simultaneous strokes",
-      "description": "Scratch multiple parallel strips in one motion."
+      "strokes": "Simultaneous scratches",
+      "description": "Create multiple scratches in a single stroke."
     },
     "fr": {
-      "strokes": "Tracés simultanés",
-      "description": "Gratte plusieurs bandes parallèles en un seul geste."
+      "strokes": "Grattages simultanés",
+      "description": "Gratte plusieurs bandes en un seul geste."
     },
     "es": {
-      "strokes": "Trazos simultáneos",
-      "description": "Raspa varias franjas paralelas con un solo movimiento."
+      "strokes": "Raspados simultáneos",
+      "description": "Raspa varias franjas con un solo movimiento."
     },
     "de": {
       "strokes": "Gleichzeitige Kratzspuren",
-      "description": "Kratze mehrere parallele Spuren mit einer Bewegung frei."
+      "description": "Kratze mehrere Spuren mit einer Bewegung frei."
     }
   }
 }

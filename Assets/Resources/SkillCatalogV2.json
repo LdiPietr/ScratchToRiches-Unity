@@ -36,7 +36,7 @@
       "id": "G03",
       "branch": "Grattatura",
       "title": "DoubleScratch",
-      "description": "Gratta più strisce parallele con un solo movimento.",
+      "description": "Gratta più strisce con un solo movimento.",
       "maxLevel": 2,
       "initialPrice": 72,
       "prerequisites": "G02:1",
