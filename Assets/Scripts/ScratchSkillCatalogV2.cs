@@ -29,6 +29,7 @@ public static class ScratchSkillCatalogV2
         [Min(0)] public int requiredFortunato;
         [Min(0)] public int requiredGold;
         public int sortOrder;
+        public SkillEffect[] effects = Array.Empty<SkillEffect>();
     }
 
     private static Entry[] entries;

@@ -123,6 +123,9 @@ public sealed partial class ScratchSkillTree : MonoBehaviour
     }
 #endif
 
+    public double Effect(SkillStat stat, double initial = 0) =>
+        SkillEffectEngine.Evaluate(Catalog, GetLevel, stat, initial, DemoEdition);
+    public int IntEffect(SkillStat stat, int initial = 0) => Mathf.RoundToInt((float)Effect(stat, initial));
     public int GetLevel(SkillId id) => GetLevel(StableId(id));
 
     public int GetLevel(string stableId)
