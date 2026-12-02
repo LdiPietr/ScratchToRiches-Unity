@@ -390,7 +390,7 @@ public sealed partial class ScratchSkillTreeUI
             case "G02": return entry.description;
             case "G03": return entry.description;
             case "G05": return entry.description;
-            case "G06": return "Completa una casella con meno superficie grattata. Il gesto resta manuale.";
+            case "G06": return entry.description;
             case "C01": return "Scopri un simbolo casuale prima della prima grattata.";
             case "C02": return "Le anteprime si sostituiscono a quelle precedenti, senza sommarsi.";
             case "C04": return "Più informazioni prima di grattare. Le anteprime non sono cumulative.";
@@ -447,7 +447,7 @@ public sealed partial class ScratchSkillTreeUI
             case "G03": return (lv + 1) + " > " + (lv + 2) + " Grattate simultanee";
             case "G04": return "Grattatura a ventaglio OFF > ON";
             case "G05": return FirstStrikeBonus(lv) + " > " + FirstStrikeBonus(lv + 1) + " Bonus prima casella";
-            case "G06": return (85 - lv * 5) + "% > " + (80 - lv * 5) + "% soglia";
+            case "G06": return (85 - lv * 5) + "% > " + (80 - lv * 5) + "% Superficie da grattare";
             case "G07": return "Trascinamento tra caselle selezionate";
             case "G08": return "Raggio x2,5 e 3 tracce extra";
             case "C01": return "0 > 1 anteprima";

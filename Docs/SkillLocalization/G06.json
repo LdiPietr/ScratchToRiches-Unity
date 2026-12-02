@@ -1,0 +1,27 @@
+{
+  "id": "G06",
+  "name": "CleanScratch",
+  "note": "Reference strings for future full-game localization; current scene uses Italian.",
+  "locales": {
+    "it": {
+      "effect": "Superficie da grattare",
+      "description": "Completa le caselle grattando meno superficie."
+    },
+    "en": {
+      "effect": "Surface to scratch",
+      "description": "Complete cells by scratching less of the surface."
+    },
+    "fr": {
+      "effect": "Surface à gratter",
+      "description": "Termine les cases en grattant moins de surface."
+    },
+    "es": {
+      "effect": "Superficie por raspar",
+      "description": "Completa las casillas raspando menos superficie."
+    },
+    "de": {
+      "effect": "Freizukratzende Fläche",
+      "description": "Schließe Felder ab, indem du weniger Fläche freikratzt."
+    }
+  }
+}

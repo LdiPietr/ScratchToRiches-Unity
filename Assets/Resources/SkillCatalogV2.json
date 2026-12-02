@@ -80,8 +80,8 @@
     {
       "id": "G06",
       "branch": "Grattatura",
-      "title": "Bordo pulito",
-      "description": "Soglia di completamento 85% → 80% → 75%; il giocatore deve comunque grattare.",
+      "title": "CleanScratch",
+      "description": "Completa le caselle grattando meno superficie.",
       "maxLevel": 2,
       "initialPrice": 112,
       "prerequisites": "G02:1",
