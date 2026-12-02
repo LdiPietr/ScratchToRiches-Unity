@@ -19016,9 +19016,9 @@ MonoBehaviour:
   - {fileID: 6000000059}
   - {fileID: 6000000063}
   upgradeSprites:
-  - {fileID: 21300000, guid: 674426d939255a9c98f08b26d793df0f, type: 3}
-  - {fileID: 21300000, guid: 614c9bb278485f97b18f34dca777ccd2, type: 3}
-  - {fileID: 21300000, guid: 0b1fe8ab4c9e5260927db77e5663eb4d, type: 3}
+  - {fileID: 21300000, guid: 7fcfbcc6d4af135c656414d1fc945fd1, type: 3}
+  - {fileID: 21300000, guid: dd7d923a7fd24c8682297127e98b29b2, type: 3}
+  - {fileID: 21300000, guid: 47b0f5a4df6241f3a5d19b3686c3e902, type: 3}
   - {fileID: 21300000, guid: bd7f389e132f5109a99944dbb7a4c479, type: 3}
   - {fileID: 21300000, guid: 0a1c73b578e157278fc297d6a7ac7802, type: 3}
   - {fileID: 21300000, guid: 3a2fd07b226b5660b6d567f2f7ce0fa3, type: 3}
