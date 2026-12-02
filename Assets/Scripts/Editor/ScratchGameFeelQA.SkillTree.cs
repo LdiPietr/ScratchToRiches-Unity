@@ -161,12 +161,12 @@ internal static partial class ScratchGameFeelQA
         var label = node.GetComponentInChildren<TMP_Text>(true);
         int level = skills.GetLevel(entry.id);
         bool ok = border != null && ((Color32)border.color).Equals(expected) &&
-            label != null && label.text.Contains("<b>" + word) && TextFits(label) &&
+            label != null && TextFits(label) && (entry.id[0] == 'G' ? AuditCompactCard(node, entry, level, word) : label.text.Contains("<b>" + word)) &&
             detail != null && (string.IsNullOrWhiteSpace(detail.text) || TextFits(detail)) &&
             ((Color32)detail.color).Equals(state == ScratchPurchaseStatus.Available || state == ScratchPurchaseStatus.InsufficientCoins || state == ScratchPurchaseStatus.MaxLevel ? new Color32(177,216,168,255) : state == ScratchPurchaseStatus.PrerequisiteLocked || state == ScratchPurchaseStatus.MilestoneLocked ? new Color32(249,239,216,255) : expected) &&
             purchase != null && purchase.interactable == (state == ScratchPurchaseStatus.Available) &&
             purchase.gameObject.activeSelf == (state == ScratchPurchaseStatus.Available || state == ScratchPurchaseStatus.InsufficientCoins);
-        if (state == ScratchPurchaseStatus.Available || state == ScratchPurchaseStatus.InsufficientCoins)
+        if (entry.id[0] != 'G' && (state == ScratchPurchaseStatus.Available || state == ScratchPurchaseStatus.InsufficientCoins))
             ok &= label != null && label.text.Contains(skills.GetPrice(entry.id).ToString("N0"));
         if (state == ScratchPurchaseStatus.Available)
         {
@@ -381,11 +381,32 @@ internal static partial class ScratchGameFeelQA
             if (pip != null && i < entry.maxLevel) ok &= Mathf.Abs(pip.rectTransform.anchoredPosition.x - (675 + (i - (entry.maxLevel - 1) * .5f) * 23f)) < .1f;
             if (pip != null && i < level) ok &= ((Color32)pip.color).Equals(new Color32(234,194,92,255));
         }
-        if (level > 0)
+        if (entry.id[0] == 'G')
+            ok &= AuditCompactCard(node, entry, level, word);
+        else if (level > 0)
             ok &= label != null && label.text.Contains("PRESO " + level + "/" + entry.maxLevel) &&
                 title != null && title.text.Contains(entry.title) && !title.text.Contains(level + " / " + entry.maxLevel);
         else
             ok &= label != null && !label.text.Contains("PRESO ");
+        return ok;
+    }
+
+    private static bool AuditCompactCard(ScratchHoldToBuy node, ScratchSkillCatalogV2.Entry entry, int level, string word)
+    {
+        var label = node.GetComponentInChildren<TMP_Text>(true);
+        var state = node.transform.Find("CompactState")?.GetComponent<TMP_Text>();
+        var icon = node.transform.Find("Icon")?.GetComponent<Image>();
+        bool ok = label != null && label.text == entry.title && TextFits(label) &&
+            state != null && state.text == "<b>" + word + "</b>" && TextFits(state) &&
+            icon != null && icon.rectTransform.rect.width >= 75f && icon.rectTransform.rect.height >= 75f;
+        for (int i = 0; i < entry.maxLevel; i++)
+        {
+            var pip = node.transform.Find("CompactLevel" + i)?.GetComponent<Image>();
+            ok &= pip != null && pip.gameObject.activeSelf && !pip.raycastTarget &&
+                ((Color32)pip.color).Equals(i < level ? new Color32(234,194,92,255) : new Color32(77,94,85,255));
+        }
+        ok &= node.transform.Find("CompactLevel" + entry.maxLevel) == null;
+        TreeCheck("COMPACT_GRATTATURA_" + entry.id, ok, "title, icon, rectangular levels, state; no price or explanation");
         return ok;
     }
 
@@ -499,7 +520,7 @@ internal static partial class ScratchGameFeelQA
                     var source = ScratchSkillCatalogV2.Find(sourceId);
                     referencesOk &= source != null && (skills.GetPurchaseStatus(entry.id) != ScratchPurchaseStatus.PrerequisiteLocked || status.text.Contains(source.title));
                 }
-                if (requiredIds.Count > 0)
+                if (requiredIds.Count > 0 && entry.id[0] != 'G')
                 {
                     string count = requiredIds.Count + (requiredIds.Count == 1 ? " requisito" : " requisiti");
                     referencesOk &= label != null && (skills.GetPurchaseStatus(entry.id) == ScratchPurchaseStatus.MaxLevel ? !label.text.Contains(count) : label.text.Contains(count));

@@ -39,6 +39,24 @@ internal static class ScratchSkillMapNodeView
             }
         }
         TMP_Text smallLabel = control.GetComponentInChildren<TMP_Text>(true);
+        var compact = control.transform.Find("CompactState");
+        if (branch == 0 && entry.demoEligible && compact != null)
+        {
+            if (smallLabel != null)
+            {
+                smallLabel.text = entry.title;
+                smallLabel.color = new Color32(249,239,216,255);
+            }
+            var stateLabel = compact.GetComponent<TMP_Text>();
+            stateLabel.text = "<b>" + StatusText(status) + "</b>";
+            stateLabel.color = StatusColor(status);
+            for (int i = 0; i < entry.maxLevel; i++)
+            {
+                var pip = control.transform.Find("CompactLevel" + i)?.GetComponent<Image>();
+                if (pip != null) pip.color = i < level ? new Color32(234,194,92,255) : new Color32(77,94,85,255);
+            }
+            return;
+        }
         if (smallLabel != null)
         {
             string state = StatusText(status);
@@ -89,7 +107,7 @@ internal static class ScratchSkillMapNodeView
         switch (id)
         {
             case "G01": return 0; case "G02": return 1; case "G03": return 2; case "G04": return 3;
-            case "G05": return 4; case "G06": return 5; case "G07": return 3; case "G08": return 7;
+            case "G05": return 4; case "G06": return 5; case "G07": return 6; case "G08": return 7;
             case "C01": return 8; case "C02": return 9; case "C03": return 11; case "C04": return 14;
             case "C05": return 15; case "C06": return 12; case "C11": return 10;
             case "E01": return 16; case "E02": return 17; case "E03": return 18; case "E04": return 19;
