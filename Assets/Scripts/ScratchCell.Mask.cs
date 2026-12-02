@@ -55,7 +55,7 @@ public sealed partial class ScratchCell
 
         int radius = manager.EffectiveBrushRadius;
         if (titanThisGesture)
-            radius = Mathf.Clamp(Mathf.RoundToInt(radius * 2.5f), 1, 128);
+            radius = Mathf.Clamp(Mathf.RoundToInt(radius * (float)manager.SkillValue(SkillStat.TitanRadiusMultiplier, 1)), 1, 128);
         if (!firstStrokeUsed)
         {
             radius = Mathf.Clamp(radius + manager.FirstStrokeBonus, 1, 128);
@@ -65,7 +65,7 @@ public sealed partial class ScratchCell
         bool changed = false;
         Vector2? main = null, left = null, right = null, fanLeft = null, fanRight = null;
         int additional = manager.AdditionalScratchStripes +
-            (titanThisGesture ? 3 : 0);
+            (titanThisGesture ? Mathf.Clamp(Mathf.RoundToInt((float)manager.SkillValue(SkillStat.TitanExtraStripes)), 0, 16) : 0);
         for (int i = 1; i <= steps; i++)
         {
             float t = (float)i / steps;

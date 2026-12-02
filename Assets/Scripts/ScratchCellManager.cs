@@ -133,10 +133,10 @@ public sealed partial class ScratchCellManager : MonoBehaviour
     private ScratchGameManager game;
     private bool fanModeEnabled = true;
 
-    private int SkillLevel(ScratchSkillTree.SkillId id)
+    public double SkillValue(SkillStat stat, double initial = 0)
     {
         if (skills == null) skills = GetComponent<ScratchSkillTree>();
-        return skills != null ? skills.GetLevel(id) : 0;
+        return skills != null ? skills.Effect(stat, initial) : initial;
     }
 
     public int BrushRadius => brushRadius;
@@ -145,25 +145,25 @@ public sealed partial class ScratchCellManager : MonoBehaviour
         get
         {
             if (game == null) game = GetComponent<ScratchGameManager>();
-            int radius = brushRadius + 2 * SkillLevel(ScratchSkillTree.SkillId.G1);
+            int radius = Mathf.RoundToInt((float)SkillValue(SkillStat.ScratchRadius, brushRadius));
             if (game != null && game.TicketActive && game.SelectedCount <= 1)
-                radius += 3 * SkillLevel(ScratchSkillTree.SkillId.G5);
+                radius += Mathf.RoundToInt((float)SkillValue(SkillStat.FirstCellRadius));
             return Mathf.Clamp(radius, 1, 128);
         }
     }
 
-    public int FirstStrokeBonus => 4 * SkillLevel(ScratchSkillTree.SkillId.G2);
+    public int FirstStrokeBonus => Mathf.RoundToInt((float)SkillValue(SkillStat.FirstStrokeRadius));
     public int AdditionalScratchStripes =>
-        Mathf.Clamp(SkillLevel(ScratchSkillTree.SkillId.G3), 0, 2);
+        Mathf.Clamp(Mathf.RoundToInt((float)SkillValue(SkillStat.ExtraStripes)), 0, 16);
     public bool FanModeEnabled =>
-        SkillLevel(ScratchSkillTree.SkillId.G4) > 0 && fanModeEnabled;
+        SkillValue(SkillStat.Fan) > 0 && fanModeEnabled;
     public bool ContinuousDragEnabled =>
-        SkillLevel(ScratchSkillTree.SkillId.G7) > 0;
+        SkillValue(SkillStat.Continuous) > 0;
 
     private void Update()
     {
         // F toggles the manual fan; it never scratches autonomously.
-        if (Application.isPlaying && SkillLevel(ScratchSkillTree.SkillId.G4) > 0 &&
+        if (Application.isPlaying && SkillValue(SkillStat.Fan) > 0 &&
             Input.GetKeyDown(KeyCode.F))
             fanModeEnabled = !fanModeEnabled;
     }
@@ -181,7 +181,7 @@ public sealed partial class ScratchCellManager : MonoBehaviour
     }
     // G06 Bordo pulito: 85 -> 80 -> 75 percent; still requires a manual gesture.
     public float ScratchPercentage =>
-        Mathf.Clamp(scratchPercentage - 5f * SkillLevel(ScratchSkillTree.SkillId.G6), 1f, 100f);
+        Mathf.Clamp((float)SkillValue(SkillStat.ScratchThreshold, scratchPercentage), 1f, 100f);
     public int TextureResolution => textureResolution;
     public Color CoatingColor => coatingColor;
     public int CellCount => activeCells.Length;
