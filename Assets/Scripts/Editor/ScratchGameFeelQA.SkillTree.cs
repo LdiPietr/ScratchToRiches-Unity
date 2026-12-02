@@ -333,6 +333,12 @@ internal static partial class ScratchGameFeelQA
             ok &= title.text.Contains("DoubleScratch") && effect != null && effect.text.Contains("Grattate simultanee") &&
                 (max ? effect.text.Contains((level + 1).ToString()) : currentValue != null && futureValue != null && currentValue.text.Contains((level + 1).ToString()) && futureValue.text.Contains((level + 2).ToString()));
         }
+        if (entry.id == "G04")
+        {
+            bool max = state == ScratchPurchaseStatus.MaxLevel;
+            ok &= title.text.Contains("FanScratch") && effect != null && effect.text.Contains("Grattatura a ventaglio") &&
+                (max ? effect.text.Contains("ON") : currentValue != null && futureValue != null && currentValue.text.Contains("OFF") && futureValue.text.Contains("ON"));
+        }
         TreeCheck("DETAIL_READABILITY_" + entry.id, ok, "state=" + state + "|title=" + title.fontSize + "|status=" + detail.fontSize);
         if (openLock != null && openLock.gameObject.activeSelf)
         {

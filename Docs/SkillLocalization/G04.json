@@ -1,0 +1,32 @@
+{
+  "id": "G04",
+  "name": "FanScratch",
+  "note": "Reference strings for future full-game localization; current scene uses Italian.",
+  "locales": {
+    "it": {
+      "effect": "Grattatura a ventaglio",
+      "description": "Gratta tre strisce a ventaglio con un solo movimento.",
+      "toggle": "Attivabile e disattivabile durante il gioco."
+    },
+    "en": {
+      "effect": "Fan scratching",
+      "description": "Scratch three fan-shaped strips in a single motion.",
+      "toggle": "Can be toggled during gameplay."
+    },
+    "fr": {
+      "effect": "Grattage en éventail",
+      "description": "Gratte trois bandes en éventail en un seul geste.",
+      "toggle": "Activable et désactivable en jeu."
+    },
+    "es": {
+      "effect": "Raspado en abanico",
+      "description": "Raspa tres franjas en abanico con un solo movimiento.",
+      "toggle": "Se puede activar y desactivar durante la partida."
+    },
+    "de": {
+      "effect": "Fächerförmiges Kratzen",
+      "description": "Kratze drei fächerförmige Spuren mit einer Bewegung frei.",
+      "toggle": "Im Spiel ein- und ausschaltbar."
+    }
+  }
+}

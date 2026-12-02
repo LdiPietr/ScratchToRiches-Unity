@@ -50,8 +50,8 @@
     {
       "id": "G04",
       "branch": "Grattatura",
-      "title": "Super pennello",
-      "description": "Permette la modalità a ventaglio: 3 tracce convergenti lungo il gesto manuale; attivabile/disattivabile.",
+      "title": "FanScratch",
+      "description": "Gratta tre strisce a ventaglio con un solo movimento.",
       "maxLevel": 1,
       "initialPrice": 152,
       "prerequisites": "G03:1",

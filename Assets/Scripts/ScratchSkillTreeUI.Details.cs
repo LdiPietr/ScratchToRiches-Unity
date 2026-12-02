@@ -81,7 +81,8 @@ public sealed partial class ScratchSkillTreeUI
         string effect = overview ? "" : full ? CompactDescription(entry) : NextEffect(entry.id, done ? Mathf.Max(0, owned - 1) : owned);
         var values = System.Text.RegularExpressions.Regex.Match(effect,
             @"^(.*?)([+\-]?\d+(?:[,.]\d+)?%?)\s*>\s*([+\-]?\d+(?:[,.]\d+)?%?)(.*)$");
-        bool compare = !done && !full && values.Success && current != null && future != null && comparison != null;
+        bool fanToggle = !overview && !full && entry.id == "G04";
+        bool compare = !done && !full && (values.Success || fanToggle) && current != null && future != null && comparison != null;
         SetDetailVisible(panel, "DetailCurrentValue", compare);
         SetDetailVisible(panel, "DetailFutureValue", compare);
         SetDetailVisible(panel, "DetailComparisonDivider", compare);
@@ -92,13 +93,14 @@ public sealed partial class ScratchSkillTreeUI
         if (currentCaption != null) currentCaption.text = "<color=#C4D3C9>ATTUALE</color>";
         if (futureCaption != null) futureCaption.text = "<color=#E9C879>SUCCESSIVO</color>";
         string unit = values.Success ? (values.Groups[1].Value + values.Groups[4].Value).Trim() : "";
+        if (fanToggle) unit = "Grattatura a ventaglio";
         if (unit == "px raggio") unit = "Raggio della grattata (px)";
         else if (unit == "px iniziali") unit = "Raggio iniziale (px)";
         else if (unit == "px prima casella") unit = "Prima casella (px)";
         if (compare)
         {
-            current.text = "<color=#D1DED3><b>" + values.Groups[2].Value + "</b></color>";
-            future.text = "<color=#E9C879><b>" + values.Groups[3].Value + "</b></color>";
+            current.text = "<color=#D1DED3><b>" + (fanToggle ? "OFF" : values.Groups[2].Value) + "</b></color>";
+            future.text = "<color=#E9C879><b>" + (fanToggle ? "ON" : values.Groups[3].Value) + "</b></color>";
             comparison.text = "<color=#E9C879>></color>";
         }
         if (nextLevel != null)
@@ -109,6 +111,8 @@ public sealed partial class ScratchSkillTreeUI
             nextLevel.fontSizeMax = full ? 26 : compare ? 20 : 44;
             if (compare)
                 nextLevel.text = "<color=#D3E0D5>" + unit + "</color>";
+            else if (done && fanToggle)
+                nextLevel.text = "<color=#E9C879><b>ON</b></color>\n<size=55%><color=#D3E0D5>Grattatura a ventaglio</color></size>";
             else if (done && values.Success)
                 nextLevel.text = "<color=#E9C879><b>" + values.Groups[3].Value + "</b></color>\n<size=55%><color=#D3E0D5>" + unit + "</color></size>";
             else
@@ -397,7 +401,7 @@ public sealed partial class ScratchSkillTreeUI
             case "F01": return "Un simbolo casuale viene favorito a ogni generazione.";
             case "F02": return "Aumenta la frequenza relativa del simbolo favorito.";
             case "F03": return "Il simbolo favorito appare più spesso, senza garantire combinazioni.";
-            case "G04": return "Tre tracce a ventaglio durante la grattata. F: attiva/disattiva.";
+            case "G04": return entry.description + " Attivabile e disattivabile (F).";
             case "G07": return "Passa tra caselle selezionate senza interrompere il gesto. Limite invariato.";
             case "G08": return "1 carica all'acquisto, poi ogni 5 caselle. SHIFT + gratta: raggio x2,5 e 3 tracce extra. Solo manuale.";
             case "C03": return "Fortunato 4x4: costo 10, premio base 50. Scelte regolate da Scelta bonus.";
@@ -434,7 +438,7 @@ public sealed partial class ScratchSkillTreeUI
             case "G01": return MegaScratchWidth(lv) + " > " + MegaScratchWidth(lv + 1) + " Ampiezza della grattata";
             case "G02": return PowerStartBonus(lv) + " > " + PowerStartBonus(lv + 1) + " Bonus al primo tocco";
             case "G03": return (lv + 1) + " > " + (lv + 2) + " Grattate simultanee";
-            case "G04": return "Sblocca ventaglio a 3 tracce";
+            case "G04": return "Grattatura a ventaglio OFF > ON";
             case "G05": return "+" + (lv * 3) + " > +" + ((lv + 1) * 3) + " px prima casella";
             case "G06": return (85 - lv * 5) + "% > " + (80 - lv * 5) + "% soglia";
             case "G07": return "Trascinamento tra caselle selezionate";
