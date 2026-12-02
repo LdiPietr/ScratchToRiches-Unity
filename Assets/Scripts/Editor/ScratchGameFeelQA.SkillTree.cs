@@ -355,6 +355,12 @@ internal static partial class ScratchGameFeelQA
             ok &= title.text.Contains("CleanScratch") && effect != null && effect.text.Contains("Superficie da grattare") &&
                 (max ? effect.text.Contains(Surface(level)) : currentValue != null && futureValue != null && currentValue.text.Contains(Surface(level)) && futureValue.text.Contains(Surface(level + 1)));
         }
+        if (entry.id == "G07")
+        {
+            bool max = state == ScratchPurchaseStatus.MaxLevel;
+            ok &= title.text.Contains("ContinuousScratch") && effect != null && effect.text.Contains("Grattatura continua") &&
+                (max ? effect.text.Contains("ON") : currentValue != null && futureValue != null && currentValue.text.Contains("OFF") && futureValue.text.Contains("ON"));
+        }
         TreeCheck("DETAIL_READABILITY_" + entry.id, ok, "state=" + state + "|title=" + title.fontSize + "|status=" + detail.fontSize);
         if (openLock != null && openLock.gameObject.activeSelf)
         {

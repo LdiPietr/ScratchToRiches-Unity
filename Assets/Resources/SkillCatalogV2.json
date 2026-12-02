@@ -95,8 +95,8 @@
     {
       "id": "G07",
       "branch": "Grattatura",
-      "title": "Tratto continuo",
-      "description": "Consente di passare con lo stesso trascinamento tra caselle già selezionate; il limite di scelte non cambia.",
+      "title": "ContinuousScratch",
+      "description": "Gratta più caselle selezionate senza interrompere il movimento.",
       "maxLevel": 1,
       "initialPrice": 232,
       "prerequisites": "G04:1;G06:1",

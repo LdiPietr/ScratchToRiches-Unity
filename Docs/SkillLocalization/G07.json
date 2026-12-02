@@ -1,0 +1,27 @@
+{
+  "id": "G07",
+  "name": "ContinuousScratch",
+  "note": "Reference strings for future full-game localization; current scene uses Italian.",
+  "locales": {
+    "it": {
+      "effect": "Grattatura continua",
+      "description": "Gratta più caselle selezionate senza interrompere il movimento."
+    },
+    "en": {
+      "effect": "Continuous scratching",
+      "description": "Scratch multiple selected cells without lifting."
+    },
+    "fr": {
+      "effect": "Grattage continu",
+      "description": "Gratte plusieurs cases sélectionnées sans interrompre le geste."
+    },
+    "es": {
+      "effect": "Raspado continuo",
+      "description": "Raspa varias casillas seleccionadas sin interrumpir el movimiento."
+    },
+    "de": {
+      "effect": "Durchgängiges Kratzen",
+      "description": "Kratze mehrere ausgewählte Felder in einer durchgehenden Bewegung frei."
+    }
+  }
+}
