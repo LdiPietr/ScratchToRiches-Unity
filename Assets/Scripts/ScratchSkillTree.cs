@@ -77,6 +77,7 @@ public sealed partial class ScratchSkillTree : MonoBehaviour
             foreach (string id in oldImplemented)
             {
                 ScratchSkillCatalogV2.Entry entry = ScratchSkillCatalogV2.Find(id);
+                if (entry == null) continue;
                 int legacy = ((int)(id[0] == 'G' ? 0 : id[0] == 'C' ? 1 :
                     id[0] == 'E' ? 2 : 3) * 8) + int.Parse(id.Substring(1)) - 1;
                 int value = Mathf.Clamp(PlayerPrefs.GetInt(SavePrefix + legacy, 0),
@@ -106,7 +107,7 @@ public sealed partial class ScratchSkillTree : MonoBehaviour
         void Set(string id, int value)
         {
             var entry = ScratchSkillCatalogV2.Find(id);
-            stableLevels[id] = Mathf.Clamp(value, 0, entry.maxLevel);
+            if (entry != null) stableLevels[id] = Mathf.Clamp(value, 0, entry.maxLevel);
         }
         Set("C11", extraPicks);
         Set("E05", refund ? 2 : 0);
@@ -172,7 +173,7 @@ public sealed partial class ScratchSkillTree : MonoBehaviour
             if (GetLevel(parts[0]) < int.Parse(parts[1]))
             {
                 ScratchSkillCatalogV2.Entry previous = ScratchSkillCatalogV2.Find(parts[0]);
-                return "Prima " + previous.title + " livello " + parts[1];
+                return previous == null ? "Abilità richiesta non disponibile" : "Prima " + previous.title + " livello " + parts[1];
             }
         }
         return string.Empty;

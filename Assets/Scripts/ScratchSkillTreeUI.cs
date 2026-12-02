@@ -27,7 +27,6 @@ public sealed partial class ScratchSkillTreeUI : MonoBehaviour
     [SerializeField] private Button[] nodeButtons = new Button[8];
     [SerializeField] private TMP_Text[] nodeLabels = new TMP_Text[8];
     [SerializeField] private Image[] nodeIcons = new Image[8];
-    [SerializeField] private Sprite[] upgradeSprites = new Sprite[32];
     [SerializeField] private Button previousPageButton;
     [SerializeField] private Button nextPageButton;
     [SerializeField] private TMP_Text pageLabel;
@@ -92,6 +91,7 @@ public sealed partial class ScratchSkillTreeUI : MonoBehaviour
         foreach (ScratchHoldToBuy control in all)
         {
             if (string.IsNullOrEmpty(control.StableSkillId)) continue;
+            if (ScratchSkillCatalogV2.Find(control.StableSkillId) == null) { control.gameObject.SetActive(false); continue; }
             if (byId.ContainsKey(control.StableSkillId))
             {
                 Debug.LogError("Duplicate radial skill control: " + control.StableSkillId, control);
@@ -102,13 +102,9 @@ public sealed partial class ScratchSkillTreeUI : MonoBehaviour
             nodes.Add(control);
         }
         authoredMapNodes = nodes.ToArray();
-        if (authoredMapNodes.Length != 90)
-        {
-            Debug.LogError("Scratch radial map: expected 90 authored icon controls, found " +
-                authoredMapNodes.Length, this);
-            enabled = false;
-            return;
-        }
+        foreach (var entry in ScratchSkillCatalogV2.All)
+            if ((!ScratchSkillTree.DemoEdition || entry.demoEligible) && !byId.ContainsKey(entry.id))
+                Debug.LogWarning("Skill requires a scene-authored card: " + entry.id, this);
 
         nucleusButton.onClick.AddListener(GoToCore);
         flow = game.GetComponent<ScratchFlowPresentation>();

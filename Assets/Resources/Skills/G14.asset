@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6d8d6943095046bfa4252c9db363fa31, type: 3}
+  m_Name: G14
+  m_EditorClassIdentifier: 
+  included: 1
+  data:
+    id: "G14"
+    branch: "Grattatura"
+    title: "Tempesta d’argento"
+    description: "Gestualità attiva: disegna una spirale nella casella per ottenere 4 raggi convergenti in un colpo."
+    maxLevel: 1
+    initialPrice: 2650
+    prerequisites: "G13:1"
+    phase: "Completo · late"
+    kind: "Game changer"
+    demoEligible: 0
+    source: "Concetto conservato dal vecchio G8, ma MANUALE"
+    test: "Riconoscimento spirale e consumo carica; nessun auto-play"
+    note: ""
+    chapter: 7
+    requiredFortunato: 0
+    requiredGold: 0
+    sortOrder: 13

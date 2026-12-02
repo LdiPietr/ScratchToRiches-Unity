@@ -7,7 +7,7 @@ internal static class ScratchSkillMapNodeView
 {
     public static void Render(ScratchHoldToBuy control, ScratchSkillCatalogV2.Entry entry,
         int branch, Color branchColor, int level, bool unavailable, bool locked,
-        bool canBuy, bool completed, Sprite[] upgradeSprites, ScratchPurchaseStatus status, int price)
+        bool canBuy, bool completed, ScratchPurchaseStatus status, int price)
     {
         Color tint;
         switch (status)
@@ -30,9 +30,6 @@ internal static class ScratchSkillMapNodeView
             Image icon = iconTransform.GetComponent<Image>();
             if (icon != null)
             {
-                int artIndex = ArtIndex(entry.id);
-                if (upgradeSprites != null && artIndex >= 0 && artIndex < upgradeSprites.Length)
-                    icon.sprite = upgradeSprites[artIndex];
                 icon.color = unavailable ? new Color(1, 1, 1, .40f)
                     : locked ? new Color(1, 1, 1, .72f)
                     : Color.white;
@@ -42,11 +39,6 @@ internal static class ScratchSkillMapNodeView
         var compact = control.transform.Find("CompactState");
         if (branch == 0 && entry.demoEligible && compact != null)
         {
-            if (smallLabel != null)
-            {
-                smallLabel.text = entry.title;
-                smallLabel.color = new Color32(249,239,216,255);
-            }
             var stateLabel = compact.GetComponent<TMP_Text>();
             stateLabel.text = "<b>" + StatusText(status) + "</b>";
             stateLabel.color = StatusColor(status);
@@ -101,18 +93,4 @@ internal static class ScratchSkillMapNodeView
         }
     }
 
-    // Explicit mappings for the demo; no modulo reuse across unrelated skills.
-    private static int ArtIndex(string id)
-    {
-        switch (id)
-        {
-            case "G01": return 0; case "G02": return 1; case "G03": return 2; case "G04": return 3;
-            case "G05": return 4; case "G06": return 5; case "G07": return 6; case "G08": return 7;
-            case "C01": return 8; case "C02": return 9; case "C03": return 11; case "C04": return 14;
-            case "C05": return 15; case "C06": return 12; case "C11": return 10;
-            case "E01": return 16; case "E02": return 17; case "E03": return 18; case "E04": return 19;
-            case "E05": return 20; case "E06": return 21;
-            default: return -1;
-        }
-    }
 }

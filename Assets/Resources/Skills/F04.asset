@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6d8d6943095046bfa4252c9db363fa31, type: 3}
+  m_Name: F04
+  m_EditorClassIdentifier: 
+  included: 1
+  data:
+    id: "F04"
+    branch: "Fortuna"
+    title: "Segno jolly"
+    description: "I primi 8 biglietti Dorato acquistati dopo lo sblocco contengono 1 jolly garantito come simbolo reale, con anteprima gratuita della sua posizione. Dopo il bonus iniziale, ogni biglietto ha il 10% di probabilità di contenere 1 jolly. Il jolly conta soltanto se grattato."
+    maxLevel: 1
+    initialPrice: 352
+    prerequisites: "F03:1;C05:1"
+    phase: "Demo · 21–25′"
+    kind: "Game changer"
+    demoEligible: 1
+    source: "Nuovo: il vecchio F4 era Poker scelto"
+    test: "8 Dorato successivi all’acquisto: esattamente 1 jolly effettivo ciascuno; poi 10% per biglietto; max 1; anteprima vera; jolly non pagato se non selezionato."
+    note: "Capstone demo Fortuna V2: picco di potere reale, leggibile e non finto; l’effetto permanente continua nella release completa."
+    chapter: 5
+    requiredFortunato: 0
+    requiredGold: 17
+    sortOrder: 63

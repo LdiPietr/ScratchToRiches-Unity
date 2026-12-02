@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6d8d6943095046bfa4252c9db363fa31, type: 3}
+  m_Name: G06
+  m_EditorClassIdentifier: 
+  included: 1
+  data:
+    id: "G06"
+    branch: "Grattatura"
+    title: "CleanScratch"
+    description: "Completa le caselle grattando meno superficie."
+    maxLevel: 2
+    initialPrice: 112
+    prerequisites: "G02:1"
+    phase: "Demo · 16–21′"
+    kind: "Incrementale"
+    demoEligible: 1
+    source: "Nuovo (vecchio G6 pianificato spostato in A02)"
+    test: "Soglia corretta dopo reset e su tutte le celle"
+    note: ""
+    chapter: 4
+    requiredFortunato: 0
+    requiredGold: 0
+    sortOrder: 5

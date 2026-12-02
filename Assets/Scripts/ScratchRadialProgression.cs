@@ -17,26 +17,8 @@ public static class ScratchRadialProgression
 
     // Explicit demo classification. This is NOT based on the textual time
     // estimates in JSON, which may be adjusted without changing gameplay.
-    public static int ChapterOf(string id)
-    {
-        switch (id)
-        {
-            case "G01": case "C01": case "E01": return 1;
-            case "G02": case "G03": case "C03": case "C11": case "E02": case "E05": return 2;
-            case "G04": case "G05": case "C02": case "E03": case "F01": return 3;
-            case "G06": case "G07": case "C04": case "C05": case "E04": case "E06": return 4;
-            case "G08": case "C06": case "F02": case "F03": case "F04": return 5;
-        }
-        ScratchSkillCatalogV2.Entry entry = ScratchSkillCatalogV2.Find(id);
-        if (entry == null) return int.MaxValue;
-        switch (entry.phase)
-        {
-            case "Completo · mid": return 6;
-            case "Completo · late": return 7;
-            case "Completo · endgame": return 8;
-        }
-        return int.MaxValue;
-    }
+    public static int ChapterOf(string id) =>
+        ScratchSkillCatalogV2.Find(id)?.chapter ?? int.MaxValue;
 
     /// <summary>
     /// Pure and deterministic milestone calculation, exercised in the scene audit.
@@ -78,30 +60,11 @@ public static class ScratchRadialProgression
     // Progression beats raw wealth: the final ring's five skills are released
     // on consecutive earned milestones rather than bought in one shop visit.
     // Fortunato goals likewise keep the fourth ring unfolding over real play.
-    public static int RequiredFortunato(string id)
-    {
-        switch (id)
-        {
-            case "E06": return 16;
-            case "G07": return 19;
-            case "C04": return 22;
-            case "C05": return 24;
-            default: return 0;
-        }
-    }
+    public static int RequiredFortunato(string id) =>
+        ScratchSkillCatalogV2.Find(id)?.requiredFortunato ?? 0;
 
-    public static int RequiredGold(string id)
-    {
-        switch (id)
-        {
-            case "G08": return 5;
-            case "F02": return 8;
-            case "C06": return 11;
-            case "F03": return 14;
-            case "F04": return 17;
-            default: return 0;
-        }
-    }
+    public static int RequiredGold(string id) =>
+        ScratchSkillCatalogV2.Find(id)?.requiredGold ?? 0;
 
     public static bool TicketGoalMet(string id, int fortunate, int gold) =>
         fortunate >= RequiredFortunato(id) && gold >= RequiredGold(id);
@@ -148,7 +111,7 @@ public static class ScratchRadialProgression
             case 3: return "COMPLETA 9 FORTUNATI (" + game.CompletedByTier(ScratchGameManager.TicketKind.Fortunato) + "/9)";
             case 4:
                 foreach (string id in new[] { "E06", "G07", "C04", "C05" })
-                    if (skills.GetLevel(id) == 0)
+                    if (ScratchSkillCatalogV2.Find(id) != null && skills.GetLevel(id) == 0)
                         return "PER " + id + ": " + SkillGoal(id, game, skills);
                 return "COMPLETA 5 DORATI (" +
                     game.CompletedByTier(ScratchGameManager.TicketKind.Gold) + "/5)";
@@ -156,7 +119,7 @@ public static class ScratchRadialProgression
                 if (IsDemoEdition())
                 {
                     foreach (string id in new[] { "G08", "F02", "C06", "F03", "F04" })
-                        if (skills.GetLevel(id) == 0)
+                        if (ScratchSkillCatalogV2.Find(id) != null && skills.GetLevel(id) == 0)
                             return "PER " + id + ": " + SkillGoal(id, game, skills);
                     return "FINALE: 8 DORATI, 3800 MONETE E POTERE ATTIVATO";
                 }

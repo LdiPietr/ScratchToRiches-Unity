@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6d8d6943095046bfa4252c9db363fa31, type: 3}
+  m_Name: F17
+  m_EditorClassIdentifier: 
+  included: 1
+  data:
+    id: "F17"
+    branch: "Fortuna"
+    title: "Destino doppio"
+    description: "Due simboli favoriti a peso 1,65 ciascuno, tutti gli altri restano a peso 1."
+    maxLevel: 1
+    initialPrice: 130000
+    prerequisites: "F10:1"
+    phase: "Completo · late"
+    kind: "Svolta"
+    demoEligible: 0
+    source: "Nuovo"
+    test: "La scelta di due favoriti può ridurre certe probabilità: mostrare i numeri"
+    note: ""
+    chapter: 7
+    requiredFortunato: 0
+    requiredGold: 0
+    sortOrder: 76

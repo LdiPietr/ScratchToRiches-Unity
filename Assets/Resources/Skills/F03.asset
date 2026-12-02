@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6d8d6943095046bfa4252c9db363fa31, type: 3}
+  m_Name: F03
+  m_EditorClassIdentifier: 
+  included: 1
+  data:
+    id: "F03"
+    branch: "Fortuna"
+    title: "Tris favorito"
+    description: "Aumenta il peso del favorito da 1,35 a 1,60, senza garantire combinazioni."
+    maxLevel: 1
+    initialPrice: 232
+    prerequisites: "F02:1;C05:1"
+    phase: "Demo · 21–25′"
+    kind: "Svolta"
+    demoEligible: 1
+    source: "Pianificato F3, specificato"
+    test: "Atteso pair/triple e preview veri, mai premi forzati"
+    note: ""
+    chapter: 5
+    requiredFortunato: 0
+    requiredGold: 14
+    sortOrder: 62

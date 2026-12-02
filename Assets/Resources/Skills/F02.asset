@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6d8d6943095046bfa4252c9db363fa31, type: 3}
+  m_Name: F02
+  m_EditorClassIdentifier: 
+  included: 1
+  data:
+    id: "F02"
+    branch: "Fortuna"
+    title: "Simboli affini"
+    description: "Aumenta il peso del simbolo favorito da 1,15 a 1,35."
+    maxLevel: 1
+    initialPrice: 144
+    prerequisites: "F01:1"
+    phase: "Demo · 16–21′"
+    kind: "Incrementale"
+    demoEligible: 1
+    source: "Pianificato F2, specificato"
+    test: "Pool7 e pool4: favorito sempre parte del pool"
+    note: ""
+    chapter: 5
+    requiredFortunato: 0
+    requiredGold: 8
+    sortOrder: 61

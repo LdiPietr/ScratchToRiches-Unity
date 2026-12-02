@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6d8d6943095046bfa4252c9db363fa31, type: 3}
+  m_Name: E04
+  m_EditorClassIdentifier: 
+  included: 1
+  data:
+    id: "E04"
+    branch: "Economia"
+    title: "Poker da sogno"
+    description: "Poker e cinquina +20% del premio lordo per livello."
+    maxLevel: 2
+    initialPrice: 224
+    prerequisites: "E03:1"
+    phase: "Demo · 16–21′"
+    kind: "Incrementale"
+    demoEligible: 1
+    source: "Esistente E4, prezzo proposto"
+    test: "Bonus su moltiplicatore poker e cinque"
+    note: ""
+    chapter: 4
+    requiredFortunato: 0
+    requiredGold: 0
+    sortOrder: 43

@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6d8d6943095046bfa4252c9db363fa31, type: 3}
+  m_Name: C06
+  m_EditorClassIdentifier: 
+  included: 1
+  data:
+    id: "C06"
+    branch: "Biglietti"
+    title: "Occhio di falco"
+    description: "Una volta per biglietto, clic destro (oppure CTRL+clic) su una casella ancora coperta per scegliere quale simbolo vedere in anteprima. Le 3 anteprime di C04 restano attive; non consuma una scelta o una grattata."
+    maxLevel: 1
+    initialPrice: 288
+    prerequisites: "C05:1"
+    phase: "Demo · 21–25′"
+    kind: "Svolta"
+    demoEligible: 1
+    source: "Esistente C6, prezzo proposto"
+    test: "Posizioni casuali reali, scelta informata sul Dorato"
+    note: ""
+    chapter: 5
+    requiredFortunato: 0
+    requiredGold: 11
+    sortOrder: 25

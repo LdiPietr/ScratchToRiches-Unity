@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6d8d6943095046bfa4252c9db363fa31, type: 3}
+  m_Name: F01
+  m_EditorClassIdentifier: 
+  included: 1
+  data:
+    id: "F01"
+    branch: "Fortuna"
+    title: "Istinto fortunato"
+    description: "A ogni generazione viene scelto 1 simbolo favorito; peso 1,15 contro 1 degli altri."
+    maxLevel: 1
+    initialPrice: 120
+    prerequisites: "C03:1"
+    phase: "Demo · 10–16′"
+    kind: "Incrementale"
+    demoEligible: 1
+    source: "Pianificato F1, specificato"
+    test: "Distribuzione normalizzata, selezione prima delle anteprime"
+    note: ""
+    chapter: 3
+    requiredFortunato: 0
+    requiredGold: 0
+    sortOrder: 60

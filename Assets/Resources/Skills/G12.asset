@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6d8d6943095046bfa4252c9db363fa31, type: 3}
+  m_Name: G12
+  m_EditorClassIdentifier: 
+  included: 1
+  data:
+    id: "G12"
+    branch: "Grattatura"
+    title: "Angoli scoperti"
+    description: "Ogni tratto manuale vicino al bordo raschia anche una striscia di 8 px sull’angolo più vicino."
+    maxLevel: 2
+    initialPrice: 1400
+    prerequisites: "G06:2"
+    phase: "Completo · mid"
+    kind: "Incrementale"
+    demoEligible: 0
+    source: "Nuovo"
+    test: "Solo angoli della cella attiva, non altre celle"
+    note: ""
+    chapter: 6
+    requiredFortunato: 0
+    requiredGold: 0
+    sortOrder: 11

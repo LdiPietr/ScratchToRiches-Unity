@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6d8d6943095046bfa4252c9db363fa31, type: 3}
+  m_Name: E14
+  m_EditorClassIdentifier: 
+  included: 1
+  data:
+    id: "E14"
+    branch: "Economia"
+    title: "Arrotondamento generoso"
+    description: "Dopo tutti i moltiplicatori, +3 monete al premio vincente per livello."
+    maxLevel: 4
+    initialPrice: 35000
+    prerequisites: "E07:1"
+    phase: "Completo · late"
+    kind: "Incrementale"
+    demoEligible: 0
+    source: "Nuovo"
+    test: "Aggiunta dopo ceil(), una sola volta"
+    note: ""
+    chapter: 7
+    requiredFortunato: 0
+    requiredGold: 0
+    sortOrder: 53
