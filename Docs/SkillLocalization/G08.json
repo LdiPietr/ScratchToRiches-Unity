@@ -1,0 +1,27 @@
+{
+  "id": "G08",
+  "name": "TitanScratch",
+  "note": "Reference strings for future full-game localization; current scene uses Italian.",
+  "locales": {
+    "it": {
+      "effect": "Raggio ×2,5\n+3 strisce extra",
+      "description": "Scatena una grattata titanica. Una carica immediata, poi una ogni 5 caselle completate. SHIFT + gratta per usarla."
+    },
+    "en": {
+      "effect": "Radius ×2.5\n+3 extra strips",
+      "description": "Unleash a titanic scratch. One charge immediately, then one every 5 completed cells. Hold SHIFT and scratch to use it."
+    },
+    "fr": {
+      "effect": "Rayon ×2,5\n+3 bandes supplémentaires",
+      "description": "Déclenche un grattage titanesque. Une charge immédiate, puis une toutes les 5 cases terminées. Maintiens MAJ et gratte pour l'utiliser."
+    },
+    "es": {
+      "effect": "Radio ×2,5\n+3 franjas adicionales",
+      "description": "Desata un raspado titánico. Una carga inmediata y otra cada 5 casillas completadas. Mantén MAYÚS y raspa para usarla."
+    },
+    "de": {
+      "effect": "Radius ×2,5\n+3 zusätzliche Spuren",
+      "description": "Entfessle einen titanischen Kratzer. Eine sofortige Ladung, dann eine je 5 abgeschlossenen Feldern. Halte UMSCHALT beim Kratzen gedrückt."
+    }
+  }
+}

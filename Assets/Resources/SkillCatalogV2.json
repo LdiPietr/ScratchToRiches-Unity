@@ -110,8 +110,8 @@
     {
       "id": "G08",
       "branch": "Grattatura",
-      "title": "Colpo titanico",
-      "description": "Una carica Titanico subito all’acquisto, poi una carica ogni 5 caselle completate. Il prossimo gesto manuale attivato volontariamente usa raggio ×2,5 e 3 strisce extra sulla stessa casella; la carica non gratterà mai da sola.",
+      "title": "TitanScratch",
+      "description": "Scatena una grattata titanica. Una carica immediata, poi una ogni 5 caselle completate. SHIFT + gratta per usarla.",
       "maxLevel": 1,
       "initialPrice": 416,
       "prerequisites": "G07:1;G05:1;C05:1",

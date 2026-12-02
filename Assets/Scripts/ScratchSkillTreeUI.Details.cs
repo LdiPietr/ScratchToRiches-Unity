@@ -403,7 +403,7 @@ public sealed partial class ScratchSkillTreeUI
             case "F03": return "Il simbolo favorito appare più spesso, senza garantire combinazioni.";
             case "G04": return entry.description + " Attivabile e disattivabile (F).";
             case "G07": return entry.description;
-            case "G08": return "1 carica all'acquisto, poi ogni 5 caselle. SHIFT + gratta: raggio x2,5 e 3 tracce extra. Solo manuale.";
+            case "G08": return entry.description;
             case "C03": return "Fortunato 4x4: costo 10, premio base 50. Scelte regolate da Scelta bonus.";
             case "C05": return "Dorato 5x5: costo 25, premio base 110. Scelte regolate da Scelta bonus.";
             case "C06": return "Destro/CTRL+clic: scopri un simbolo coperto una volta per biglietto. Mantieni le 3 anteprime, senza consumare scelte.";
@@ -449,7 +449,7 @@ public sealed partial class ScratchSkillTreeUI
             case "G05": return FirstStrikeBonus(lv) + " > " + FirstStrikeBonus(lv + 1) + " Bonus prima casella";
             case "G06": return (85 - lv * 5) + "% > " + (80 - lv * 5) + "% Superficie da grattare";
             case "G07": return "Grattatura continua OFF > ON";
-            case "G08": return "Raggio x2,5 e 3 tracce extra";
+            case "G08": return "Raggio ×2,5\n+3 strisce extra";
             case "C01": return "0 > 1 anteprima";
             case "C02": return "1 > 2 anteprime";
             case "C03": return "Sblocca Fortunato 4x4";
