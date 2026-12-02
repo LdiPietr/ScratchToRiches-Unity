@@ -813,8 +813,13 @@ internal static partial class ScratchGameFeelQA
             }
         }
         TreeStage("CLICK_PURCHASE", clickOk);
+        // Reset independent scrolling and flush layout before measuring the fixed column stack.
+        nav.ResetColumns();
+        Canvas.ForceUpdateCanvases();
+        yield return null;
         var back = Ref<Button>(new SerializedObject(flow), "continueButton");
-        bool backReady = back != null && back.gameObject.activeInHierarchy && back.interactable &&
+        bool backClickable = back != null && back.gameObject.activeInHierarchy && back.interactable;
+        bool backReady = backClickable &&
             purchase != null && Mathf.Abs(((RectTransform)back.transform).rect.width - ((RectTransform)purchase.transform).rect.width) < 1f &&
             Mathf.Abs(((RectTransform)back.transform).rect.height - ((RectTransform)purchase.transform).rect.height) < 1f &&
             Mathf.Abs(((RectTransform)back.transform).anchoredPosition.x - 675f) < 1f &&
@@ -827,6 +832,7 @@ internal static partial class ScratchGameFeelQA
         var stackBody = content.Find("BranchPanel_4") as RectTransform;
         var stackBack = back != null ? back.transform as RectTransform : null;
         bool stackSymmetric = stackSide != null && stackHeader != null && stackBody != null && stackBack != null;
+        string stackDiagnostic = "missing references: side=" + (stackSide != null) + " header=" + (stackHeader != null) + " body=" + (stackBody != null) + " back=" + (stackBack != null);
         if (stackSymmetric)
         {
             // Compare in the same authored canvas space, including different parents.
@@ -837,26 +843,28 @@ internal static partial class ScratchGameFeelQA
             float bottomBody = stackSpace.InverseTransformPoint(stackBody.TransformPoint(new Vector3(0, stackBody.rect.yMin, 0))).y;
             float centerSide = stackSpace.InverseTransformPoint(stackSide.TransformPoint(stackSide.rect.center)).x;
             float centerBack = stackSpace.InverseTransformPoint(stackBack.TransformPoint(stackBack.rect.center)).x;
+            stackDiagnostic = "topDelta=" + Num(topSide - topHeader) + "|bottomDelta=" + Num(bottomBack - bottomBody) + "|centerDelta=" + Num(centerSide - centerBack) + "|inset=" + Num((stackSide.rect.width - stackBack.rect.width) * .5f);
             stackSymmetric = Mathf.Abs(topSide - topHeader) < .5f && Mathf.Abs(bottomBack - bottomBody) < .5f &&
                 Mathf.Abs(centerSide - centerBack) < .5f && Mathf.Abs((stackSide.rect.width - stackBack.rect.width) * .5f - 40f) < .5f;
         }
-        TreeCheck("SIDE_STACK_SYMMETRY", stackSymmetric, "shared center, equal 40 px lateral insets, top and bottom aligned to columns");
-        backReady &= stackSymmetric;
-        TreeCheck("SIDE_RETURN_BUTTON", backReady, "authored button below details, interactable");
+        TreeCheck("SIDE_STACK_SYMMETRY", stackSymmetric, "shared center, equal 40 px lateral insets, top and bottom aligned to columns|" + stackDiagnostic);
+        TreeCheck("SIDE_RETURN_BUTTON", backReady && stackSymmetric, "authored button below details, interactable");
         var shopRoot = back != null ? back.transform.parent : null;
         var backdrop = shopRoot != null ? shopRoot.GetComponent<Image>() : null;
         var headerArt = shopRoot != null ? shopRoot.Find("SkillShopHeaderStrip")?.GetComponent<Image>() : null;
         var legend = shopRoot != null ? shopRoot.Find("SkillShopLegend")?.GetComponent<TMP_Text>() : null;
         bool authoredTheme = backdrop != null && backdrop.sprite != null && headerArt != null && headerArt.sprite != null && legend != null && TextFits(legend) && legend.text.Contains("Altre abilità ti aspettano nel gioco completo.") && !legend.text.Contains("ACQUISTABILE");
         TreeCheck("AUTHORED_SHOP_THEME", authoredTheme, "game background, header art and single full-game message");
-        if (backReady)
+        // A geometry failure must not suppress the real click or mask the reward path.
+        if (backClickable)
             ExecuteEvents.Execute(back.gameObject, new PointerEventData(EventSystem.current) { button = PointerEventData.InputButton.Left }, ExecuteEvents.pointerClickHandler);
         yield return Hold(2f);
-        bool returned = backReady && flow.CanShowTicketChoices && !flow.ShopOpen;
+        bool returned = backClickable && flow.CanShowTicketChoices && !flow.ShopOpen;
         TreeCheck("RETURN_TO_SELECTION", returned, "shop closed");
         yield return TreeShot("08_return");
-        yield return TestRewardShopEntry();
-        TreeStage("CLOSE_AND_RETURN", returned && flow.CanShowTicketChoices && !flow.ShopOpen && rewardShopPassed && authoredTheme);
+        if (returned) yield return TestRewardShopEntry();
+        else { rewardShopPassed = false; TreeCheck("REWARD_SHOP_ENTRY", false, "blocked by failed return to selection"); }
+        TreeStage("CLOSE_AND_RETURN", backReady && stackSymmetric && returned && flow.CanShowTicketChoices && !flow.ShopOpen && rewardShopPassed && authoredTheme);
         File.WriteAllLines(Path.Combine(directory, "skill_tree_plan.txt"), new[] {
             "SCRATCHAHOLIC - FIVE COLUMN QA",
             "25 visible demo cards; 65 full-game entries retained but hidden.",
