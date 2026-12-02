@@ -55,8 +55,8 @@ public sealed partial class ScratchSkillTree : MonoBehaviour
     {
         if (stableLevels != null) return;
         stableLevels = new Dictionary<string, int>(StringComparer.Ordinal);
-        titanCharges = Mathf.Clamp(PlayerPrefs.GetInt(TitanChargesKey, 0), 0, 3);
-        titanChargeProgress = Mathf.Clamp(PlayerPrefs.GetInt(TitanProgressKey, 0), 0, 4);
+        titanCharges = Mathf.Max(0, PlayerPrefs.GetInt(TitanChargesKey, 0));
+        titanChargeProgress = Mathf.Max(0, PlayerPrefs.GetInt(TitanProgressKey, 0));
         titanUsedCount = Mathf.Max(0, PlayerPrefs.GetInt(TitanUsedKey, 0));
         jollyUsedCount = Mathf.Max(0, PlayerPrefs.GetInt(JollyUsedKey, 0));
         foreach (ScratchSkillCatalogV2.Entry entry in ScratchSkillCatalogV2.All)
@@ -90,6 +90,11 @@ public sealed partial class ScratchSkillTree : MonoBehaviour
             PlayerPrefs.SetInt(MigratedKey, 1);
             PlayerPrefs.Save();
         }
+        if (TitanUnlocked)
+        {
+            titanCharges = Mathf.Min(titanCharges, TitanCapacity);
+            titanChargeProgress = Mathf.Min(titanChargeProgress, TitanRechargeCells - 1);
+        }
         jollyGoldGuarantees = Mathf.Clamp(PlayerPrefs.GetInt(JollyBonusKey, 0), 0, JollyGuaranteeLimit);
     }
 
@@ -117,7 +122,7 @@ public sealed partial class ScratchSkillTree : MonoBehaviour
         Set("G03", stripes);
         Set("G04", fan ? 1 : 0);
         Set("G08", titan ? 1 : 0);
-        titanCharges = titan ? 1 : 0;
+        titanCharges = TitanInitialCharges;
         titanChargeProgress = 0;
         Changed?.Invoke();
     }
@@ -229,7 +234,7 @@ public sealed partial class ScratchSkillTree : MonoBehaviour
         if (stableId == "G08" && stableLevels[stableId] == 1)
         {
             // V2 capstone: one charge is available IMMEDIATELY on purchase.
-            titanCharges = Mathf.Max(1, titanCharges);
+            titanCharges = Mathf.Clamp(titanCharges, TitanInitialCharges, TitanCapacity);
             titanChargeProgress = 0;
             PlayerPrefs.SetInt(TitanChargesKey, titanCharges);
             PlayerPrefs.SetInt(TitanProgressKey, titanChargeProgress);

@@ -13,7 +13,7 @@ public sealed partial class ScratchGameManager
         if (scratchProgress != null)
         {
             scratchProgress.text = $"SCELTE {selectedCells.Count}/{MaxScratches}   |   GRATTATE {RevealedCount}/{MaxScratches}";
-            if (skillTree != null && skillTree.GetLevel("G08") > 0)
+            if (skillTree != null && skillTree.TitanUnlocked)
                 scratchProgress.text += "   |   SHIFT+GRATTA: TITANICO " + skillTree.TitanCharges;
         }
 

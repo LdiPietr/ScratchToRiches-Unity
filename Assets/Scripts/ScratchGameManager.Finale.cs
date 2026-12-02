@@ -16,7 +16,7 @@ public sealed partial class ScratchGameManager
         // Unlocking G08 early must not finish the demo before the player
         // experiences F04; the final Gold performance starts at this moment.
         if (!ScratchSkillTree.DemoEdition || demoCapstoneActive || demoFinished ||
-            skillTree == null || skillTree.GetLevel("G08") == 0 ||
+            skillTree == null || !skillTree.TitanUnlocked ||
             !skillTree.JollyUnlocked)
             return;
         demoCapstoneActive = true;

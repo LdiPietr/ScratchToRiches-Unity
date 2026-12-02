@@ -48,13 +48,17 @@ public sealed partial class ScratchSkillTree
         Changed?.Invoke();
     }
 
-    public int TitanCharges => GetLevel("G08") > 0 ? titanCharges : 0;
+    public bool TitanUnlocked => IntEffect(SkillStat.TitanEnabled) > 0;
+    public int TitanCapacity => Mathf.Max(0, IntEffect(SkillStat.TitanCapacity));
+    private int TitanRechargeCells => Mathf.Max(1, IntEffect(SkillStat.TitanRechargeCells));
+    private int TitanInitialCharges => Mathf.Clamp(IntEffect(SkillStat.TitanInitialCharges), 0, TitanCapacity);
+    public int TitanCharges => TitanUnlocked ? titanCharges : 0;
     public int TitanActivationCount => titanUsedCount;
 
     /// <summary>Manual input only; pressing SHIFT while scratching consumes one charge.</summary>
     public bool TryConsumeManualTitanCharge()
     {
-        if (GetLevel("G08") == 0 || titanCharges <= 0) return false;
+        if (!TitanUnlocked || titanCharges <= 0) return false;
         titanCharges--;
         titanUsedCount++;
         PlayerPrefs.SetInt(TitanChargesKey, titanCharges);
@@ -70,12 +74,12 @@ public sealed partial class ScratchSkillTree
 
     public void OnCompletedScratchCell()
     {
-        if (GetLevel("G08") == 0) return;
+        if (!TitanUnlocked) return;
         titanChargeProgress++;
-        if (titanChargeProgress >= 5)
+        if (titanChargeProgress >= TitanRechargeCells)
         {
             titanChargeProgress = 0;
-            titanCharges = Mathf.Min(3, titanCharges + 1);
+            titanCharges = Mathf.Min(TitanCapacity, titanCharges + 1);
         }
         PlayerPrefs.SetInt(TitanProgressKey, titanChargeProgress);
         PlayerPrefs.SetInt(TitanChargesKey, titanCharges);

@@ -18,9 +18,9 @@ public sealed partial class ScratchVintageGameplayHUD
     {
         if (!HasAbilityHud) return;
         bool live = game.TicketActive && flow.ShowingTicketHud && !flow.ShowingResult;
-        bool fanUnlocked = live && skills.GetLevel("G04") > 0;
+        bool fanUnlocked = live && skills.IntEffect(SkillStat.Fan) > 0;
         bool hawkUnlocked = live && game.InspectionUnlocked;
-        bool titanUnlocked = live && skills.GetLevel("G08") > 0;
+        bool titanUnlocked = live && skills.TitanUnlocked;
         int slot = 0;
         string hint = "";
         if (live)
@@ -35,7 +35,7 @@ public sealed partial class ScratchVintageGameplayHUD
                     "Super pennello — tre tracce convergenti · F: ON/OFF", ref hint);
             }
             if (titanUnlocked)
-                RenderAbility(2, "Titan", skills.TitanCharges + "/3", skills.TitanCharges > 0,
+                RenderAbility(2, "Titan", skills.TitanCharges + "/" + skills.TitanCapacity, skills.TitanCharges > 0,
                     "Colpo titanico — grattata potenziata · Shift + gratta", ref hint);
         }
         for (int i = 0; i < abilityIcons.Length; i++)
