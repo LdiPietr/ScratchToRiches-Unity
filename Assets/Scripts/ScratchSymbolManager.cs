@@ -118,10 +118,7 @@ public sealed partial class ScratchSymbolManager : MonoBehaviour
         }
         int[] layout = new int[cells.Length];
         ScratchSkillTree skillTree = GetComponent<ScratchSkillTree>();
-        float favoredWeight = skillTree != null && skillTree.GetLevel(ScratchSkillTree.SkillId.F3) > 0
-            ? 1.60f : skillTree != null && skillTree.GetLevel(ScratchSkillTree.SkillId.F2) > 0
-            ? 1.35f : skillTree != null && skillTree.GetLevel(ScratchSkillTree.SkillId.F1) > 0
-            ? 1.15f : 1f;
+        float favoredWeight = (float)(skillTree?.Effect(SkillStat.FavoredWeight, 1) ?? 1);
         int favoredIndex = UnityEngine.Random.Range(0, poolSize);
         for (int i = 0; i < layout.Length; i++)
         {
@@ -178,8 +175,7 @@ public sealed partial class ScratchSymbolManager : MonoBehaviour
 
         JollyCell = null;
         GuaranteedJollyThisTicket = false;
-        ScratchSkillTree activeSkills = GetComponent<ScratchSkillTree>();
-        if (activeSkills != null && activeSkills.GetLevel("F04") > 0)
+        if (skillTree != null && skillTree.JollyUnlocked)
         {
             bool allowedToAddJolly = true;
 #if UNITY_EDITOR
@@ -189,8 +185,8 @@ public sealed partial class ScratchSymbolManager : MonoBehaviour
             {
                 GuaranteedJollyThisTicket =
                     ticketKind == ScratchGameManager.TicketKind.Gold &&
-                    activeSkills.JollyGoldGuaranteesRemaining > 0;
-                if (GuaranteedJollyThisTicket || UnityEngine.Random.value < 0.10f)
+                    skillTree.JollyGoldGuaranteesRemaining > 0;
+                if (GuaranteedJollyThisTicket || UnityEngine.Random.value < (float)skillTree.Effect(SkillStat.JollyChance))
                     layout[UnityEngine.Random.Range(0, layout.Length)] = JollyId;
             }
         }

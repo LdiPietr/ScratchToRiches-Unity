@@ -8,8 +8,9 @@ using UnityEngine;
 // Powers responsibility of ScratchSkillTree.
 public sealed partial class ScratchSkillTree
 {
-    public int JollyGoldGuaranteesRemaining =>
-        GetLevel("F04") > 0 ? jollyGoldGuarantees : 0;
+    public bool JollyUnlocked => IntEffect(SkillStat.JollyEnabled) > 0;
+    private int JollyGuaranteeLimit => IntEffect(SkillStat.JollyGuarantees);
+    public int JollyGoldGuaranteesRemaining => JollyUnlocked ? jollyGoldGuarantees : 0;
     public int JollyActivationCount => jollyUsedCount;
 
     /// <summary>
@@ -19,8 +20,8 @@ public sealed partial class ScratchSkillTree
     /// </summary>
     public void RechargeFinalJollyGuarantees()
     {
-        if (GetLevel("F04") == 0) return;
-        jollyGoldGuarantees = Math.Max(jollyGoldGuarantees, 8);
+        if (!JollyUnlocked) return;
+        jollyGoldGuarantees = Math.Max(jollyGoldGuarantees, JollyGuaranteeLimit);
         PlayerPrefs.SetInt(JollyBonusKey, jollyGoldGuarantees);
         PlayerPrefs.Save();
         // The enclosing skill purchase and GameManager already refresh UI.
@@ -29,7 +30,7 @@ public sealed partial class ScratchSkillTree
 
     public void OnGoldenJollyTicketPurchased()
     {
-        if (GetLevel("F04") <= 0 || jollyGoldGuarantees <= 0) return;
+        if (!JollyUnlocked || jollyGoldGuarantees <= 0) return;
         jollyGoldGuarantees--;
         PlayerPrefs.SetInt(JollyBonusKey, jollyGoldGuarantees);
         PlayerPrefs.Save();
@@ -37,7 +38,7 @@ public sealed partial class ScratchSkillTree
 
     public void OnJollyScratched()
     {
-        if (GetLevel("F04") <= 0) return;
+        if (!JollyUnlocked) return;
         jollyUsedCount++;
         PlayerPrefs.SetInt(JollyUsedKey, jollyUsedCount);
         PlayerPrefs.Save();

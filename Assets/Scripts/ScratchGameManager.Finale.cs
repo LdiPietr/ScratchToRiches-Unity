@@ -17,7 +17,7 @@ public sealed partial class ScratchGameManager
         // experiences F04; the final Gold performance starts at this moment.
         if (!ScratchSkillTree.DemoEdition || demoCapstoneActive || demoFinished ||
             skillTree == null || skillTree.GetLevel("G08") == 0 ||
-            skillTree.GetLevel("F04") == 0)
+            !skillTree.JollyUnlocked)
             return;
         demoCapstoneActive = true;
         demoGoldCompleted = demoGoldPayout = 0;

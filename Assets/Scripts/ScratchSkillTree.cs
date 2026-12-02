@@ -58,7 +58,6 @@ public sealed partial class ScratchSkillTree : MonoBehaviour
         titanCharges = Mathf.Clamp(PlayerPrefs.GetInt(TitanChargesKey, 0), 0, 3);
         titanChargeProgress = Mathf.Clamp(PlayerPrefs.GetInt(TitanProgressKey, 0), 0, 4);
         titanUsedCount = Mathf.Max(0, PlayerPrefs.GetInt(TitanUsedKey, 0));
-        jollyGoldGuarantees = Mathf.Clamp(PlayerPrefs.GetInt(JollyBonusKey, 0), 0, 8);
         jollyUsedCount = Mathf.Max(0, PlayerPrefs.GetInt(JollyUsedKey, 0));
         foreach (ScratchSkillCatalogV2.Entry entry in ScratchSkillCatalogV2.All)
             stableLevels.Add(entry.id, Mathf.Clamp(
@@ -91,6 +90,7 @@ public sealed partial class ScratchSkillTree : MonoBehaviour
             PlayerPrefs.SetInt(MigratedKey, 1);
             PlayerPrefs.Save();
         }
+        jollyGoldGuarantees = Mathf.Clamp(PlayerPrefs.GetInt(JollyBonusKey, 0), 0, JollyGuaranteeLimit);
     }
 
     public IReadOnlyList<ScratchSkillCatalogV2.Entry> Catalog => ScratchSkillCatalogV2.All;
@@ -238,7 +238,7 @@ public sealed partial class ScratchSkillTree : MonoBehaviour
         {
             // The eight-ticket finale lets the player enjoy the new Joker
             // without extending its duration by artificial idle time.
-            jollyGoldGuarantees = 8;
+            jollyGoldGuarantees = JollyGuaranteeLimit;
             PlayerPrefs.SetInt(JollyBonusKey, jollyGoldGuarantees);
         }
         // Keep legacy indices mirrored while gameplay and QA transition to IDs.

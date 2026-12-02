@@ -253,7 +253,7 @@ public sealed partial class ScratchGameManager : MonoBehaviour
         cellManager.CollectCells();
         cellManager.ConfigureGrid(3);
         if (!demoCapstoneActive && skillTree != null &&
-            skillTree.GetLevel("G08") > 0 && skillTree.GetLevel("F04") > 0)
+            skillTree.GetLevel("G08") > 0 && skillTree.JollyUnlocked)
             OnDemoCapstonePurchased();
         RefreshHud();
     }
