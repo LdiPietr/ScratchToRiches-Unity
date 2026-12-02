@@ -342,7 +342,7 @@ internal static partial class ScratchGameFeelQA
         if (entry.id == "G05")
         {
             bool max = state == ScratchPurchaseStatus.MaxLevel;
-            var cells = UnityEngine.Object.FindFirstObjectByType<ScratchCellManager>();
+            var cells = UnityEngine.Object.FindAnyObjectByType<ScratchCellManager>();
             int radius = Mathf.Clamp(cells != null ? cells.BrushRadius : 10, 1, 128);
             string Bonus(int lv) => "+" + (300.0 * Mathf.Clamp(lv, 0, 2) / radius).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + "%";
             ok &= title.text.Contains("FirstStrike") && effect != null && effect.text.Contains("Bonus prima casella") &&

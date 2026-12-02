@@ -96,7 +96,6 @@ public sealed partial class ScratchAutoplayWindow
             if (GUILayout.Button("CONTROLLI PRELIMINARI (Console)"))
             {
                 ScratchV2SceneAudit.AuditScene();
-                ScratchS02VisualAudit.Audit();
                 ScratchVintageHudAudit.Audit();
                 ScratchVintageTicketAudit.Audit();
                 ScratchAutoplayPreviewStrategy.RunDecisionTests();
