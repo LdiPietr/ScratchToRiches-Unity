@@ -20,8 +20,8 @@
     {
       "id": "G02",
       "branch": "Grattatura",
-      "title": "Partenza sprint",
-      "description": "Al primo contatto con ogni casella, il tratto iniziale guadagna +4 px per livello.",
+      "title": "PowerStart",
+      "description": "Rimuovi più patina al primo tocco di ogni casella.",
       "maxLevel": 2,
       "initialPrice": 35,
       "prerequisites": "G01:2",

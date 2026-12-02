@@ -1,0 +1,27 @@
+{
+  "id": "G02",
+  "name": "PowerStart",
+  "note": "Reference strings for future full-game localization; current scene uses Italian.",
+  "locales": {
+    "it": {
+      "bonus": "Bonus al primo tocco",
+      "description": "Rimuovi più patina al primo tocco di ogni casella."
+    },
+    "en": {
+      "bonus": "First touch bonus",
+      "description": "Remove more coating on the first touch of each cell."
+    },
+    "fr": {
+      "bonus": "Bonus au premier contact",
+      "description": "Retire plus de pellicule au premier contact de chaque case."
+    },
+    "es": {
+      "bonus": "Bono de primer contacto",
+      "description": "Retira más recubrimiento en el primer contacto de cada casilla."
+    },
+    "de": {
+      "bonus": "Erstkontakt-Bonus",
+      "description": "Entferne beim ersten Kontakt mit jedem Feld mehr Beschichtung."
+    }
+  }
+}

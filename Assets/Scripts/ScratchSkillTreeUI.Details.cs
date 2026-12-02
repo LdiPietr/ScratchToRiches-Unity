@@ -383,7 +383,7 @@ public sealed partial class ScratchSkillTreeUI
         switch (entry.id)
         {
             case "G01": return entry.description;
-            case "G02": return "Parti con un tratto più ampio al primo contatto con ogni casella.";
+            case "G02": return entry.description;
             case "G03": return "Le tracce parallele seguono il gesto manuale, distanziate di 12 px.";
             case "G05": return "Il bonus si applica alla prima casella selezionata di ogni biglietto.";
             case "G06": return "Completa una casella con meno superficie grattata. Il gesto resta manuale.";
@@ -419,12 +419,20 @@ public sealed partial class ScratchSkillTreeUI
         return (100.0 * radius / baseRadius).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + "%";
     }
 
+    // Bonus relative to the unmodified base stroke, not to MegaScratch width.
+    private string PowerStartBonus(int level)
+    {
+        var cells = game != null ? game.GetComponent<ScratchCellManager>() : null;
+        int baseRadius = Mathf.Clamp(cells != null ? cells.BrushRadius : 10, 1, 128);
+        return "+" + (400.0 * Mathf.Clamp(level, 0, 2) / baseRadius).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + "%";
+    }
+
     private string NextEffect(string id, int lv)
     {
         switch (id)
         {
             case "G01": return MegaScratchWidth(lv) + " > " + MegaScratchWidth(lv + 1) + " Ampiezza della grattata";
-            case "G02": return "+" + (lv * 4) + " > +" + ((lv + 1) * 4) + " px iniziali";
+            case "G02": return PowerStartBonus(lv) + " > " + PowerStartBonus(lv + 1) + " Bonus al primo tocco";
             case "G03": return lv + " > " + (lv + 1) + " tracce extra";
             case "G04": return "Sblocca ventaglio a 3 tracce";
             case "G05": return "+" + (lv * 3) + " > +" + ((lv + 1) * 3) + " px prima casella";

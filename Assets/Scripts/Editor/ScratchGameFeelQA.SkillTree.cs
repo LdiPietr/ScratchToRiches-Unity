@@ -314,6 +314,17 @@ internal static partial class ScratchGameFeelQA
             ok &= title.text.Contains("MegaScratch") && effect != null && effect.text.Contains("Ampiezza della grattata") &&
                 (max ? effect.text.Contains(Width(level)) : currentValue != null && futureValue != null && currentValue.text.Contains(Width(level)) && futureValue.text.Contains(Width(level + 1)));
         }
+        if (entry.id == "G02")
+        {
+            var cells = game.GetComponent<ScratchCellManager>();
+            int baseRadius = cells != null ? Mathf.Clamp(cells.BrushRadius, 1, 128) : 10;
+            string Bonus(int lv) => "+" + (400.0 * Mathf.Clamp(lv, 0, 2) / baseRadius).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + "%";
+            bool max = state == ScratchPurchaseStatus.MaxLevel;
+            var powerIcon = node.transform.Find("Icon")?.GetComponent<Image>();
+            ok &= powerIcon != null && powerIcon.sprite != null && AssetDatabase.GetAssetPath(powerIcon.sprite) == "Assets/Art/PhysicalPrint/Upgrades/G02_PowerStart.png";
+            ok &= title.text.Contains("PowerStart") && effect != null && effect.text.Contains("Bonus al primo tocco") &&
+                (max ? effect.text.Contains(Bonus(level)) : currentValue != null && futureValue != null && currentValue.text.Contains(Bonus(level)) && futureValue.text.Contains(Bonus(level + 1)));
+        }
         TreeCheck("DETAIL_READABILITY_" + entry.id, ok, "state=" + state + "|title=" + title.fontSize + "|status=" + detail.fontSize);
         if (openLock != null && openLock.gameObject.activeSelf)
         {
