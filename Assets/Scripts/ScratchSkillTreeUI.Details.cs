@@ -7,6 +7,9 @@ using UnityEngine.UI;
 // Details responsibility of ScratchSkillTreeUI.
 public sealed partial class ScratchSkillTreeUI
 {
+    [SerializeField] private Image purchaseCoin;
+    [SerializeField] private TMP_Text purchasePrice;
+
     private void DrawDetails()
     {
         if (skills == null || economy == null || game == null ||
@@ -258,7 +261,7 @@ public sealed partial class ScratchSkillTreeUI
         {
             purchaseLabel.text = entry == null ? "" : buy ? "ACQUISTA" : poor ? "SALDO BASSO" :
                 done ? "COMPLETATO" : locked ? "DA SBLOCCARE" : ScratchSkillMapNodeView.StatusText(stateForVisuals);
-            purchaseLabel.color = buy ? new Color32(46,34,20,255) : poor ? new Color32(201,211,202,255) : new Color32(249,239,216,255);
+            purchaseLabel.color = buy ? new Color32(46,34,20,255) : poor ? new Color32(249,239,216,255) : new Color32(249,239,216,255);
             LayoutPurchaseContent(buy, price);
         }
     }
@@ -268,16 +271,23 @@ public sealed partial class ScratchSkillTreeUI
     private void LayoutPurchaseContent(bool buy, int price)
     {
         if (purchaseButton == null || purchaseLabel == null) return;
-        var coin = purchaseButton.transform.Find("SkillBuyCoin") as RectTransform;
-        var amount = purchaseButton.transform.Find("SkillBuyPrice")?.GetComponent<TMP_Text>();
-        if (coin == null || amount == null) return;
+        // The scene owns these graphics. Explicit references avoid depending on a name lookup.
+        if (purchaseCoin == null) purchaseCoin = purchaseButton.transform.Find("SkillBuyCoin")?.GetComponent<Image>();
+        if (purchasePrice == null) purchasePrice = purchaseButton.transform.Find("SkillBuyPrice")?.GetComponent<TMP_Text>();
+        if (purchaseCoin == null || purchasePrice == null)
+        {
+            Debug.LogError("Missing authored purchase coin or price. Check SkillBuyButton scene references.", this);
+            return;
+        }
+        var coin = purchaseCoin.rectTransform;
+        var amount = purchasePrice;
         coin.gameObject.SetActive(buy);
         amount.gameObject.SetActive(buy);
         var labelRect = purchaseLabel.rectTransform;
         if (!buy)
         {
             purchaseLabel.enableAutoSizing = true;
-            labelRect.sizeDelta = new Vector2(366f, 44f);
+            labelRect.sizeDelta = new Vector2(Mathf.Max(0f, ((RectTransform)purchaseButton.transform).rect.width - 24f), 44f);
             labelRect.anchoredPosition = Vector2.zero;
             amount.text = "";
             return;
@@ -285,6 +295,9 @@ public sealed partial class ScratchSkillTreeUI
 
         amount.text = price.ToString("N0");
         amount.color = purchaseLabel.color;
+        purchaseCoin.color = Color.white;
+        purchaseCoin.raycastTarget = false;
+        amount.raycastTarget = false;
         purchaseLabel.enableAutoSizing = false;
         amount.enableAutoSizing = false;
         const float coinSize = 30f, firstGap = 16f, secondGap = 6f;
@@ -308,6 +321,8 @@ public sealed partial class ScratchSkillTreeUI
         x += coinSize + secondGap;
         amount.rectTransform.sizeDelta = new Vector2(amountWidth, 44f);
         amount.rectTransform.anchoredPosition = new Vector2(x + amountWidth * .5f, 0f);
+        purchaseLabel.ForceMeshUpdate();
+        amount.ForceMeshUpdate();
     }
     private static string FormatGoal(string raw)
     {
