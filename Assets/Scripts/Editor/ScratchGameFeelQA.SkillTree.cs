@@ -112,6 +112,30 @@ internal static partial class ScratchGameFeelQA
         TreeCheck("REWARD_SHOP_ENTRY", rewardShopPassed, "real ticket, reward button, shop and return");
     }
 
+    private static bool AuditPurchaseContent(Button button, TMP_Text label, int price)
+    {
+        if (button == null || label == null) return false;
+        var coin = button.transform.Find("SkillBuyCoin")?.GetComponent<Image>();
+        var amount = button.transform.Find("SkillBuyPrice")?.GetComponent<TMP_Text>();
+        if (coin == null || amount == null || !coin.gameObject.activeInHierarchy ||
+            coin.sprite == null || coin.raycastTarget || amount.raycastTarget ||
+            !TextFits(label) || !TextFits(amount)) return false;
+        var l = label.rectTransform;
+        var c = coin.rectTransform;
+        var a = amount.rectTransform;
+        float left = l.anchoredPosition.x - l.rect.width * .5f;
+        float right = a.anchoredPosition.x + a.rect.width * .5f;
+        float leftGap = c.anchoredPosition.x - c.rect.width * .5f - (l.anchoredPosition.x + l.rect.width * .5f);
+        float rightGap = a.anchoredPosition.x - a.rect.width * .5f - (c.anchoredPosition.x + c.rect.width * .5f);
+        return label.text == "ACQUISTA" && amount.text == price.ToString("N0") &&
+            AssetDatabase.GetAssetPath(coin.sprite) == "Assets/Art/UI/S02_Classic/Icons/Coin.png" &&
+            button.transition == Selectable.Transition.SpriteSwap &&
+            label.color.r < .3f && amount.color.r < .3f &&
+            Mathf.Abs(left + right) < .5f && right <= ((RectTransform)button.transform).rect.width * .5f - 15f &&
+            leftGap >= 15f && rightGap >= 5f &&
+            Mathf.Abs(l.anchoredPosition.y) < .1f && Mathf.Abs(c.anchoredPosition.y) < .1f && Mathf.Abs(a.anchoredPosition.y) < .1f;
+    }
+
     private static bool AuditCardStatus(ScratchSkillTreeUI ui, ScratchHoldToBuy node,
         ScratchSkillCatalogV2.Entry entry, TMP_Text title, TMP_Text detail, Button purchase)
     {
@@ -144,6 +168,13 @@ internal static partial class ScratchGameFeelQA
             purchase.gameObject.activeSelf == (state == ScratchPurchaseStatus.Available || state == ScratchPurchaseStatus.InsufficientCoins);
         if (state == ScratchPurchaseStatus.Available || state == ScratchPurchaseStatus.InsufficientCoins)
             ok &= label != null && label.text.Contains(skills.GetPrice(entry.id).ToString("N0"));
+        if (state == ScratchPurchaseStatus.Available)
+        {
+            var actionLabel = Ref<TMP_Text>(new SerializedObject(ui), "purchaseLabel");
+            bool contentOk = AuditPurchaseContent(purchase, actionLabel, skills.GetPrice(entry.id));
+            TreeCheck("PURCHASE_CONTENT_" + entry.id, contentOk, "centered authored action, coin and current price");
+            ok &= contentOk;
+        }
         if (state == ScratchPurchaseStatus.MaxLevel)
         {
             bool clean = label != null && !label.text.Contains(" requisito") && detail.text == "<b>Livello massimo raggiunto</b>";
@@ -154,7 +185,12 @@ internal static partial class ScratchGameFeelQA
         {
             var actionLabel = Ref<TMP_Text>(new SerializedObject(ui), "purchaseLabel");
             bool distinct = actionLabel != null && actionLabel.text == "SALDO BASSO" && TextFits(actionLabel) && purchase != null && !purchase.interactable && purchase.targetGraphic != null && ((Color32)purchase.targetGraphic.color).Equals(new Color32(85,101,93,255));
-            TreeCheck("FUNDS_ACTION_DISTINCT_" + entry.id, distinct, "muted disabled button with explicit balance state");
+            var disabledCoin = purchase != null ? purchase.transform.Find("SkillBuyCoin") : null;
+            var disabledPrice = purchase != null ? purchase.transform.Find("SkillBuyPrice") : null;
+            distinct &= disabledCoin != null && !disabledCoin.gameObject.activeSelf &&
+                disabledPrice != null && !disabledPrice.gameObject.activeSelf &&
+                actionLabel != null && Mathf.Abs(actionLabel.rectTransform.anchoredPosition.x) < .1f;
+            TreeCheck("FUNDS_ACTION_DISTINCT_" + entry.id, distinct, "centered disabled label; coin and price hidden");
             ok &= distinct;
         }
         var panel = detail.transform.parent;
@@ -739,10 +775,8 @@ internal static partial class ScratchGameFeelQA
             int level = skills.GetLevel(target), coins = wallet.Coins, price = skills.GetPrice(target);
             node.OnPointerClick(pointer);
             yield return TreeShot("06_selected");
-            bool purchaseTextOk = TextFits(buyLabel) && buyLabel.color.r < .3f &&
-                purchase.transition == Selectable.Transition.SpriteSwap &&
-                buyLabel.text.Contains(price.ToString("N0"));
-            TreeCheck("PURCHASE_LABEL", purchaseTextOk, "dark label on authored gold sprite, exact price");
+            bool purchaseTextOk = AuditPurchaseContent(purchase, buyLabel, price);
+            TreeCheck("PURCHASE_LABEL", purchaseTextOk, "ACQUISTA, original wallet coin and exact dynamic price centered as one group");
             clickOk &= purchaseTextOk;
             clickOk &= skills.GetLevel(target) == level && wallet.Coins == coins;
             var selection = node.transform.Find("SelectionBorder");

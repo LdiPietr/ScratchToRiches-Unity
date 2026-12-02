@@ -256,10 +256,58 @@ public sealed partial class ScratchSkillTreeUI
         }
         if (purchaseLabel != null)
         {
-            purchaseLabel.text = entry == null ? "" : buy ? "POTENZIA   |   " + price.ToString("N0") : poor ? "SALDO BASSO" :
+            purchaseLabel.text = entry == null ? "" : buy ? "ACQUISTA" : poor ? "SALDO BASSO" :
                 done ? "COMPLETATO" : locked ? "DA SBLOCCARE" : ScratchSkillMapNodeView.StatusText(stateForVisuals);
             purchaseLabel.color = buy ? new Color32(46,34,20,255) : poor ? new Color32(201,211,202,255) : new Color32(249,239,216,255);
+            LayoutPurchaseContent(buy, price);
         }
+    }
+
+    // All three elements already exist in the scene. Only text, visibility and
+    // the measured horizontal placement change when the selected price changes.
+    private void LayoutPurchaseContent(bool buy, int price)
+    {
+        if (purchaseButton == null || purchaseLabel == null) return;
+        var coin = purchaseButton.transform.Find("SkillBuyCoin") as RectTransform;
+        var amount = purchaseButton.transform.Find("SkillBuyPrice")?.GetComponent<TMP_Text>();
+        if (coin == null || amount == null) return;
+        coin.gameObject.SetActive(buy);
+        amount.gameObject.SetActive(buy);
+        var labelRect = purchaseLabel.rectTransform;
+        if (!buy)
+        {
+            purchaseLabel.enableAutoSizing = true;
+            labelRect.sizeDelta = new Vector2(366f, 44f);
+            labelRect.anchoredPosition = Vector2.zero;
+            amount.text = "";
+            return;
+        }
+
+        amount.text = price.ToString("N0");
+        amount.color = purchaseLabel.color;
+        purchaseLabel.enableAutoSizing = false;
+        amount.enableAutoSizing = false;
+        const float coinSize = 30f, firstGap = 16f, secondGap = 6f;
+        float maxWidth = ((RectTransform)purchaseButton.transform).rect.width - 32f;
+        float labelWidth = 0f, amountWidth = 0f, groupWidth = 0f;
+        for (int fontSize = 25; fontSize >= 19; fontSize--)
+        {
+            purchaseLabel.fontSize = fontSize;
+            amount.fontSize = fontSize;
+            labelWidth = Mathf.Ceil(purchaseLabel.GetPreferredValues(purchaseLabel.text).x) + 6f;
+            amountWidth = Mathf.Ceil(amount.GetPreferredValues(amount.text).x) + 6f;
+            groupWidth = labelWidth + firstGap + coinSize + secondGap + amountWidth;
+            if (groupWidth <= maxWidth) break;
+        }
+        float x = -groupWidth * .5f;
+        labelRect.sizeDelta = new Vector2(labelWidth, 44f);
+        labelRect.anchoredPosition = new Vector2(x + labelWidth * .5f, 0f);
+        x += labelWidth + firstGap;
+        coin.sizeDelta = new Vector2(coinSize, coinSize);
+        coin.anchoredPosition = new Vector2(x + coinSize * .5f, 0f);
+        x += coinSize + secondGap;
+        amount.rectTransform.sizeDelta = new Vector2(amountWidth, 44f);
+        amount.rectTransform.anchoredPosition = new Vector2(x + amountWidth * .5f, 0f);
     }
     private static string FormatGoal(string raw)
     {
