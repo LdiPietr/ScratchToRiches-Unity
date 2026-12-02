@@ -67,7 +67,7 @@ public sealed class ScratchEconomyManager : MonoBehaviour
 
         ScratchRewardPolicy.Settlement settlement = ScratchRewardPolicy.Calculate(
             match, allPicksCompleted, ticketBasePrize, basePrize, ticketPrice,
-            consecutiveWinningTickets, Level);
+            consecutiveWinningTickets, RewardEffect);
         if (settlement.HasAward)
             AwardCoins(settlement.RequestedCoins);
         consecutiveWinningTickets = settlement.WinningStreak;
@@ -77,7 +77,7 @@ public sealed class ScratchEconomyManager : MonoBehaviour
         return lastTicketWin;
     }
 
-    private int Level(ScratchSkillTree.SkillId id) => skills != null ? skills.GetLevel(id) : 0;
+    internal double RewardEffect(SkillStat stat) => skills != null ? skills.Effect(stat) : 0;
 
     private void AwardCoins(long requested)
     {

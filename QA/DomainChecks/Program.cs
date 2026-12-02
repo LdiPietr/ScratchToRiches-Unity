@@ -48,7 +48,18 @@ internal static class Program
             int streak = rng.Next(0, 5);
             bool complete = rng.Next(2) == 0;
             var expected = ReferenceReward(match, complete, prize, 10, price, streak, Level);
-            var actual = ScratchRewardPolicy.Calculate(match, complete, prize, 10, price, streak, Level);
+            double Effect(SkillStat stat) => stat switch
+            {
+                SkillStat.BaseReward => 2 * Level(Skill.E1),
+                SkillStat.PairBonus => 0.1 * Level(Skill.E2),
+                SkillStat.TripleBonus => 0.15 * Level(Skill.E3),
+                SkillStat.PokerBonus => 0.2 * Level(Skill.E4),
+                SkillStat.RefundFlat => 3 * Level(Skill.E5),
+                SkillStat.RefundRate => Level(Skill.E5) > 0 ? 0.2 : 0,
+                SkillStat.StreakBonus => Level(Skill.E6) > 0 ? 0.05 : 0,
+                _ => 0
+            };
+            var actual = ScratchRewardPolicy.Calculate(match, complete, prize, 10, price, streak, Effect);
             Assert(actual.HasAward == expected.HasAward &&
                 actual.RequestedCoins == expected.RequestedCoins &&
                 actual.WinningStreak == expected.WinningStreak, "Reward changed");

@@ -160,7 +160,7 @@ public sealed class ScratchTicketChoiceUI : MonoBehaviour
                 var match = new ScratchSymbolManager.MatchResult(
                     (ScratchSymbolManager.MatchTier)(j + 1), "", j + 2);
                 long award = ScratchRewardPolicy.Calculate(match, true, prize, economy.BasePrize,
-                    cost, economy.ConsecutiveWinningTickets, Level).RequestedCoins;
+                    cost, economy.ConsecutiveWinningTickets, economy.RewardEffect).RequestedCoins;
                 bool attainable = game.MaxScratches >= j + 2;
                 value.text = award.ToString("N0");
                 value.color = Tint(attainable ? Gold : Muted, textBrightness);
@@ -224,6 +224,5 @@ public sealed class ScratchTicketChoiceUI : MonoBehaviour
         }
     }
 
-    private int Level(ScratchSkillTree.SkillId id) => skills != null ? skills.GetLevel(id) : 0;
 
 }

@@ -27,7 +27,7 @@ public sealed partial class ScratchVintageGameplayHUD
         if (game.TicketVoided) return 0;
         long requested = ScratchRewardPolicy.Calculate(match, complete, game.TicketPrize(kind),
             economy.BasePrize, ScratchGameManager.TicketPrice(kind),
-            economy.ConsecutiveWinningTickets, skills.GetLevel).RequestedCoins;
+            economy.ConsecutiveWinningTickets, economy.RewardEffect).RequestedCoins;
         return System.Math.Min(requested, (long)int.MaxValue - economy.Coins);
     }
 

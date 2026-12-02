@@ -16,7 +16,7 @@ original MonoScript GUIDs and serialized references remain unchanged.
   (edition, implementation, max level, chapter, prerequisites, balance).
   Both the actual authorization and details panel consume the same result;
   the hold input still delegates to the actual purchase method.
-- **Dependency injection via parameters**: payout receives a skill-level query,
+- **Dependency injection via parameters**: payout receives an evaluated skill-stat query,
   matching receives revealed IDs and labels rather than scene objects.
 - **View adapter / presentation**: ScratchSkillMapNodeView owns per-node
   appearance; ScratchSkillTreeUI orchestrates purchases and navigation.

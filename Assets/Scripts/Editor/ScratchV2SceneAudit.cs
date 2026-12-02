@@ -283,11 +283,11 @@ public static class ScratchV2SceneAudit
 
         var reward = ScratchRewardPolicy.Calculate(pair, true, 50, 10, 10, 0, _ => 0);
         var streak = ScratchRewardPolicy.Calculate(pair, true, 50, 10, 10, 4,
-            id => id == ScratchSkillTree.SkillId.E6 ? 1 : 0);
+            stat => stat == SkillStat.StreakBonus ? 0.05 : 0);
         var loss = ScratchRewardPolicy.Calculate(loneJoker, true, 50, 10, 10, 4,
-            id => id == ScratchSkillTree.SkillId.E5 ? 1 : 0);
+            stat => stat == SkillStat.RefundFlat ? 3 : stat == SkillStat.RefundRate ? 0.2 : 0);
         var incomplete = ScratchRewardPolicy.Calculate(loneJoker, false, 50, 10, 10, 4,
-            id => id == ScratchSkillTree.SkillId.E5 ? 1 : 0);
+            stat => stat == SkillStat.RefundFlat ? 3 : stat == SkillStat.RefundRate ? 0.2 : 0);
         Check(reward.RequestedCoins == 100 && reward.WinningStreak == 1 &&
               streak.RequestedCoins == 120 && streak.WinningStreak == 4 &&
               loss.RequestedCoins == 5 && loss.WinningStreak == 0 && !incomplete.HasAward,
