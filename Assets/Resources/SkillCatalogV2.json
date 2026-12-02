@@ -65,8 +65,8 @@
     {
       "id": "G05",
       "branch": "Grattatura",
-      "title": "Primo colpo",
-      "description": "La prima casella selezionata di ogni biglietto ottiene +3 px di raggio per livello.",
+      "title": "FirstStrike",
+      "description": "Gratta un'area più ampia sulla prima casella di ogni biglietto.",
       "maxLevel": 2,
       "initialPrice": 104,
       "prerequisites": "G03:1",

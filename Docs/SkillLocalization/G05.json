@@ -1,0 +1,27 @@
+{
+  "id": "G05",
+  "name": "FirstStrike",
+  "note": "Reference strings for future full-game localization; current scene uses Italian.",
+  "locales": {
+    "it": {
+      "effect": "Bonus prima casella",
+      "description": "Gratta un'area più ampia sulla prima casella di ogni biglietto."
+    },
+    "en": {
+      "effect": "First cell bonus",
+      "description": "Scratch a wider area on the first cell of each ticket."
+    },
+    "fr": {
+      "effect": "Bonus première case",
+      "description": "Gratte une zone plus large sur la première case de chaque ticket."
+    },
+    "es": {
+      "effect": "Bonificación primera casilla",
+      "description": "Raspa un área más amplia en la primera casilla de cada boleto."
+    },
+    "de": {
+      "effect": "Bonus für das erste Feld",
+      "description": "Kratze auf dem ersten Feld jedes Loses eine größere Fläche frei."
+    }
+  }
+}

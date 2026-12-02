@@ -339,6 +339,15 @@ internal static partial class ScratchGameFeelQA
             ok &= title.text.Contains("FanScratch") && effect != null && effect.text.Contains("Grattatura a ventaglio") &&
                 (max ? effect.text.Contains("ON") : currentValue != null && futureValue != null && currentValue.text.Contains("OFF") && futureValue.text.Contains("ON"));
         }
+        if (entry.id == "G05")
+        {
+            bool max = state == ScratchPurchaseStatus.MaxLevel;
+            var cells = UnityEngine.Object.FindFirstObjectByType<ScratchCellManager>();
+            int radius = Mathf.Clamp(cells != null ? cells.BrushRadius : 10, 1, 128);
+            string Bonus(int lv) => "+" + (300.0 * Mathf.Clamp(lv, 0, 2) / radius).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + "%";
+            ok &= title.text.Contains("FirstStrike") && effect != null && effect.text.Contains("Bonus prima casella") &&
+                (max ? effect.text.Contains(Bonus(level)) : currentValue != null && futureValue != null && currentValue.text.Contains(Bonus(level)) && futureValue.text.Contains(Bonus(level + 1)));
+        }
         TreeCheck("DETAIL_READABILITY_" + entry.id, ok, "state=" + state + "|title=" + title.fontSize + "|status=" + detail.fontSize);
         if (openLock != null && openLock.gameObject.activeSelf)
         {

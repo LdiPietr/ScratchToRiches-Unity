@@ -389,7 +389,7 @@ public sealed partial class ScratchSkillTreeUI
             case "G01": return entry.description;
             case "G02": return entry.description;
             case "G03": return entry.description;
-            case "G05": return "Il bonus si applica alla prima casella selezionata di ogni biglietto.";
+            case "G05": return entry.description;
             case "G06": return "Completa una casella con meno superficie grattata. Il gesto resta manuale.";
             case "C01": return "Scopri un simbolo casuale prima della prima grattata.";
             case "C02": return "Le anteprime si sostituiscono a quelle precedenti, senza sommarsi.";
@@ -431,6 +431,13 @@ public sealed partial class ScratchSkillTreeUI
         return "+" + (400.0 * Mathf.Clamp(level, 0, 2) / baseRadius).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + "%";
     }
 
+    private string FirstStrikeBonus(int level)
+    {
+        var cells = game != null ? game.GetComponent<ScratchCellManager>() : null;
+        int baseRadius = Mathf.Clamp(cells != null ? cells.BrushRadius : 10, 1, 128);
+        return "+" + (300.0 * Mathf.Clamp(level, 0, 2) / baseRadius).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + "%";
+    }
+
     private string NextEffect(string id, int lv)
     {
         switch (id)
@@ -439,7 +446,7 @@ public sealed partial class ScratchSkillTreeUI
             case "G02": return PowerStartBonus(lv) + " > " + PowerStartBonus(lv + 1) + " Bonus al primo tocco";
             case "G03": return (lv + 1) + " > " + (lv + 2) + " Grattate simultanee";
             case "G04": return "Grattatura a ventaglio OFF > ON";
-            case "G05": return "+" + (lv * 3) + " > +" + ((lv + 1) * 3) + " px prima casella";
+            case "G05": return FirstStrikeBonus(lv) + " > " + FirstStrikeBonus(lv + 1) + " Bonus prima casella";
             case "G06": return (85 - lv * 5) + "% > " + (80 - lv * 5) + "% soglia";
             case "G07": return "Trascinamento tra caselle selezionate";
             case "G08": return "Raggio x2,5 e 3 tracce extra";
