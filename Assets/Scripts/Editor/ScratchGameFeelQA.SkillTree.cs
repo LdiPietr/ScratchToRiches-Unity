@@ -749,7 +749,8 @@ internal static partial class ScratchGameFeelQA
             var branchIcon = content.Find("BranchIcon_" + b)?.GetComponent<Image>();
             bool iconOk = branchIcon != null && branchIcon.gameObject.activeInHierarchy && !branchIcon.raycastTarget && branchIcon.preserveAspect && branchIcon.sprite != null &&
                 AssetDatabase.GetAssetPath(branchIcon.sprite) == "Assets/Art/PhysicalPrint/Upgrades/BranchIcons/0" + (b + 1) + "_" + branchNames[b] + ".png";
-            bool headerOk = header != null && TextFits(header.GetComponent<TMP_Text>()) && header.GetComponent<TMP_Text>().text == branchNames[b].ToUpperInvariant() &&
+            bool headerOk = header != null && TextFits(header.GetComponent<TMP_Text>()) && header.GetComponent<TMP_Text>().text == (b == 0 ? "SCRATCH POWER" : branchNames[b].ToUpperInvariant()) &&
+                (b != 0 || header.GetComponent<TMP_Text>().textInfo.lineCount == 1) &&
                 plate != null && Mathf.Abs(plate.rect.height - 128f) < .1f && body != null && Mathf.Abs(body.anchoredPosition.y - body.rect.height * .5f + 348f) < .1f;
             bool slotsOk = true;
             if (b < 4)

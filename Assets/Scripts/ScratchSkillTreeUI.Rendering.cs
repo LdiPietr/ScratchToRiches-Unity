@@ -58,7 +58,7 @@ public sealed partial class ScratchSkillTreeUI
                         if (e.demoEligible && BranchOf(e.id) == b)
                         { total++; if (skills.GetLevel(e.id) > 0) unlocked++; }
                     var header = map.Find("BranchHeader_" + b)?.GetComponent<TMP_Text>();
-                    string[] names = { "GRATTATURA", "BIGLIETTI", "ECONOMIA", "FORTUNA" };
+                    string[] names = { "SCRATCH POWER", "BIGLIETTI", "ECONOMIA", "FORTUNA" };
                     if (header != null) header.text = names[b];
                     // Slots are scene-authored; only the earned-state tint changes.
                     for (int i = 0; i < total; i++)

@@ -38,7 +38,7 @@ public static class ScratchSkillCatalogV2
     private static Dictionary<string, Entry> byId;
     private static readonly string[] branchPrefixes = { "G", "C", "E", "F", "A" };
     public static readonly string[] BranchNames =
-        { "GRATTA!", "BIGLIETTI!", "INCASSA!", "FORTUNA!", "AUTOMAZIONE" };
+        { "SCRATCH POWER", "BIGLIETTI!", "INCASSA!", "FORTUNA!", "AUTOMAZIONE" };
 
     public static IReadOnlyList<Entry> All
     {
