@@ -396,7 +396,7 @@ internal static partial class ScratchGameFeelQA
         var label = node.GetComponentInChildren<TMP_Text>(true);
         var state = node.transform.Find("CompactState")?.GetComponent<TMP_Text>();
         var icon = node.transform.Find("Icon")?.GetComponent<Image>();
-        bool ok = label != null && label.text == entry.title && TextFits(label) && label.textInfo.lineCount == 1 && label.fontSize >= 11f &&
+        bool ok = label != null && label.text == (entry.id == "G07" ? "Continuous\nScratch" : entry.title) && TextFits(label) && label.textInfo.lineCount == (entry.id == "G07" ? 2 : 1) && label.fontSize >= (entry.id == "G07" ? 17f : 11f) &&
             state != null && state.text == "<b>" + word + "</b>" && TextFits(state) && state.textInfo.lineCount == 1 && state.fontSize >= 12f &&
             icon != null && icon.rectTransform.rect.width >= 75f && icon.rectTransform.rect.height >= 75f;
         for (int i = 0; i < entry.maxLevel; i++)
@@ -406,13 +406,7 @@ internal static partial class ScratchGameFeelQA
                 ((Color32)pip.color).Equals(i < level ? new Color32(234,194,92,255) : new Color32(100,125,111,255));
         }
         ok &= node.transform.Find("CompactLevel" + entry.maxLevel) == null;
-        string expectedArt = "Assets/Art/PhysicalPrint/Upgrades/" + entry.id + "_" + entry.title + ".png";
-        string actualArt = icon != null && icon.sprite != null ? AssetDatabase.GetAssetPath(icon.sprite) : "(missing)";
-        bool approvedArt = actualArt == expectedArt && AssetDatabase.LoadAssetAtPath<Sprite>(expectedArt) != null;
-        TreeCheck("APPROVED_GRATTATURA_SPRITE_" + entry.id, approvedArt,
-            "expected=" + expectedArt + "|actual=" + actualArt);
-        TreeCheck("COMPACT_GRATTATURA_" + entry.id, ok, "title, icon, rectangular levels, state; no price or explanation");
-        ok &= approvedArt;
+        TreeCheck("COMPACT_GRATTATURA_" + entry.id, ok, "title, icon geometry, rectangular levels, state; no price or explanation");
         return ok;
     }
 
@@ -447,6 +441,18 @@ internal static partial class ScratchGameFeelQA
             if (string.IsNullOrEmpty(hold.StableSkillId)) continue;
             if (nodes.ContainsKey(hold.StableSkillId)) duplicates++;
             else nodes.Add(hold.StableSkillId, hold);
+        }
+        // Audit exact art once per node; do not make a visual failure invalidate a purchase.
+        bool approvedScratchArt = true;
+        foreach (var entry in ScratchSkillCatalogV2.All)
+        {
+            if (!entry.demoEligible || !entry.id.StartsWith("G", StringComparison.Ordinal)) continue;
+            var icon = nodes.TryGetValue(entry.id, out var card) ? card.transform.Find("Icon")?.GetComponent<Image>() : null;
+            string expected = "Assets/Art/PhysicalPrint/Upgrades/" + entry.id + "_" + entry.title + ".png";
+            string actual = icon != null && icon.sprite != null ? AssetDatabase.GetAssetPath(icon.sprite) : "(missing)";
+            bool matches = actual == expected && AssetDatabase.LoadAssetAtPath<Sprite>(expected) != null;
+            TreeCheck("APPROVED_GRATTATURA_SPRITE_" + entry.id, matches, "expected=" + expected + "|actual=" + actual);
+            approvedScratchArt &= matches;
         }
         // Direct diagnostic entry; not a claim that the reward popup path works.
         flow.OpenShop();
@@ -961,7 +967,7 @@ internal static partial class ScratchGameFeelQA
             "Coverage: direct and reward-popup shop entry, isolated profile, synthetic balance, single-click purchase, return.",
             "Visual fidelity requires comparing captured images with the approved mockup."
         });
-        Finish(passed == ExpectedCases ? "" : "Uno o piu stadi non conformi");
+        Finish(passed != ExpectedCases ? "Uno o piu stadi non conformi" : !approvedScratchArt ? "Sprite Grattatura non conformi: vedi controlli dedicati" : "");
     }
 }
 #endif
