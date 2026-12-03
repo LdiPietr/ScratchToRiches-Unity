@@ -308,9 +308,24 @@ internal static partial class ScratchGameFeelQA
         {
             var cardIcon = node.transform.Find("Icon")?.GetComponent<Image>();
             var selectedIcon = panel.Find("SelectedSkillIcon")?.GetComponent<Image>();
-            bool sameArt = cardIcon != null && cardIcon.sprite != null && selectedIcon != null &&
-                selectedIcon.isActiveAndEnabled && selectedIcon.sprite == cardIcon.sprite && selectedIcon.preserveAspect;
-            TreeCheck("DETAIL_GRATTATURA_SPRITE_" + entry.id, sameArt, "selected panel uses the card sprite without distortion");
+            bool sameSprite = cardIcon != null && cardIcon.sprite != null && selectedIcon != null &&
+                selectedIcon.isActiveAndEnabled && selectedIcon.sprite == cardIcon.sprite;
+            // A square sprite in a square authored Image is not distorted even
+            // when Preserve Aspect is unchecked. Validate geometry, not only a flag.
+            Rect imageRect = selectedIcon != null ? selectedIcon.GetPixelAdjustedRect() : default;
+            Rect spriteRect = sameSprite ? selectedIcon.sprite.rect : default;
+            bool validSize = imageRect.width > 0 && imageRect.height > 0 &&
+                spriteRect.width > 0 && spriteRect.height > 0;
+            float relativeAspectError = validSize
+                ? Mathf.Abs((imageRect.width / imageRect.height) / (spriteRect.width / spriteRect.height) - 1f)
+                : float.PositiveInfinity;
+            bool aspectOk = validSize && (selectedIcon.preserveAspect || relativeAspectError <= .01f);
+            bool sameArt = sameSprite && aspectOk;
+            TreeCheck("DETAIL_GRATTATURA_SPRITE_" + entry.id, sameArt,
+                "sameSprite=" + sameSprite + "|preserveAspect=" + (selectedIcon != null && selectedIcon.preserveAspect) +
+                "|image=" + Num(imageRect.width) + "x" + Num(imageRect.height) +
+                "|sprite=" + Num(spriteRect.width) + "x" + Num(spriteRect.height) +
+                "|relativeAspectError=" + Num(relativeAspectError));
             scratchArtOk &= sameArt;
         }
         if (entry.id == "G01")
@@ -646,7 +661,13 @@ internal static partial class ScratchGameFeelQA
             if (entry.demoEligible)
             {
                 var requiredIds = new HashSet<string>();
-                referencesOk = label != null && label.text.Contains(entry.title);
+                // The approved G07 title is intentionally authored on two lines.
+                // Keep its exact spelling and line break in both audit paths.
+                bool titleMatches = label != null && (entry.id == "G07"
+                    ? label.text == "Continuous\nScratch"
+                    : entry.id.StartsWith("G", StringComparison.Ordinal)
+                        ? label.text == entry.title : label.text.Contains(entry.title));
+                referencesOk = titleMatches;
                 foreach (string raw in (entry.prerequisites ?? "").Split(';'))
                 {
                     if (string.IsNullOrEmpty(raw)) continue;
@@ -686,11 +707,11 @@ internal static partial class ScratchGameFeelQA
                             actual.color == original.color;
                     }
                 }
-                TreeCheck("DEPENDENCY_REFERENCE_" + entry.id, referencesOk, "exact required names, counts, outlines and preserved card faces");
+                TreeCheck("DEPENDENCY_REFERENCE_" + entry.id, referencesOk, "title=" + titleMatches + "|required=" + string.Join(",", requiredIds) + "|exact required names, counts, outlines and preserved card faces");
             }
             bool fits = !entry.demoEligible || (referencesOk && TextFits(title) && TextFits(desc) && (string.IsNullOrWhiteSpace(status.text) || TextFits(status)) && TextFits(label));
             allFits &= fits;
-            if (!fits) rows.Add("HOVER_" + entry.id + ";WARN;title=" + TextFits(title) + "|desc=" + TextFits(desc) + "|status=" + TextFits(status) + "|card=" + TextFits(label));
+            if (!fits) rows.Add("HOVER_" + entry.id + ";WARN;references=" + referencesOk + "|title=" + TextFits(title) + "|desc=" + TextFits(desc) + "|status=" + TextFits(status) + "|card=" + TextFits(label));
             TreeCheck("NODE_" + entry.id, valid && (!entry.demoEligible || error <= 2f),
                 entry.demoEligible ? "position_error=" + Num(error) : "hidden full-game node; geometry not applicable");
             catalog &= valid && (entry.demoEligible || !skills.CanPurchase(entry.id));
