@@ -396,17 +396,23 @@ internal static partial class ScratchGameFeelQA
         var label = node.GetComponentInChildren<TMP_Text>(true);
         var state = node.transform.Find("CompactState")?.GetComponent<TMP_Text>();
         var icon = node.transform.Find("Icon")?.GetComponent<Image>();
-        bool ok = label != null && label.text == entry.title && TextFits(label) &&
-            state != null && state.text == "<b>" + word + "</b>" && TextFits(state) &&
+        bool ok = label != null && label.text == entry.title && TextFits(label) && label.textInfo.lineCount == 1 && label.fontSize >= 11f &&
+            state != null && state.text == "<b>" + word + "</b>" && TextFits(state) && state.textInfo.lineCount == 1 && state.fontSize >= 12f &&
             icon != null && icon.rectTransform.rect.width >= 75f && icon.rectTransform.rect.height >= 75f;
         for (int i = 0; i < entry.maxLevel; i++)
         {
             var pip = node.transform.Find("CompactLevel" + i)?.GetComponent<Image>();
-            ok &= pip != null && pip.gameObject.activeSelf && !pip.raycastTarget &&
-                ((Color32)pip.color).Equals(i < level ? new Color32(234,194,92,255) : new Color32(77,94,85,255));
+            ok &= pip != null && pip.gameObject.activeSelf && !pip.raycastTarget && pip.rectTransform.rect.height >= 14f &&
+                ((Color32)pip.color).Equals(i < level ? new Color32(234,194,92,255) : new Color32(100,125,111,255));
         }
         ok &= node.transform.Find("CompactLevel" + entry.maxLevel) == null;
+        string expectedArt = "Assets/Art/PhysicalPrint/Upgrades/" + entry.id + "_" + entry.title + ".png";
+        string actualArt = icon != null && icon.sprite != null ? AssetDatabase.GetAssetPath(icon.sprite) : "(missing)";
+        bool approvedArt = actualArt == expectedArt && AssetDatabase.LoadAssetAtPath<Sprite>(expectedArt) != null;
+        TreeCheck("APPROVED_GRATTATURA_SPRITE_" + entry.id, approvedArt,
+            "expected=" + expectedArt + "|actual=" + actualArt);
         TreeCheck("COMPACT_GRATTATURA_" + entry.id, ok, "title, icon, rectangular levels, state; no price or explanation");
+        ok &= approvedArt;
         return ok;
     }
 

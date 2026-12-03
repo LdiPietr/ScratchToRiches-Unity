@@ -45,7 +45,7 @@ internal static class ScratchSkillMapNodeView
             for (int i = 0; i < entry.maxLevel; i++)
             {
                 var pip = control.transform.Find("CompactLevel" + i)?.GetComponent<Image>();
-                if (pip != null) pip.color = i < level ? new Color32(234,194,92,255) : new Color32(77,94,85,255);
+                if (pip != null) pip.color = i < level ? new Color32(234,194,92,255) : new Color32(100,125,111,255);
             }
             return;
         }
