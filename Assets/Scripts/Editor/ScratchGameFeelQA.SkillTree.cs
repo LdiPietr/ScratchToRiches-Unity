@@ -429,9 +429,9 @@ internal static partial class ScratchGameFeelQA
         if (counts == null || counts.Length != 4)
         { TreeCheck("GRATTATURA_PURCHASE_SWEEP", false, "ticket milestone fixture unavailable"); yield break; }
 
-        counts[(int)Kind.Standard] = Mathf.Max(3, counts[(int)Kind.Standard]);
-        counts[(int)Kind.Fortunato] = 24;
-        counts[(int)Kind.Gold] = 5;
+        counts[(int)ScratchGameManager.TicketKind.Standard] = Mathf.Max(3, counts[(int)ScratchGameManager.TicketKind.Standard]);
+        counts[(int)ScratchGameManager.TicketKind.Fortunato] = 24;
+        counts[(int)ScratchGameManager.TicketKind.Gold] = 5;
         rows.Add("GRATTATURA_FIXTURE;INFO;synthetic ticket counts 3/24/5; real shop purchases; no real save writes");
         wallet.CreditForAutoplayTest(100000);
         flow.OpenShop();
@@ -448,6 +448,21 @@ internal static partial class ScratchGameFeelQA
             { TreeCheck("SWEEP_" + id, false, "missing catalog or card"); ok = false; continue; }
             bool scratch = id.StartsWith("G", StringComparison.Ordinal);
             int start = skills.GetLevel(id);
+            if (scratch && start == 0 && (id == "G07" || id == "G08"))
+            {
+                int tier = (int)(id == "G07" ? ScratchGameManager.TicketKind.Fortunato : ScratchGameManager.TicketKind.Gold);
+                int savedCount = counts[tier];
+                counts[tier] = id == "G07" ? 18 : 4;
+                ui.Refresh(); ui.RevealSkill(id);
+                int balance = wallet.Coins;
+                bool gated = skills.GetPurchaseStatus(id) == ScratchPurchaseStatus.MilestoneLocked &&
+                    !ui.QaClickSelectedPurchase() && !skills.TryPurchase(id) &&
+                    wallet.Coins == balance && skills.GetLevel(id) == 0;
+                TreeCheck("SWEEP_MILESTONE_" + id, gated, "one ticket below the required milestone; no debit or level gain");
+                ok &= gated;
+                counts[tier] = savedCount;
+                ui.Refresh();
+            }
             if (scratch && start > 0) rows.Add("SWEEP_" + id + ";INFO;already owned from earlier purchase stage: " + start);
             for (int level = start; level < entry.maxLevel; level++)
             {
@@ -455,6 +470,18 @@ internal static partial class ScratchGameFeelQA
                 Canvas.ForceUpdateCanvases();
                 int coins = wallet.Coins;
                 int price = skills.GetPrice(id);
+                if (scratch && level == start && coins > 0)
+                {
+                    bool emptied = wallet.TrySpendCoins(coins);
+                    ui.Refresh(); ui.RevealSkill(id);
+                    bool denied = emptied && skills.GetPurchaseStatus(id) == ScratchPurchaseStatus.InsufficientCoins &&
+                        !ui.QaClickSelectedPurchase() && !skills.TryPurchase(id) && wallet.Coins == 0 && skills.GetLevel(id) == level;
+                    TreeCheck("SWEEP_LOW_BALANCE_" + id, denied, "no debit or level gain on insufficient funds");
+                    ok &= denied;
+                    if (emptied) wallet.CreditForAutoplayTest(coins);
+                    ui.Refresh(); ui.RevealSkill(id);
+                    Canvas.ForceUpdateCanvases();
+                }
                 bool available = skills.GetPurchaseStatus(id) == ScratchPurchaseStatus.Available;
                 bool beforeUi = !scratch || AuditCardStatus(ui, card, entry, title, status, purchase);
                 bool clicked = available && ui.QaClickSelectedPurchase();
