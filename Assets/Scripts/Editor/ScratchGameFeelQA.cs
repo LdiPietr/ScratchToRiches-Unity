@@ -91,8 +91,11 @@ internal static partial class ScratchGameFeelQA
                 long bytes = File.Exists(video) ? new FileInfo(video).Length : 0;
                 if (bytes >= 4096 && ScratchAutoplayVideoBudget.TryDuration(video, out double duration))
                 {
-                    bool ok = stopOk && bytes < 400000000L && string.IsNullOrEmpty(failure) && passed == ExpectedCases;
-                    rows.Add("VIDEO;" + (ok ? "PASS" : "FAIL") + ";bytes=" + bytes + "|seconds=" + duration.ToString("F2", CultureInfo.InvariantCulture));
+                    bool videoOk = stopOk && bytes < 400000000L && duration > 0;
+                    bool ok = videoOk && string.IsNullOrEmpty(failure) && passed == ExpectedCases;
+                    rows.Add("VIDEO;" + (videoOk ? "PASS" : "FAIL") + ";bytes=" + bytes + "|seconds=" + duration.ToString("F2", CultureInfo.InvariantCulture) + "|recorderStopped=" + stopOk);
+                    rows.Add("FINAL_RESULT;" + (ok ? "PASS" : "FAIL") + ";qa=" + (string.IsNullOrEmpty(failure) && passed == ExpectedCases) + "|video=" + videoOk);
+                    if (!videoOk && string.IsNullOrEmpty(failure)) failure = "Video non valido";
                     Save();
                     validating = false;
                     if (ok) Debug.Log(TestName + " PASS: " + directory);
