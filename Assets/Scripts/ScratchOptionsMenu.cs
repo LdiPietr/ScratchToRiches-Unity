@@ -271,7 +271,7 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
         values[0].text=r.x+" x "+r.y;
         crtIndex=NearestCRT();
         values[1].text=CRTLevels[crtIndex]==crt.StrengthPercent?(crtIndex==0?"OFF":crtIndex==1?"SOFT":"RETRO"):crt.StrengthPercent+"%";
-        values[2].text=fullscreen?(en?"YES":"SI"):(en?"NO":"NO");
+        values[2].text=fullscreen?(en?"YES":"SÌ"):(en?"NO":"NO");
         values[3].text=en?"ENGLISH":"ITALIANO";
         for(int i=0;i<volume.Length;i++) volumeValues[i].text=volume[i]+"%";
     }
