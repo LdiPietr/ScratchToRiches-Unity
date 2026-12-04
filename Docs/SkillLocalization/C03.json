@@ -1,0 +1,27 @@
+{
+  "id": "C03",
+  "name": "FORTUNATO",
+  "note": "Reference strings for future full-game localization; current scene uses Italian.",
+  "locales": {
+    "it": {
+      "effect": "Alza la posta!",
+      "description": "Un nuovo biglietto, vincite ancora più ricche."
+    },
+    "en": {
+      "effect": "Raise the stakes!",
+      "description": "A new ticket, even greater rewards."
+    },
+    "fr": {
+      "effect": "Monte les enchères !",
+      "description": "Un nouveau ticket, des gains encore plus généreux."
+    },
+    "es": {
+      "effect": "¡Sube la apuesta!",
+      "description": "Un nuevo boleto, premios aún mayores."
+    },
+    "de": {
+      "effect": "Erhöhe den Einsatz!",
+      "description": "Ein neues Los, noch höhere Gewinne."
+    }
+  }
+}

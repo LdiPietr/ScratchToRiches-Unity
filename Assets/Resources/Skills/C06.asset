@@ -16,8 +16,8 @@ MonoBehaviour:
   data:
     id: "C06"
     branch: "Biglietti"
-    title: "Occhio di falco"
-    description: "Una volta per biglietto, clic destro (oppure CTRL+clic) su una casella ancora coperta per scegliere quale simbolo vedere in anteprima. Le 3 anteprime di C04 restano attive; non consuma una scelta o una grattata."
+    title: "HawkEye"
+    description: "Scopri una casella a tua scelta senza grattarla. Una volta per biglietto.\nClic destro o CTRL + clic"
     maxLevel: 1
     initialPrice: 288
     prerequisites: "C05:1"
