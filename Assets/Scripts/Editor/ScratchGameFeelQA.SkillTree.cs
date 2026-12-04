@@ -321,7 +321,7 @@ internal static partial class ScratchGameFeelQA
                 : float.PositiveInfinity;
             bool aspectOk = validSize && (selectedIcon.preserveAspect || relativeAspectError <= .01f);
             bool opticalTicketArt = entry.id == "C03" || entry.id == "C05" || entry.id == "C06";
-            bool opticalLayout = selectedIcon != null && Vector2.Distance(selectedIcon.rectTransform.sizeDelta, Vector2.one * (opticalTicketArt ? 92f : 84f)) < .01f &&
+            bool opticalLayout = selectedIcon != null && Vector2.Distance(selectedIcon.rectTransform.sizeDelta, Vector2.one * (opticalTicketArt || entry.id == "E01" ? 92f : 84f)) < .01f &&
                 (!opticalTicketArt || (effect != null && Mathf.Abs(effect.fontSize - 34f) < .01f));
             bool sameArt = sameSprite && aspectOk && opticalLayout;
             TreeCheck((entry.id[0] == 'C' ? "DETAIL_TICKET_MASTERY_SPRITE_" : entry.id[0] == 'E' ? "DETAIL_CASH_FLOW_SPRITE_" : "DETAIL_GRATTATURA_SPRITE_") + entry.id, sameArt,
@@ -415,12 +415,23 @@ internal static partial class ScratchGameFeelQA
                 case "E02": expectedTitle = "Golden Coppia"; expectedDescription = "Una coppia che vale oro."; expectedEffect = "Bonus coppia"; break;
                 case "E03": expectedTitle = "Golden Tris"; expectedDescription = "Tre is magic number"; expectedEffect = "Bonus tris"; break;
                 case "E04": expectedTitle = "Jackpot"; expectedDescription = "Il banco piange."; expectedEffect = "Bonus poker e cinquina"; break;
-                case "E05": expectedTitle = "Cash Back"; expectedDescription = "Non rimani mai a mani vuote."; expectedEffect = "Monete + 20% del costo dal liv. 1"; break;
-                case "E06": expectedTitle = "Hot Streak"; expectedDescription = "Più vinci di fila, più incassi."; expectedEffect = "+5% per vincita consecutiva"; break;
+                case "E05": expectedTitle = "Cash Back"; expectedDescription = "Non rimani mai a mani vuote."; expectedEffect = "Monete + quota del biglietto"; break;
+                case "E06": expectedTitle = "Hot Streak"; expectedDescription = "Più vinci di fila, più incassi."; expectedEffect = "Per vincita consecutiva"; break;
             }
+            if (entry.id == "E05") expectedDescription += "\n<size=85%>Rimborso se non vinci, a grattate concluse.</size>";
+            if (entry.id == "E06") expectedDescription += "\n<size=85%>Il bonus si azzera alla prima perdita.</size>";
             bool cashCopyOk = expectedTitle != null && title.text == "<b>" + expectedTitle + "</b>" &&
                 description != null && description.text == expectedDescription && effect != null && effect.text.Contains(expectedEffect);
-            if (entry.id == "E06") cashCopyOk &= effect != null && effect.text.Contains("+20%") && effect.text.Contains("reset alla perdita");
+            if (entry.id == "E05")
+            {
+                string Refund(int lv) => lv <= 0 ? "0" : (Mathf.Clamp(lv, 1, 2) * 3) + " + 20%";
+                bool max = state == ScratchPurchaseStatus.MaxLevel;
+                cashCopyOk &= max ? effect != null && effect.text.Contains(Refund(level)) :
+                    currentValue != null && futureValue != null && currentValue.gameObject.activeSelf &&
+                    currentValue.text.Contains(">" + Refund(level) + "</b>") &&
+                    futureValue.text.Contains(">" + Refund(level + 1) + "</b>");
+            }
+            if (entry.id == "E06") cashCopyOk &= effect != null && effect.text.Contains("<b>+5%</b>") && effect.text.Contains("max +20%");
             TreeCheck("CASH_FLOW_COPY_" + entry.id, cashCopyOk, "approved name, description and benefit in actual UI");
             ok &= cashCopyOk;
         }
@@ -461,7 +472,7 @@ internal static partial class ScratchGameFeelQA
         var label = node.GetComponentInChildren<TMP_Text>(true);
         var state = node.transform.Find("CompactState")?.GetComponent<TMP_Text>();
         var icon = node.transform.Find("Icon")?.GetComponent<Image>();
-        bool opticalTicketArt = entry.id == "C03" || entry.id == "C05" || entry.id == "C06";
+        bool opticalTicketArt = entry.id == "C03" || entry.id == "C05" || entry.id == "C06" || entry.id == "E01";
         bool ok = label != null && label.text == (entry.id == "G07" ? "Continuous\nScratch" : entry.title) && TextFits(label) && label.textInfo.lineCount == (entry.id == "G07" ? 2 : 1) && !label.enableAutoSizing && Mathf.Abs(label.fontSize - 17f) < .01f &&
             Vector2.Distance(label.rectTransform.anchoredPosition, new Vector2(93f, entry.id == "G07" ? -3f : -11f)) < .01f &&
             Mathf.Abs(label.rectTransform.rect.width - 120f) < .01f &&
@@ -477,6 +488,15 @@ internal static partial class ScratchGameFeelQA
                 ((Color32)pip.color).Equals(i < level ? new Color32(234,194,92,255) : new Color32(100,125,111,255));
         }
         ok &= node.transform.Find("CompactLevel" + entry.maxLevel) == null;
+        if (entry.id == "E02" && label != null)
+        {
+            var cardRect = node.transform as RectTransform;
+            label.ForceMeshUpdate();
+            Vector3 right = cardRect.InverseTransformPoint(label.rectTransform.TransformPoint(label.textBounds.max));
+            bool grace = Mathf.Abs(label.rectTransform.localScale.x - .88f) < .01f && cardRect.rect.xMax - right.x >= 8f;
+            TreeCheck("CASH_FLOW_GOLDEN_COPPIA_GRACE", grace, "minimum 8 px right margin on actual glyph bounds");
+            ok &= grace;
+        }
         TreeCheck((entry.id[0] == 'C' ? "COMPACT_TICKET_MASTERY_" : entry.id[0] == 'E' ? "COMPACT_CASH_FLOW_" : "COMPACT_GRATTATURA_") + entry.id, ok, "title, icon geometry, rectangular levels, state; no price or explanation");
         return ok;
     }
@@ -893,6 +913,9 @@ internal static partial class ScratchGameFeelQA
             var branchIcon = content.Find("BranchIcon_" + b)?.GetComponent<Image>();
             bool iconOk = branchIcon != null && branchIcon.gameObject.activeInHierarchy && !branchIcon.raycastTarget && branchIcon.preserveAspect && branchIcon.sprite != null &&
                 AssetDatabase.GetAssetPath(branchIcon.sprite) == (b == 2 ? "Assets/Art/PhysicalPrint/Economiy/03_Economia.png" : "Assets/Art/PhysicalPrint/Upgrades/BranchIcons/0" + (b + 1) + "_" + branchNames[b] + ".png");
+            if (b == 2)
+                iconOk &= branchIcon != null && Vector2.Distance(branchIcon.rectTransform.sizeDelta, Vector2.one * 76f) < .01f &&
+                    Vector2.Distance(branchIcon.rectTransform.anchoredPosition, new Vector2(0f, 309f)) < .01f;
             bool headerOk = header != null && TextFits(header.GetComponent<TMP_Text>()) && header.GetComponent<TMP_Text>().text == (b == 0 ? "SCRATCH POWER" : b == 1 ? "TICKET MASTERY" : b == 2 ? "CASH FLOW" : branchNames[b].ToUpperInvariant()) &&
                 (b > 2 || header.GetComponent<TMP_Text>().textInfo.lineCount == 1) &&
                 plate != null && Mathf.Abs(plate.rect.height - 128f) < .1f && body != null && Mathf.Abs(body.anchoredPosition.y - body.rect.height * .5f + 348f) < .1f;

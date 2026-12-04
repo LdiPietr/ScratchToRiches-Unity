@@ -4,14 +4,14 @@
   "note": "Reference strings for future full-game localization; current scene uses Italian.",
   "locales": {
     "it": {
-      "effect": "Monete + 20% del costo dal liv. 1",
+      "effect": "Monete + quota del biglietto",
       "description": "Non rimani mai a mani vuote.",
-      "condition": "Rimborso solo dopo tutte le grattate, se non hai vinto. La quota del prezzo è arrotondata in alto."
+      "condition": "Rimborso se non vinci, a grattate concluse."
     },
     "en": {
-      "effect": "Coins + 20% of ticket price from level 1",
+      "effect": "Coins + share of the ticket price",
       "description": "Never leave empty-handed.",
-      "condition": "Refund only after all picks are completed, if you did not win. The ticket-price portion is rounded up."
+      "condition": "Refund if you lose, after all picks are completed."
     }
   }
 }

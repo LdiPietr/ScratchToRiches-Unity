@@ -55,9 +55,10 @@ public sealed partial class ScratchSkillTreeUI
         var nextLevel = panel.Find("SkillNextLevel")?.GetComponent<TMP_Text>();
         var cost = panel.Find("SkillCost")?.GetComponent<TMP_Text>();
         bool opticalTicketArt = entry != null && (entry.id == "C03" || entry.id == "C05" || entry.id == "C06");
+        bool moneyRainArt = entry != null && entry.id == "E01";
         if (skillIcon != null)
         {
-            skillIcon.rectTransform.sizeDelta = Vector2.one * (opticalTicketArt ? 92f : 84f);
+            skillIcon.rectTransform.sizeDelta = Vector2.one * (opticalTicketArt || moneyRainArt ? 92f : 84f);
             skillIcon.enabled = entry != null;
             if (entry != null && byId.TryGetValue(entry.id, out var selectedNode))
                 skillIcon.sprite = selectedNode.transform.Find("Icon")?.GetComponent<Image>()?.sprite;
@@ -80,6 +81,8 @@ public sealed partial class ScratchSkillTreeUI
         var current = panel.Find("DetailCurrentValue")?.GetComponent<TMP_Text>();
         var future = panel.Find("DetailFutureValue")?.GetComponent<TMP_Text>();
         var comparison = panel.Find("DetailComparisonDivider")?.GetComponent<TMP_Text>();
+        bool cashRefund = !overview && !full && entry.id == "E05";
+        bool hotStreak = !overview && !full && entry.id == "E06";
         string effect = overview ? "" : full ? CompactDescription(entry) : NextEffect(entry.id, done ? Mathf.Max(0, owned - 1) : owned);
         var values = System.Text.RegularExpressions.Regex.Match(effect,
             @"^(.*?)([+\-]?\d+(?:[,.]\d+)?%?)\s*>\s*([+\-]?\d+(?:[,.]\d+)?%?)(.*)$");
@@ -99,10 +102,13 @@ public sealed partial class ScratchSkillTreeUI
         if (unit == "px raggio") unit = "Raggio della grattata (px)";
         else if (unit == "px iniziali") unit = "Raggio iniziale (px)";
         else if (unit == "px prima casella") unit = "Prima casella (px)";
+        // The refund includes a fixed ticket-price share starting at level one.
+        if (current != null) { current.fontSizeMin = cashRefund ? 28 : 32; current.fontSizeMax = cashRefund ? 28 : 36; }
+        if (future != null) { future.fontSizeMin = cashRefund ? 28 : 38; future.fontSizeMax = cashRefund ? 28 : 44; }
         if (compare)
         {
-            current.text = "<color=#D1DED3><b>" + (fanToggle ? "OFF" : values.Groups[2].Value) + "</b></color>";
-            future.text = "<color=#E9C879><b>" + (fanToggle ? "ON" : values.Groups[3].Value) + "</b></color>";
+            current.text = "<color=#D1DED3><b>" + (cashRefund ? RefundDisplay(owned) : fanToggle ? "OFF" : values.Groups[2].Value) + "</b></color>";
+            future.text = "<color=#E9C879><b>" + (cashRefund ? RefundDisplay(owned + 1) : fanToggle ? "ON" : values.Groups[3].Value) + "</b></color>";
             comparison.text = "<color=#E9C879>></color>";
         }
         if (nextLevel != null)
@@ -117,7 +123,9 @@ public sealed partial class ScratchSkillTreeUI
             else if (done && fanToggle)
                 nextLevel.text = "<color=#E9C879><b>ON</b></color>\n<size=55%><color=#D3E0D5>" + unit + "</color></size>";
             else if (done && values.Success)
-                nextLevel.text = "<color=#E9C879><b>" + values.Groups[3].Value + "</b></color>\n<size=55%><color=#D3E0D5>" + unit + "</color></size>";
+                nextLevel.text = "<color=#E9C879><b>" + (cashRefund ? RefundDisplay(owned) : values.Groups[3].Value) + "</b></color>\n<size=55%><color=#D3E0D5>" + unit + "</color></size>";
+            else if (hotStreak)
+                nextLevel.text = "<color=#E9C879><b>+5%</b></color>\n<size=55%><color=#D3E0D5>Per vincita consecutiva · max +20%</color></size>";
             else
                 nextLevel.text = overview ? "" : "<color=#E9C879><b>" + (done && effect.StartsWith("Sblocca ", StringComparison.Ordinal) ? effect.Substring(8) : effect) + "</b></color>";
         }
@@ -126,6 +134,8 @@ public sealed partial class ScratchSkillTreeUI
         var goalCaption = panel.Find("DetailGoalCaption")?.GetComponent<TMP_Text>();
         if (goalCaption != null) goalCaption.text = "PROSSIMO TRAGUARDO";
         selectedDescription.enabled = !full;
+        if (cashRefund) selectedDescription.text += "\n<size=85%>Rimborso se non vinci, a grattate concluse.</size>";
+        if (hotStreak) selectedDescription.text += "\n<size=85%>Il bonus si azzera alla prima perdita.</size>";
         selectedDescription.rectTransform.anchoredPosition = new Vector2(675, overview ? 48 : -42);
         selectedDescription.rectTransform.sizeDelta = new Vector2(410, overview ? 92 : 78);
         selectedDescription.fontSizeMin = overview ? 20 : 19;
@@ -441,6 +451,8 @@ public sealed partial class ScratchSkillTreeUI
         return "+" + (300.0 * Mathf.Clamp(level, 0, 2) / baseRadius).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + "%";
     }
 
+    private static string RefundDisplay(int level) => level <= 0 ? "0" : (Mathf.Clamp(level, 1, 2) * 3) + " + 20%";
+
     private string NextEffect(string id, int lv)
     {
         switch (id)
@@ -464,8 +476,8 @@ public sealed partial class ScratchSkillTreeUI
             case "E02": return "+" + (lv * 10) + "% > +" + ((lv + 1) * 10) + "% Bonus coppia";
             case "E03": return "+" + (lv * 15) + "% > +" + ((lv + 1) * 15) + "% Bonus tris";
             case "E04": return "+" + (lv * 20) + "% > +" + ((lv + 1) * 20) + "% Bonus poker e cinquina";
-            case "E05": return "+" + (lv * 3) + " > +" + ((lv + 1) * 3) + " Monete + 20% del costo dal liv. 1";
-            case "E06": return "+5% per vincita consecutiva\n<size=55%>Fino al +20% · reset alla perdita</size>";
+            case "E05": return "+" + (lv * 3) + " > +" + ((lv + 1) * 3) + " Monete + quota del biglietto";
+            case "E06": return "+5% per vincita consecutiva";
             case "F01": return "Peso favorito 1 > 1,15";
             case "F02": return "Peso favorito 1,15 > 1,35";
             case "F03": return "Peso favorito 1,35 > 1,60";
