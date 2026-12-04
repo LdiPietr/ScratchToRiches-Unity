@@ -37,7 +37,7 @@ internal static class ScratchSkillMapNodeView
         }
         TMP_Text smallLabel = control.GetComponentInChildren<TMP_Text>(true);
         var compact = control.transform.Find("CompactState");
-        if ((branch == 0 || branch == 1) && entry.demoEligible && compact != null)
+        if ((branch == 0 || branch == 1 || branch == 2) && entry.demoEligible && compact != null)
         {
             var stateLabel = compact.GetComponent<TMP_Text>();
             stateLabel.text = "<b>" + StatusText(status) + "</b>";
