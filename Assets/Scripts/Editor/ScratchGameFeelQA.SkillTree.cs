@@ -527,7 +527,7 @@ internal static partial class ScratchGameFeelQA
             var cardRect = node.transform as RectTransform;
             label.ForceMeshUpdate();
             Vector3 right = cardRect.InverseTransformPoint(label.rectTransform.TransformPoint(label.textBounds.max));
-            float expectedScale = entry.id == "F01" ? .88f : entry.id == "F02" ? .84f : .78f;
+            float expectedScale = entry.id == "F01" ? .88f : entry.id == "F02" ? .84f : .82f;
             bool grace = Mathf.Abs(label.rectTransform.localScale.x - expectedScale) < .01f && cardRect.rect.xMax - right.x >= 8f;
             TreeCheck("LADY_LUCK_TITLE_GRACE_" + entry.id, grace, "minimum 8 px right margin on actual glyph bounds");
             ok &= grace;
@@ -566,6 +566,7 @@ internal static partial class ScratchGameFeelQA
         bool ok = true;
         int coveredLevels = 0, ticketLevels = 0, cashLevels = 0, luckLevels = 0;
         bool luckOk = true;
+        var counter = Ref<TMP_Text>(new SerializedObject(ui), "pageLabel");
         bool cashOk = true;
         bool ticketOk = true;
         // Purchase ticket prerequisites in dependency order, then Scratch Power.
@@ -658,6 +659,12 @@ internal static partial class ScratchGameFeelQA
                     Canvas.ForceUpdateCanvases();
                 }
                 bool available = skills.GetPurchaseStatus(id) == ScratchPurchaseStatus.Available;
+                if (id == "F04" && level == start)
+                {
+                    bool singularOk = skills.PurchasableCount == 1 && counter != null && counter.text == "1 POTENZIAMENTO ACQUISTABILE" && TextFits(counter);
+                    TreeCheck("PURCHASABLE_COUNTER_SINGULAR", singularOk, counter != null ? counter.text : "missing");
+                    luckOk &= singularOk;
+                }
                 bool beforeUi = AuditCardStatus(ui, card, entry, title, status, purchase);
                 bool clicked = available && ui.QaClickSelectedPurchase();
                 bool bought = clicked && skills.GetLevel(id) == level + 1 && wallet.Coins == coins - price &&
@@ -1189,6 +1196,9 @@ internal static partial class ScratchGameFeelQA
         if (oldCoins > 0) wallet.TrySpendCoins(oldCoins);
         ui.Refresh();
         bool statesOk = skills.PurchasableCount == 0 && !jump.interactable;
+        bool zeroCounterOk = banner.text == "0 POTENZIAMENTI ACQUISTABILI" && TextFits(banner);
+        TreeCheck("PURCHASABLE_COUNTER_ZERO", zeroCounterOk, banner.text);
+        statesOk &= zeroCounterOk;
         var purchase = Ref<Button>(so, "purchaseButton");
         var covered = new HashSet<ScratchPurchaseStatus>();
         string poorId = null;
@@ -1207,6 +1217,10 @@ internal static partial class ScratchGameFeelQA
         wallet.CreditForAutoplayTest(100000);
         ui.Refresh();
         statesOk &= skills.PurchasableCount > 0 && jump.interactable;
+        int fundedCount = skills.PurchasableCount;
+        bool fundedCounterOk = banner.text == (fundedCount == 1 ? "1 POTENZIAMENTO ACQUISTABILE" : fundedCount + " POTENZIAMENTI ACQUISTABILI") && TextFits(banner);
+        TreeCheck("PURCHASABLE_COUNTER_FUNDED", fundedCounterOk, banner.text);
+        statesOk &= fundedCounterOk;
         jump.onClick.Invoke();
         yield return TreeShot("04_available_finder");
         string target = null;

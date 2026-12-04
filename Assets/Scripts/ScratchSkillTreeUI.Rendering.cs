@@ -23,7 +23,7 @@ public sealed partial class ScratchSkillTreeUI
 
         if (pageLabel != null)
         {
-            pageLabel.text = purchasableIds.Count + " POTENZIAMENTI ACQUISTABILI";
+            pageLabel.text = purchasableIds.Count == 1 ? "1 POTENZIAMENTO ACQUISTABILE" : purchasableIds.Count + " POTENZIAMENTI ACQUISTABILI";
             if (availableJumpButton != null)
                 availableJumpButton.interactable = purchasableIds.Count > 0;
         }
