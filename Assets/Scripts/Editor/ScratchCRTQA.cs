@@ -118,7 +118,7 @@ internal static class ScratchCRTQA
         Check("PREFERENCE_RELOAD", crt.StrengthPercent == 37);
         crt.ResetToDefault();
         Check("RESET_DEFAULT", crt.StrengthPercent == 82);
-        Check("V7_FINE_DETAIL_CONFIG", material.HasProperty("_FineDetail") && material.GetFloat("_FineDetail") >= .90f);
+        Check("V8_FINE_DETAIL_CONFIG", material.HasProperty("_FineDetail") && material.GetFloat("_FineDetail") >= .90f);
         Check("V5_SCANLINE_CONFIG", material.GetFloat("_Scanlines") >= .27f);
         Check("V5_BLOOM_HEADROOM_CONFIG", material.GetFloat("_Bloom") <= .13f && material.GetFloat("_Brightness") <= .15f);
         CheckSyntheticRaster(crt);
@@ -168,7 +168,7 @@ internal static class ScratchCRTQA
             readback = new Texture2D(w,h,TextureFormat.RGBA32,false);
             var shaderPath = AssetDatabase.GetAssetPath(crt.CRTMaterial.shader);
             var materialPath = AssetDatabase.GetAssetPath(crt.CRTMaterial);
-            Rows.Add("V7_RENDER_CONTEXT;INFO;shader=" + shaderPath + "|material=" + materialPath +
+            Rows.Add("V8_RENDER_CONTEXT;INFO;shader=" + shaderPath + "|material=" + materialPath +
                 "|hash=" + AssetDatabase.GetAssetDependencyHash(shaderPath) + "|gpu=" +
                 SystemInfo.graphicsDeviceType + "|colorSpace=" + QualitySettings.activeColorSpace);
             crt.SetStrengthPercent(82);
@@ -240,14 +240,14 @@ internal static class ScratchCRTQA
     {
         if (!original.HasProperty("_CRTDiagnostic"))
         {
-            Check("V7_GPU_DIAGNOSTIC_PROPERTY", false, "Shader lacks V7 probe property");
+            Check("V8_GPU_DIAGNOSTIC_PROPERTY", false, "Shader lacks V8 probe property");
             return;
         }
-        Check("V7_GPU_DIAGNOSTIC_PROPERTY", true);
+        Check("V8_GPU_DIAGNOSTIC_PROPERTY", true);
         var probe = new Material(original);
         try
         {
-            for (int mode = 1; mode <= 3; mode++)
+            for (int mode = 1; mode <= 4; mode++)
             {
                 probe.SetFloat("_CRTDiagnostic", mode);
                 Graphics.Blit(source, target, probe);
@@ -259,8 +259,16 @@ internal static class ScratchCRTQA
                 if (mode == 1)
                 {
                     Color32 c = pixels[(h/2)*w+w/2];
-                    Check("V7_GPU_SIGNATURE", Math.Abs(c.r-17)<=3 && Math.Abs(c.g-103)<=3 &&
-                        Math.Abs(c.b-211)<=3, c.r + "," + c.g + "," + c.b);
+                    Check("V8_GPU_SIGNATURE", Math.Abs(c.r-29)<=3 && Math.Abs(c.g-137)<=3 &&
+                        Math.Abs(c.b-223)<=3, c.r + "," + c.g + "," + c.b);
+                }
+                else if (mode == 4)
+                {
+                    Color32 even = pixels[540*w+320], odd = pixels[540*w+321], flat = pixels[540*w+960];
+                    Check("V8_GPU_RGB_NEIGHBOURS", even.r>=180 && odd.r>=180 &&
+                        even.g>=180 && odd.g>=180 && flat.r<=10 && flat.g<=10 &&
+                        even.b>=230 && odd.b>=230 && flat.b>=230,
+                        "even=" + even + "|odd=" + odd + "|flat=" + flat);
                 }
                 else
                 {
@@ -277,9 +285,9 @@ internal static class ScratchCRTQA
                     even /= count; odd /= count; flat /= count;
                     string detail = "even=" + F(even) + "|odd=" + F(odd) + "|flat=" + F(flat);
                     if (mode == 2)
-                        Check("V7_GPU_PROTECTION_MASK", even>=200 && odd>=200 && flat<=10, detail);
+                        Check("V8_GPU_PROTECTION_MASK", even>=200 && odd>=200 && flat<=10, detail);
                     else
-                        Check("V7_GPU_EXACT_SOURCE", Math.Abs(even-230)<=3 &&
+                        Check("V8_GPU_EXACT_SOURCE", Math.Abs(even-230)<=3 &&
                             Math.Abs(odd-30)<=3 && Math.Abs(flat-128)<=3, detail);
                 }
             }
