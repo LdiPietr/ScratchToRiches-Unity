@@ -1,5 +1,6 @@
 using UnityEngine;
 using System;
+using UnityEngine.UI;
 
 /// <summary>
 /// Global scratch configuration. Attach this to the Canvas containing the
@@ -7,7 +8,7 @@ using System;
 /// </summary>
 [DisallowMultipleComponent]
 [RequireComponent(typeof(Canvas))]
-public sealed class ScratchCellManager : MonoBehaviour
+public sealed partial class ScratchCellManager : MonoBehaviour
 {
     [Header("Settings shared by ALL cells")]
     [SerializeField, Range(1, 128)]
@@ -31,6 +32,8 @@ public sealed class ScratchCellManager : MonoBehaviour
     [SerializeField] private Sprite premiumCover;
 
     private Sprite activeCover;
+    private Sprite activeMask;
+    private Sprite cachedMask;
     private Sprite cachedSource;
     private int cachedResolution = -1;
     private Color32[] cachedPixels;
@@ -38,8 +41,10 @@ public sealed class ScratchCellManager : MonoBehaviour
     /// <summary>Classic uses brushed foil; Lucky and Golden use premium foil.</summary>
     public void PrepareCoverForTicket(ScratchGameManager.TicketKind kind)
     {
-        activeCover = kind == ScratchGameManager.TicketKind.Standard
-            ? brushedCover : premiumCover;
+        ScratchVintageTicketArt art = GetVintageArt(kind);
+        activeCover = art != null ? art.cover :
+            kind == ScratchGameManager.TicketKind.Standard ? brushedCover : premiumCover;
+        activeMask = art != null ? art.mask : null;
     }
 
     /// <summary>
@@ -51,13 +56,14 @@ public sealed class ScratchCellManager : MonoBehaviour
     {
         Sprite sprite = activeCover != null ? activeCover : brushedCover;
         if (cachedPixels != null && cachedResolution == textureResolution &&
-            cachedSource == sprite)
+            cachedSource == sprite && cachedMask == activeMask)
             return cachedPixels;
 
         int resolution = textureResolution;
         cachedPixels = new Color32[resolution * resolution];
         cachedResolution = resolution;
         cachedSource = sprite;
+        cachedMask = activeMask;
         Color32 backing = coatingColor;
         backing.a = 255;
 
@@ -77,6 +83,13 @@ public sealed class ScratchCellManager : MonoBehaviour
             return cachedPixels;
         }
 
+        if (activeMask != null && (activeMask.texture == null || !activeMask.texture.isReadable))
+        {
+            Debug.LogError("Vintage scratch mask must be readable.", this);
+            return cachedPixels; // fail closed, never turn a missing shaped mask into a rectangle
+        }
+        Color32[] maskPixels = activeMask != null ? activeMask.texture.GetPixels32() : null;
+        Rect maskRect = activeMask != null ? activeMask.textureRect : default;
         Rect rect = sprite.textureRect;
         Color32[] source = texture.GetPixels32();
         int texWidth = texture.width;
@@ -89,6 +102,14 @@ public sealed class ScratchCellManager : MonoBehaviour
             {
                 int sx = Mathf.Clamp(Mathf.FloorToInt(rect.xMin + (x + 0.5f) *
                     rect.width / resolution), 0, texWidth - 1);
+                int index = y * resolution + x;
+                if (maskPixels != null)
+                {
+                    int mw = activeMask.texture.width, mh = activeMask.texture.height;
+                    int mx = Mathf.Clamp(Mathf.FloorToInt(maskRect.xMin + (x + 0.5f) * maskRect.width / resolution), 0, mw - 1);
+                    int my = Mathf.Clamp(Mathf.FloorToInt(maskRect.yMin + (y + 0.5f) * maskRect.height / resolution), 0, mh - 1);
+                    if (maskPixels[my * mw + mx].a < 128) { cachedPixels[index] = new Color32(0, 0, 0, 0); continue; }
+                }
                 Color32 pixel = source[sy * texWidth + sx];
                 float a = pixel.a / 255f;
                 cachedPixels[y * resolution + x] = new Color32(
@@ -112,10 +133,10 @@ public sealed class ScratchCellManager : MonoBehaviour
     private ScratchGameManager game;
     private bool fanModeEnabled = true;
 
-    private int SkillLevel(ScratchSkillTree.SkillId id)
+    public double SkillValue(SkillStat stat, double initial = 0)
     {
         if (skills == null) skills = GetComponent<ScratchSkillTree>();
-        return skills != null ? skills.GetLevel(id) : 0;
+        return skills != null ? skills.Effect(stat, initial) : initial;
     }
 
     public int BrushRadius => brushRadius;
@@ -124,25 +145,25 @@ public sealed class ScratchCellManager : MonoBehaviour
         get
         {
             if (game == null) game = GetComponent<ScratchGameManager>();
-            int radius = brushRadius + 2 * SkillLevel(ScratchSkillTree.SkillId.G1);
+            int radius = Mathf.RoundToInt((float)SkillValue(SkillStat.ScratchRadius, brushRadius));
             if (game != null && game.TicketActive && game.SelectedCount <= 1)
-                radius += 3 * SkillLevel(ScratchSkillTree.SkillId.G5);
+                radius += Mathf.RoundToInt((float)SkillValue(SkillStat.FirstCellRadius));
             return Mathf.Clamp(radius, 1, 128);
         }
     }
 
-    public int FirstStrokeBonus => 4 * SkillLevel(ScratchSkillTree.SkillId.G2);
+    public int FirstStrokeBonus => Mathf.RoundToInt((float)SkillValue(SkillStat.FirstStrokeRadius));
     public int AdditionalScratchStripes =>
-        Mathf.Clamp(SkillLevel(ScratchSkillTree.SkillId.G3), 0, 2);
+        Mathf.Clamp(Mathf.RoundToInt((float)SkillValue(SkillStat.ExtraStripes)), 0, 16);
     public bool FanModeEnabled =>
-        SkillLevel(ScratchSkillTree.SkillId.G4) > 0 && fanModeEnabled;
+        SkillValue(SkillStat.Fan) > 0 && fanModeEnabled;
     public bool ContinuousDragEnabled =>
-        SkillLevel(ScratchSkillTree.SkillId.G7) > 0;
+        SkillValue(SkillStat.Continuous) > 0;
 
     private void Update()
     {
         // F toggles the manual fan; it never scratches autonomously.
-        if (Application.isPlaying && SkillLevel(ScratchSkillTree.SkillId.G4) > 0 &&
+        if (Application.isPlaying && SkillValue(SkillStat.Fan) > 0 &&
             Input.GetKeyDown(KeyCode.F))
             fanModeEnabled = !fanModeEnabled;
     }
@@ -160,7 +181,7 @@ public sealed class ScratchCellManager : MonoBehaviour
     }
     // G06 Bordo pulito: 85 -> 80 -> 75 percent; still requires a manual gesture.
     public float ScratchPercentage =>
-        Mathf.Clamp(scratchPercentage - 5f * SkillLevel(ScratchSkillTree.SkillId.G6), 1f, 100f);
+        Mathf.Clamp((float)SkillValue(SkillStat.ScratchThreshold, scratchPercentage), 1f, 100f);
     public int TextureResolution => textureResolution;
     public Color CoatingColor => coatingColor;
     public int CellCount => activeCells.Length;
@@ -173,6 +194,7 @@ public sealed class ScratchCellManager : MonoBehaviour
     private void Awake()
     {
         CollectCells();
+        PrepareCoverForTicket(ScratchGameManager.TicketKind.Standard);
     }
 
     /// <summary>
@@ -209,7 +231,7 @@ public sealed class ScratchCellManager : MonoBehaviour
     }
 
     /// <summary>Activates only authored scene cells. No runtime UI creation.</summary>
-    public bool ConfigureGrid(int side)
+    public bool ConfigureGrid(int side, ScratchGameManager.TicketKind kind = ScratchGameManager.TicketKind.Standard)
     {
         if (side < 3 || side > 5) return false;
         CollectCells();
@@ -221,6 +243,14 @@ public sealed class ScratchCellManager : MonoBehaviour
         }
         if (gridRoot == null) gridRoot = cells[0].transform.parent as RectTransform;
         if (gridRoot == null) return false;
+        PrepareCoverForTicket(kind);
+        ScratchVintageTicketArt art = GetVintageArt(kind);
+        if (HasVintageArt && (art == null || !art.IsValid(required)))
+        {
+            Debug.LogError("Vintage ticket geometry or artwork missing for " + kind, this);
+            return false;
+        }
+        if (art != null) ApplyVintageBoard(art);
         const float total = 532f;
         const float gap = 12f;
         float size = (total - (side - 1) * gap) / side;
@@ -234,9 +264,14 @@ public sealed class ScratchCellManager : MonoBehaviour
                 RectTransform rect = cells[i].GetComponent<RectTransform>();
                 rect.SetParent(gridRoot, false);
                 rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
-                rect.anchoredPosition = new Vector2((i % side - (side - 1) * 0.5f) * step,
-                    ((side - 1) * 0.5f - i / side) * step);
-                rect.localScale = Vector3.one * (size / 124f);
+                if (art != null)
+                    cells[i].ApplyVintageVisuals(art, i, vintageScale);
+                else
+                {
+                    rect.anchoredPosition = new Vector2((i % side - (side - 1) * 0.5f) * step,
+                        ((side - 1) * 0.5f - i / side) * step);
+                    rect.localScale = Vector3.one * (size / 124f);
+                }
                 activeCells[i] = cells[i];
             }
             if (cells[i].gameObject.activeSelf != show)

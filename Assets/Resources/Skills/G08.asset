@@ -1,0 +1,52 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6d8d6943095046bfa4252c9db363fa31, type: 3}
+  m_Name: G08
+  m_EditorClassIdentifier: 
+  included: 1
+  data:
+    id: "G08"
+    branch: "Grattatura"
+    title: "Titan Scratch"
+    description: "Scatena una grattata titanica. Una carica immediata, poi una ogni 5 caselle completate. SHIFT + gratta per usarla."
+    maxLevel: 1
+    initialPrice: 416
+    prerequisites: "G07:1;G05:1;C05:1"
+    phase: "Demo · 16–21′"
+    kind: "Game changer"
+    demoEligible: 1
+    source: "Nuovo (vecchio G8 spostato in G14)"
+    test: "1 carica immediata; ricarica ogni 5 caselle, utilizzabile con input manuale; nessun autoplay; Attivazione facoltativa durante i Dorati del finale; 8 biglietti finali dopo F04."
+    note: "Capstone demo manuale V2: la carica immediata evita che l’effetto resti invisibile. Nessun payout falsificato."
+    chapter: 5
+    requiredFortunato: 0
+    requiredGold: 5
+    sortOrder: 7
+    effects:
+    - stat: 8
+      operation: 2
+      value: 1
+    - stat: 9
+      operation: 2
+      value: 2.5
+    - stat: 10
+      operation: 2
+      value: 3
+    - stat: 11
+      operation: 2
+      value: 3
+    - stat: 12
+      operation: 2
+      value: 5
+    - stat: 13
+      operation: 2
+      value: 1

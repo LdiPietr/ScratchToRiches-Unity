@@ -1,0 +1,32 @@
+{
+  "id": "C06",
+  "name": "Hawk Eye",
+  "note": "Reference strings for future full-game localization; current scene uses Italian.",
+  "locales": {
+    "it": {
+      "effect": "Un'occhiata gratis",
+      "description": "Scopri una casella a tua scelta senza grattarla. Una volta per biglietto.",
+      "control": "Clic destro o CTRL + clic"
+    },
+    "en": {
+      "effect": "A free peek",
+      "description": "Reveal a cell of your choice without scratching it. Once per ticket.",
+      "control": "Right-click or CTRL + click"
+    },
+    "fr": {
+      "effect": "Un coup d'œil gratuit",
+      "description": "Découvre une case de ton choix sans la gratter. Une fois par ticket.",
+      "control": "Clic droit ou CTRL + clic"
+    },
+    "es": {
+      "effect": "Un vistazo gratis",
+      "description": "Descubre una casilla a tu elección sin rasparla. Una vez por boleto.",
+      "control": "Clic derecho o CTRL + clic"
+    },
+    "de": {
+      "effect": "Ein Gratisblick",
+      "description": "Decke ein Feld deiner Wahl auf, ohne es freizukratzen. Einmal pro Los.",
+      "control": "Rechtsklick oder STRG + Klick"
+    }
+  }
+}

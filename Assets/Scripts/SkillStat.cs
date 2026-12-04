@@ -1,0 +1,2 @@
+// Serialized values: append new targets, never reorder.
+public enum SkillStat { None, ScratchRadius, FirstCellRadius, FirstStrokeRadius, ExtraStripes, Fan, Continuous, ScratchThreshold, TitanEnabled, TitanRadiusMultiplier, TitanExtraStripes, TitanCapacity, TitanRechargeCells, TitanInitialCharges, PreviewCount, FortunatoUnlocked, GoldUnlocked, DiamondUnlocked, ManualPreview, ExtraPicks, BaseReward, PairBonus, TripleBonus, PokerBonus, RefundFlat, RefundRate, StreakBonus, FavoredWeight, JollyEnabled, JollyChance, JollyGuarantees }

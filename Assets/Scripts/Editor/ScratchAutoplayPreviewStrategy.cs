@@ -10,7 +10,7 @@ using UnityEngine;
 /// RANDOM tickets only. The policy reads ONLY fully scratched and explicitly
 /// previewed symbols via ScratchCell.TryGetVisibleSymbol().
 ///
-/// The 4-7 symbol labels within each ticket pool are exchangeable, so unseen labels are represented
+/// The seven symbol labels are exchangeable, so unseen labels are represented
 /// as a single "new label" outcome in the recurrence. For the Diamond's
 /// randomly chosen four-of-seven pool, the posterior predictive probability
 /// of each already-observed symbol is 1/4; total probability of a new symbol
@@ -68,12 +68,11 @@ internal static class ScratchAutoplayPreviewStrategy
         int activeSymbolPoolSize, double[] payoutByMultiplicity, System.Random rng)
     {
         if (cells == null || rng == null || remainingPicks < 1 ||
-            (activeSymbolPoolSize < 4 || activeSymbolPoolSize > 7) ||
+            (activeSymbolPoolSize != 4 && activeSymbolPoolSize != 7) ||
             payoutByMultiplicity == null || payoutByMultiplicity.Length < 6)
             throw new ArgumentException("Invalid strategy parameters.");
 
         int[] revealed = new int[SymbolTypes];
-        int scratchedJollies = 0;
         int[] previews = new int[SymbolTypes];
         var labels = new Dictionary<string, int>(StringComparer.Ordinal);
         var visibleCells = new List<ScratchCell>[SymbolTypes];
@@ -91,8 +90,6 @@ internal static class ScratchAutoplayPreviewStrategy
             {
                 if (!cell.TryGetVisibleSymbol(out symbol))
                     throw new InvalidOperationException("Completed cell lacks visible symbol: " + cell.name);
-                // Joker is a wildcard, not an eighth normal pool symbol.
-                if (symbol == "JOLLY") { scratchedJollies++; continue; }
                 int id = IdOf(symbol, labels);
                 revealed[id]++;
             }
@@ -110,15 +107,6 @@ internal static class ScratchAutoplayPreviewStrategy
         }
 
         int knownDistinct = labels.Count;
-        // Approximate an already-scratched Joker by crediting the strongest
-        // visible normal symbol. This uses only public scratch/preview data.
-        if (scratchedJollies > 0 && knownDistinct > 0)
-        {
-            int strongest = 0;
-            for (int i = 1; i < knownDistinct; i++)
-                if (revealed[i] > revealed[strongest]) strongest = i;
-            revealed[strongest] += scratchedJollies;
-        }
         if (knownDistinct > activeSymbolPoolSize)
             throw new InvalidOperationException("Visible symbols exceed the ticket's distinct symbol pool.");
         if (remainingPicks > visibleCount + opaqueCells.Count)
@@ -253,11 +241,11 @@ internal static class ScratchAutoplayPreviewStrategy
         if (remaining <= 0 || (opaqueCount == 0 && !HasPreviews(previews, known)))
             return TerminalPayout(revealed, payouts);
 
-        // 8^14 * 8 * 26 * 7 fits in 64-bit; six picks require a radix above six.
+        // 6^14 * 8 * 26 * 6 fits in 64-bit and avoids per-node string allocation.
         long key = 0L;
-        for (int i = 0; i < SymbolTypes; i++) key = key * 8L + revealed[i];
-        for (int i = 0; i < SymbolTypes; i++) key = key * 8L + previews[i];
-        key = ((key * 8L + known) * 26L + opaqueCount) * 7L + remaining;
+        for (int i = 0; i < SymbolTypes; i++) key = key * 6L + revealed[i];
+        for (int i = 0; i < SymbolTypes; i++) key = key * 6L + previews[i];
+        key = ((key * 8L + known) * 26L + opaqueCount) * 6L + remaining;
 
         if (memo.TryGetValue(key, out double cached))
             return cached;
@@ -295,8 +283,8 @@ internal static class ScratchAutoplayPreviewStrategy
     }
 
     /// <summary>Pure, fast Editor validation; no Unity scene or player save required.</summary>
-    [MenuItem("Tools/Scratch to Riches/Test strategia anteprime")]
-    private static void RunDecisionTests()
+    // Internal regression self-test; not a separate user-facing menu item.
+    internal static void RunDecisionTests()
     {
         double[] payout = { 0, 0, 2, 3, 4, 5 };
         int failed = 0;

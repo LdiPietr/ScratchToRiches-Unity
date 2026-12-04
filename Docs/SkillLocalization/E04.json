@@ -1,0 +1,15 @@
+{
+  "id": "E04",
+  "name": "Jackpot",
+  "note": "Reference strings for future full-game localization; current scene uses Italian.",
+  "locales": {
+    "it": {
+      "effect": "Bonus poker e cinquina",
+      "description": "Il banco piange."
+    },
+    "en": {
+      "effect": "Four- and five-match bonus",
+      "description": "Make the house cry."
+    }
+  }
+}

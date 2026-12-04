@@ -7,11 +7,11 @@ using UnityEngine.UI;
 /// Scene-authored ticket animations and player-invoked shop overlay. No countdown.
 /// </summary>
 [DisallowMultipleComponent]
-public sealed class ScratchFlowPresentation : MonoBehaviour
+public sealed partial class ScratchFlowPresentation : MonoBehaviour
 {
     private enum Phase
     {
-        Idle, TicketEntering, TicketLive, TicketLeaving,
+        Idle, TicketEntering, TicketLive, TicketResult, TicketLeaving,
         Choosing, CurtainDescending, CurtainVisible, CurtainAscending
     }
 
@@ -31,6 +31,32 @@ public sealed class ScratchFlowPresentation : MonoBehaviour
     [SerializeField] private CanvasGroup ticketCanvasGroup;
     [SerializeField] private Button primaryActionButton;
     [SerializeField] private Button shopButton;
+    [SerializeField] private Button nextTicketButton;
+    [SerializeField] private TMP_Text nextTicketLabel;
+    [SerializeField] private Button repeatTicketButton, resultUpgradesButton;
+    [SerializeField] private TMP_Text repeatTicketLabel, resultUpgradesLabel;
+    private ScratchSkillTree resultSkills;
+    [Header("Authored result popup")]
+    [SerializeField] private GameObject resultPopup;
+    [SerializeField] private RectTransform resultPopupPanel;
+    [SerializeField] private Image resultDimmer;
+    [SerializeField] private CanvasGroup resultCardGroup, rewardHeaderGroup, rewardValueGroup, rewardActionsGroup;
+    [SerializeField] private TMP_Text resultPopupHeading, resultPopupAmount;
+    [SerializeField] private TMP_Text resultOutcomeLabel, resultPopupUnit, resultPopupNet;
+    [SerializeField] private Image[] resultMatchIcons = new Image[5];
+    [SerializeField] private Sprite resultJollySprite;
+    [SerializeField] private GameObject resultUpgradeBadge;
+    [SerializeField] private TMP_Text resultUpgradeCount;
+    private float resultDepartureStarted = -1f;
+    public bool ShowingTicketArtwork => ShowingTicketHud && !ResultPopupVisible;
+    private ScratchWinJuice resultJuice;
+    private float resultReadyAt, resultOpenedAt;
+    private Vector2 nextTicketHome;
+    public bool HasResultPopup => resultPopup != null;
+    public RectTransform RewardFlightOrigin => ResultPopupVisible && resultPopupAmount != null
+        ? resultPopupAmount.rectTransform : null;
+    public bool ResultPopupVisible => resultPopup != null && resultPopup.activeInHierarchy &&
+        (resultPopupPanel == null || resultPopupPanel.gameObject.activeInHierarchy);
     [SerializeField, Range(0.1f, 1.2f)] private float ticketTravelDuration = 0.36f;
 
     [Header("Full-screen skill curtain")]
@@ -55,10 +81,19 @@ public sealed class ScratchFlowPresentation : MonoBehaviour
     private string previousRight;
 
     public bool CanScratch => phase == Phase.TicketLive;
+    public bool ShowingResult => phase == Phase.TicketResult;
+    public bool CanAcknowledgeResult => !previewingResult && ShowingResult && !game.TicketActive &&
+        (!HasResultPopup || (ResultPopupVisible && (rewardActionsGroup == null || rewardActionsGroup.interactable)));
+    public bool CanOpenShop => game != null && !game.TicketActive && game.WaitingForTicketChoice &&
+        phase == Phase.Choosing;
     public bool ShopOpen => phase == Phase.CurtainDescending || phase == Phase.CurtainVisible || phase == Phase.CurtainAscending;
     public bool ShopVisible => phase == Phase.CurtainVisible;
     public bool ShopContentVisible => ShopVisible && shopContent != null && shopContent.activeInHierarchy;
     public bool CanShowTicketChoices => phase == Phase.Choosing;
+    public bool ShowingSelectionBackdrop => phase == Phase.Choosing ||
+        phase == Phase.CurtainDescending || phase == Phase.CurtainAscending;
+    public bool ShowingTicketHud => phase == Phase.TicketEntering || phase == Phase.TicketLive ||
+        phase == Phase.TicketResult || phase == Phase.TicketLeaving;
 
     private void Awake()
     {
@@ -69,7 +104,7 @@ public sealed class ScratchFlowPresentation : MonoBehaviour
         if (curtainRect != null) curtainHome = curtainRect.anchoredPosition;
 
         if (ticketArtwork != null && ticketArtworkSprites != null &&
-            ticketArtworkSprites.Length == 3)
+            ticketArtworkSprites.Length >= 3)
             ticketArtwork.sprite = ticketArtworkSprites[0];
         ApplyCellFrames(ScratchGameManager.TicketKind.Standard);
         UpdateTicketTypeLabel(ScratchGameManager.TicketKind.Standard);
@@ -77,17 +112,22 @@ public sealed class ScratchFlowPresentation : MonoBehaviour
         if (curtainObject != null) curtainObject.SetActive(false);
         if (ticketCanvasGroup != null)
         {
-            ticketCanvasGroup.alpha = 1f;
+            ticketCanvasGroup.alpha = 0f;
             ticketCanvasGroup.blocksRaycasts = false;
         }
         if (continueButton != null) continueButton.interactable = false;
+        resultSkills = GetComponent<ScratchSkillTree>();
+        resultJuice = GetComponent<ScratchWinJuice>();
+        if (nextTicketButton != null)
+            nextTicketHome = ((RectTransform)nextTicketButton.transform).anchoredPosition;
+        HideResultActions();
     }
 
     private void Start()
     {
         if (game == null || economy == null || ticketChooser == null ||
             ticketTransform == null || ticketCanvasGroup == null ||
-            curtainObject == null || shopContent == null || curtainRect == null || continueButton == null || shopButton == null ||
+            curtainObject == null || shopContent == null || curtainRect == null || continueButton == null || shopButton == null || nextTicketButton == null || nextTicketLabel == null ||
             !shopContent.transform.IsChildOf(curtainRect))
         {
             Debug.LogError("ScratchFlowPresentation: missing scene references.", this);
@@ -99,6 +139,11 @@ public sealed class ScratchFlowPresentation : MonoBehaviour
         economy.Changed += UpdateInformation;
         continueButton.onClick.AddListener(ContinueAfterUpgrades);
         shopButton.onClick.AddListener(OpenShop);
+        nextTicketButton.onClick.AddListener(ContinueAfterResult);
+        if (repeatTicketButton != null) repeatTicketButton.onClick.AddListener(RepeatAfterResult);
+        if (resultUpgradesButton != null) resultUpgradesButton.onClick.AddListener(OpenUpgradesAfterResult);
+        economy.Changed += RefreshResultActions;
+        if (resultSkills != null) resultSkills.Changed += RefreshResultActions;
         subscribed = true;
         UpdateInformation();
         HandleGameChanged();
@@ -111,22 +156,56 @@ public sealed class ScratchFlowPresentation : MonoBehaviour
         economy.Changed -= UpdateInformation;
         continueButton.onClick.RemoveListener(ContinueAfterUpgrades);
         shopButton.onClick.RemoveListener(OpenShop);
+        nextTicketButton.onClick.RemoveListener(ContinueAfterResult);
+        if (repeatTicketButton != null) repeatTicketButton.onClick.RemoveListener(RepeatAfterResult);
+        if (resultUpgradesButton != null) resultUpgradesButton.onClick.RemoveListener(OpenUpgradesAfterResult);
+        economy.Changed -= RefreshResultActions;
+        if (resultSkills != null) resultSkills.Changed -= RefreshResultActions;
     }
 
     private void Update()
     {
         UpdateInformation();
-        if (shopButton != null) shopButton.interactable = phase == Phase.Idle || phase == Phase.TicketLive || phase == Phase.Choosing;
+        TickResultPopup();
+        if (shopButton != null) shopButton.interactable = CanOpenShop;
     }
 
     private void HandleGameChanged()
     {
         UpdateInformation();
 
-        if (ShopOpen) return;
+        if (ShopOpen || previewingResult) return;
+        if (ShowingResult) RefreshResultActions();
+        if (!game.TicketActive && (phase == Phase.TicketLive || phase == Phase.TicketEntering) && game.State != ScratchGameManager.RoundState.Ready)
+        {
+            StopMotion();
+            ShowTicketResult();
+            return;
+        }
+
+        if (game.State == ScratchGameManager.RoundState.Ready)
+        {
+            StopMotion();
+            seenTicketNumber = 0;
+            HideResultActions();
+            phase = Phase.Choosing;
+            ticketCanvasGroup.alpha = 0f;
+            ticketCanvasGroup.blocksRaycasts = false;
+            ticketChooser.Refresh();
+            return;
+        }
 
         if (game.State != ScratchGameManager.RoundState.Playing)
             return;
+
+        if (game.WaitingForTicketChoice && phase == Phase.Idle)
+        {
+            phase = Phase.Choosing;
+            ticketCanvasGroup.alpha = 0f;
+            ticketCanvasGroup.blocksRaycasts = false;
+            ticketChooser.Refresh();
+            return;
+        }
 
         if (game.TicketActive && seenTicketNumber != game.TicketNumber)
         {
@@ -141,12 +220,7 @@ public sealed class ScratchFlowPresentation : MonoBehaviour
             StopMotion();
             motion = StartCoroutine(FlyInTicket());
         }
-        else if (!game.TicketActive &&
-            (phase == Phase.TicketLive || phase == Phase.TicketEntering))
-        {
-            StopMotion();
-            motion = StartCoroutine(FlyOutTicket());
-        }
+
     }
 
     private void UpdateTicketTypeLabel(ScratchGameManager.TicketKind kind)
@@ -161,7 +235,7 @@ public sealed class ScratchFlowPresentation : MonoBehaviour
         int index = Mathf.Clamp((int)kind, 0, 2);
         if (cellFrameSprites == null || cellFrameSprites.Length != 3) return;
         ScratchCellManager manager = GetComponent<ScratchCellManager>();
-        if (manager == null) return;
+        if (manager == null || manager.HasVintageArt) return;
         foreach (ScratchCell cell in manager.ActiveCells)
         {
             Image frame = cell.GetComponent<Image>();
@@ -175,173 +249,4 @@ public sealed class ScratchFlowPresentation : MonoBehaviour
         if (motion != null) StopCoroutine(motion);
         motion = null;
     }
-
-    private IEnumerator FlyInTicket()
-    {
-        phase = Phase.TicketEntering;
-        ticketChooser.Refresh();
-        ticketCanvasGroup.blocksRaycasts = false;
-        // Keep the ticket fully opaque from its first visible frame. Fading a
-        // CanvasGroup containing BOTH the silver scratch coat and the hidden
-        // symbol images makes each layer translucent independently, exposing
-        // the symbols through the foil until the fly-in finishes.
-        // Animate only movement, rotation and scale, never group opacity.
-        ticketCanvasGroup.alpha = 1f;
-        if (primaryActionButton != null) primaryActionButton.interactable = false;
-        Vector2 start = ticketHome + new Vector2(0f, -35f);
-        Quaternion startRotation = Quaternion.Euler(0f, 0f, -3f);
-        float t = 0f;
-        while (t < ticketTravelDuration)
-        {
-            t += Time.unscaledDeltaTime;
-            float a = EaseOut(Mathf.Clamp01(t / ticketTravelDuration));
-            ticketTransform.anchoredPosition = Vector2.LerpUnclamped(start, ticketHome, a);
-            ticketTransform.localRotation = Quaternion.SlerpUnclamped(startRotation, Quaternion.identity, a);
-            ticketTransform.localScale = Vector3.one * Mathf.Lerp(0.84f, 1f, a);
-            yield return null;
-        }
-
-        ticketTransform.anchoredPosition = ticketHome;
-        ticketTransform.localRotation = Quaternion.identity;
-        ticketTransform.localScale = Vector3.one;
-        ticketCanvasGroup.alpha = 1f;
-        phase = Phase.TicketLive;
-        ticketCanvasGroup.blocksRaycasts = true;
-        if (primaryActionButton != null && game.TicketActive &&
-            game.State == ScratchGameManager.RoundState.Playing)
-            primaryActionButton.interactable = true;
-        motion = null;
-    }
-
-    private IEnumerator FlyOutTicket()
-    {
-        phase = Phase.TicketLeaving;
-        ticketCanvasGroup.blocksRaycasts = false;
-        if (primaryActionButton != null) primaryActionButton.interactable = false;
-        ticketChooser.Refresh();
-        Vector2 start = ticketTransform.anchoredPosition;
-        Quaternion startRotation = ticketTransform.localRotation;
-        Vector3 startScale = ticketTransform.localScale;
-        float startAlpha = ticketCanvasGroup.alpha;
-        float t = 0f;
-
-        while (t < ticketTravelDuration)
-        {
-            t += Time.unscaledDeltaTime;
-            float a = EaseIn(Mathf.Clamp01(t / ticketTravelDuration));
-            ticketTransform.anchoredPosition = Vector2.LerpUnclamped(start,
-                ticketHome + new Vector2(0f, -35f), a);
-            ticketTransform.localRotation = Quaternion.SlerpUnclamped(startRotation,
-                Quaternion.Euler(0f, 0f, 3f), a);
-            ticketTransform.localScale = Vector3.LerpUnclamped(startScale, Vector3.one * 0.78f, a);
-            ticketCanvasGroup.alpha = Mathf.Lerp(startAlpha, 0f, a);
-            yield return null;
-        }
-
-        ticketCanvasGroup.alpha = 0f;
-        motion = null;
-        if (game.WaitingForTicketChoice)
-        {
-            phase = Phase.Choosing;
-            ticketChooser.Refresh();
-        }
-        else
-            phase = Phase.Idle;
-    }
-
-    public void OpenShop()
-    {
-        if (ShopOpen || (phase != Phase.Idle && phase != Phase.TicketLive && phase != Phase.Choosing))
-            return;
-        phaseBeforeShop = phase;
-        StopMotion();
-        motion = StartCoroutine(DescendCurtain());
-    }
-
-    private IEnumerator DescendCurtain()
-    {
-        phase = Phase.CurtainDescending;
-        if (primaryActionButton != null) primaryActionButton.interactable = false;
-        ticketChooser.Refresh();
-        if (!shopContent.activeSelf) shopContent.SetActive(true);
-        curtainObject.SetActive(true);
-        continueButton.interactable = false;
-        curtainRect.anchoredPosition = curtainHome + new Vector2(0f, 1200f);
-        float t = 0f;
-        while (t < curtainTravelDuration)
-        {
-            t += Time.unscaledDeltaTime;
-            float a = EaseOut(Mathf.Clamp01(t / curtainTravelDuration));
-            curtainRect.anchoredPosition = Vector2.LerpUnclamped(
-                curtainHome + new Vector2(0f, 1200f), curtainHome, a);
-            yield return null;
-        }
-        curtainRect.anchoredPosition = curtainHome;
-        phase = Phase.CurtainVisible;
-        continueButton.interactable = true;
-        motion = null;
-    }
-
-    public void ContinueAfterUpgrades()
-    {
-        if (phase != Phase.CurtainVisible) return;
-
-        StopMotion();
-        motion = StartCoroutine(RaiseCurtainAndReturn());
-    }
-
-    private IEnumerator RaiseCurtainAndReturn()
-    {
-        phase = Phase.CurtainAscending;
-        continueButton.interactable = false;
-        float t = 0f;
-        while (t < curtainTravelDuration)
-        {
-            t += Time.unscaledDeltaTime;
-            float a = EaseIn(Mathf.Clamp01(t / curtainTravelDuration));
-            curtainRect.anchoredPosition = Vector2.LerpUnclamped(
-                curtainHome, curtainHome + new Vector2(0f, 1200f), a);
-            yield return null;
-        }
-        curtainObject.SetActive(false);
-        curtainRect.anchoredPosition = curtainHome;
-        phase = phaseBeforeShop;
-        ticketCanvasGroup.blocksRaycasts = phase == Phase.TicketLive;
-        if (primaryActionButton != null)
-            primaryActionButton.interactable = game.State == ScratchGameManager.RoundState.Ready
-                || (game.TicketActive && phase == Phase.TicketLive);
-        ticketChooser.Refresh();
-        motion = null;
-    }
-
-    private void UpdateInformation()
-    {
-        if (game == null || economy == null) return;
-        string left = (game.State == ScratchGameManager.RoundState.Ready ? "PRONTO A PARTIRE" : "GIOCO CONTINUO") + "\n" +
-            "SENZA LIMITE DI TEMPO\n\n" +
-            $"BIGLIETTO N. {(game.TicketNumber == 0 ? "-" : game.TicketNumber.ToString())}\n" +
-            $"BIGLIETTI FINITI  {game.TicketsCompleted}\n\n" +
-            $"SCELTE  {game.SelectedCount}/{game.MaxScratches}\n" +
-            $"GRATTATE  {game.RevealedCount}/{game.MaxScratches}";
-        string right = $"IN GIOCO\n{ScratchGameManager.TicketDisplayName(game.CurrentTicketKind)} " +
-            $"{game.CurrentGridSide}x{game.CurrentGridSide}\n\n" +
-            $"PREMIO BASE  {game.TicketPrize(game.CurrentTicketKind)}\n" +
-            $"ULTIMA VINCITA  +{game.TicketPayout}\n" +
-            $"BIGLIETTI SBLOCCATI  {(game.IsTicketUnlocked(ScratchGameManager.TicketKind.Fortunato) ? 2 : 1) + (game.IsTicketUnlocked(ScratchGameManager.TicketKind.Gold) ? 1 : 0) + (game.IsTicketUnlocked(ScratchGameManager.TicketKind.Diamond) ? 1 : 0)} / 4\n\n" +
-            $"IL TUO BOTTINO  {economy.Coins:N0}";
-
-        if (leftInformation != null && left != previousLeft)
-        {
-            previousLeft = left;
-            leftInformation.text = left;
-        }
-        if (rightInformation != null && right != previousRight)
-        {
-            previousRight = right;
-            rightInformation.text = right;
-        }
-    }
-
-    private static float EaseOut(float x) => 1f - Mathf.Pow(1f - x, 3f);
-    private static float EaseIn(float x) => x * x * x;
 }

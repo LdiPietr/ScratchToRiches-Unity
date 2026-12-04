@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6d8d6943095046bfa4252c9db363fa31, type: 3}
+  m_Name: A07
+  m_EditorClassIdentifier: 
+  included: 1
+  data:
+    id: "A07"
+    branch: "Automazione"
+    title: "Grattata in serie"
+    description: "Con toggle gratta automaticamente tutte le celle selezionate manualmente dal giocatore."
+    maxLevel: 1
+    initialPrice: 11000
+    prerequisites: "A05:1"
+    phase: "Completo · late"
+    kind: "Svolta"
+    demoEligible: 0
+    source: "Nuovo"
+    test: "I selettori sono manuali e rimane l’opzione di grattare da soli"
+    note: ""
+    chapter: 7
+    requiredFortunato: 0
+    requiredGold: 0
+    sortOrder: 86

@@ -1,56 +1,68 @@
+using System;
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// GDD V2: five authored branch tabs and eight authored reusable slot views.
-/// Pages expose all 90 catalog nodes without creating UI at runtime.
-/// Holding a node purchases only an implemented, demo-eligible effect.
+/// EXPERIMENTAL: one navigable, scroll-zoomable map with 90 scene-authored
+/// square skill icons. Every hover displays full details in the fixed panel
+/// beneath the map; holding the hovered icon buys exactly one level.
+/// This component never instantiates any UI or GameObject at runtime.
 /// </summary>
 [DisallowMultipleComponent]
-public sealed class ScratchSkillTreeUI : MonoBehaviour
+public sealed partial class ScratchSkillTreeUI : MonoBehaviour
 {
     [Header("Managers")]
     [SerializeField] private ScratchSkillTree skills;
     [SerializeField] private ScratchEconomyManager economy;
     [SerializeField] private ScratchGameManager game;
 
-    [Header("Five authored tree tabs")]
+    // Keep old scene references serialized but inactive. Branch navigation and
+    // pagination have been replaced with one 90-node authored map.
+    [Header("Legacy authored controls (inactive in map mode)")]
     [SerializeField] private Button[] branchButtons = new Button[5];
     [SerializeField] private TMP_Text[] branchLabels = new TMP_Text[5];
     [SerializeField] private Image[] branchIcons = new Image[5];
-
-    [Header("Eight reusable authored slots per page")]
     [SerializeField] private Button[] nodeButtons = new Button[8];
     [SerializeField] private TMP_Text[] nodeLabels = new TMP_Text[8];
     [SerializeField] private Image[] nodeIcons = new Image[8];
-    [SerializeField] private Sprite[] upgradeSprites = new Sprite[32];
-
-    [Header("Authored page navigation")]
     [SerializeField] private Button previousPageButton;
     [SerializeField] private Button nextPageButton;
     [SerializeField] private TMP_Text pageLabel;
 
-    [Header("Authored details and purchase display")]
+    [Header("Fixed hover information panel")]
     [SerializeField] private TMP_Text selectedTitle;
     [SerializeField] private TMP_Text selectedDescription;
     [SerializeField] private TMP_Text statusLabel;
     [SerializeField] private Button purchaseButton;
     [SerializeField] private TMP_Text purchaseLabel;
 
-    private int branchIndex;
-    private int pageIndex;
-    private int selectedSlot;
-    private bool subscribed;
-    private const int PageSize = 8;
+    [Header("Authored map")]
+    [SerializeField] private Button nucleusButton;
+    [SerializeField] private TMP_Text nucleusLabel;
+    [SerializeField] private ScratchRadialLinks radialLinks;
+    [SerializeField] private ScratchRadialMapNavigation navigation;
 
-    private static readonly Color[] branchColors =
+    private ScratchHoldToBuy[] authoredMapNodes;
+    private readonly Dictionary<string, ScratchHoldToBuy> byId =
+        new Dictionary<string, ScratchHoldToBuy>(StringComparer.Ordinal);
+    private string hoveredId;
+    private int branchIndex;
+    private bool subscribed;
+    // All 90 authored nodes remain visible; this index is ONLY a navigation aid.
+    private readonly List<string> purchasableIds = new List<string>(25);
+    private int availableFocusIndex = -1;
+    [SerializeField] private Button availableJumpButton;
+    private ScratchFlowPresentation flow;
+
+    private static readonly Color[] BranchColors =
     {
-        new Color(0.26f, 0.71f, 1.00f),
-        new Color(0.90f, 0.35f, 0.95f),
-        new Color(1.00f, 0.72f, 0.29f),
-        new Color(0.33f, 0.94f, 0.60f),
-        new Color(0.63f, 0.70f, 0.96f)
+        new Color(0.28f, 0.58f, 0.87f), // Grattatura: blue
+        new Color(0.88f, 0.66f, 0.31f), // Biglietti: gold
+        new Color(0.31f, 0.75f, 0.48f), // Economia: green
+        new Color(0.83f, 0.39f, 0.64f), // Fortuna: magenta
+        new Color(0.55f, 0.48f, 0.85f)  // Automazione: violet
     };
 
     private void Awake()
@@ -63,224 +75,216 @@ public sealed class ScratchSkillTreeUI : MonoBehaviour
     private void Start()
     {
         if (skills == null || economy == null || game == null ||
-            branchButtons == null || branchButtons.Length != 5 ||
-            branchLabels == null || branchLabels.Length != 5 ||
-            nodeButtons == null || nodeButtons.Length != PageSize ||
-            nodeLabels == null || nodeLabels.Length != PageSize ||
-            previousPageButton == null || nextPageButton == null || pageLabel == null)
+            navigation == null || nucleusButton == null || nucleusLabel == null ||
+            selectedTitle == null || selectedDescription == null || statusLabel == null)
         {
-            Debug.LogError("ScratchSkillTreeUI V2: missing authored tab/page references; run the scene audit.", this);
+            Debug.LogError("Scratch radial map: missing authored references. Run Audit V2 Scene.", this);
             enabled = false;
             return;
         }
 
-        for (int i = 0; i < ScratchSkillCatalogV2.BranchCount; i++)
+        // The map is under the shop Canvas, not under the GameManager
+        // transform that holds this script. Search the explicitly assigned
+        // authored viewport, otherwise zero controls are discovered.
+        var all = navigation.GetComponentsInChildren<ScratchHoldToBuy>(true);
+        var nodes = new List<ScratchHoldToBuy>(90);
+        foreach (ScratchHoldToBuy control in all)
         {
-            int branch = i;
-            branchButtons[i].onClick.AddListener(() => SelectBranch(branch));
+            if (string.IsNullOrEmpty(control.StableSkillId)) continue;
+            if (ScratchSkillCatalogV2.Find(control.StableSkillId) == null) { control.gameObject.SetActive(false); continue; }
+            if (byId.ContainsKey(control.StableSkillId))
+            {
+                Debug.LogError("Duplicate radial skill control: " + control.StableSkillId, control);
+                enabled = false;
+                return;
+            }
+            byId.Add(control.StableSkillId, control);
+            nodes.Add(control);
         }
-        for (int i = 0; i < PageSize; i++)
+        authoredMapNodes = nodes.ToArray();
+        foreach (var entry in ScratchSkillCatalogV2.All)
+            if ((!ScratchSkillTree.DemoEdition || entry.demoEligible) && !byId.ContainsKey(entry.id))
+                Debug.LogWarning("Skill requires a scene-authored card: " + entry.id, this);
+
+        nucleusButton.onClick.AddListener(GoToCore);
+        flow = game.GetComponent<ScratchFlowPresentation>();
+        // The availability navigator and typography are serialized in the scene.
+        if (availableJumpButton == null || pageLabel == null ||
+            availableJumpButton.gameObject != pageLabel.gameObject)
         {
-            int slot = i;
-            nodeButtons[i].onClick.AddListener(() => SelectSlot(slot));
+            Debug.LogError("Scratch radial map: missing authored availability button.", this);
+            nucleusButton.onClick.RemoveListener(GoToCore);
+            enabled = false;
+            return;
         }
-        previousPageButton.onClick.AddListener(PreviousPage);
-        nextPageButton.onClick.AddListener(NextPage);
-        if (purchaseButton != null) purchaseButton.gameObject.SetActive(false);
+        availableJumpButton.onClick.AddListener(JumpToNextPurchase);
         skills.Changed += Refresh;
         economy.Changed += Refresh;
         game.Changed += Refresh;
         subscribed = true;
+        if (purchaseButton != null)
+        {
+            purchaseButton.gameObject.SetActive(true);
+            purchaseButton.onClick.AddListener(PurchaseSelected);
+        }
         Refresh();
     }
 
     private void OnDestroy()
     {
+        if (purchaseButton != null) purchaseButton.onClick.RemoveListener(PurchaseSelected);
+        if (availableJumpButton != null)
+            availableJumpButton.onClick.RemoveListener(JumpToNextPurchase);
         if (!subscribed) return;
         skills.Changed -= Refresh;
         economy.Changed -= Refresh;
         game.Changed -= Refresh;
-        for (int i = 0; i < branchButtons.Length; i++)
-            if (branchButtons[i] != null) branchButtons[i].onClick.RemoveAllListeners();
-        for (int i = 0; i < nodeButtons.Length; i++)
-            if (nodeButtons[i] != null) nodeButtons[i].onClick.RemoveAllListeners();
-        if (previousPageButton != null) previousPageButton.onClick.RemoveAllListeners();
-        if (nextPageButton != null) nextPageButton.onClick.RemoveAllListeners();
+        nucleusButton.onClick.RemoveListener(GoToCore);
     }
 
-    public int BranchIndex => branchIndex;
-    public int PageIndex => pageIndex;
-
-    public void SelectBranch(int branch)
+    private void Update()
     {
-        branchIndex = Mathf.Clamp(branch, 0, ScratchSkillCatalogV2.BranchCount - 1);
-        pageIndex = 0;
-        selectedSlot = 0;
-        Refresh();
+        // Keyboard shortcut is active only when the shop is actually visible.
+        if (flow != null && flow.ShopVisible && Input.GetKeyDown(KeyCode.Tab))
+            JumpToNextPurchase();
     }
+
+    /// <summary>
+    /// Find the next actually affordable node (not merely chapter-unlocked).
+    /// Never purchases automatically. Reuses the original radial camera.
+    /// The top banner is also clickable for players who do not use hotkeys.
+    /// </summary>
+    public void JumpToNextPurchase()
+    {
+        if (purchasableIds.Count == 0) return;
+        int currentlySelected = purchasableIds.IndexOf(hoveredId);
+        if (currentlySelected >= 0) availableFocusIndex = currentlySelected;
+        availableFocusIndex = (availableFocusIndex + 1) % purchasableIds.Count;
+        string id = purchasableIds[availableFocusIndex];
+        // A map zoomed out to show all 90 nodes makes the target unreadable.
+        // Restore a practical inspection zoom ONLY when using the finder.
+        navigation.SetZoom(Mathf.Max(navigation.Zoom, 0.95f), Vector2.zero);
+        RevealSkill(id);
+#if UNITY_EDITOR
+        ScratchManualTelemetry.Emit("AVAILABLE_JUMP", "id=" + id +
+            "|available=" + purchasableIds.Count);
+#endif
+    }
+
+    private static bool IsMajorUnlock(string id) =>
+        id == "C03" || id == "C05" || id == "G08" || id == "F04";
+
+    // New skills first, major unlocks ahead of extra levels. No forced build.
+    private int ComparePurchasable(string a, string b)
+    {
+        int newA = skills.GetLevel(a) == 0 ? 0 : 1;
+        int newB = skills.GetLevel(b) == 0 ? 0 : 1;
+        if (newA != newB) return newA.CompareTo(newB);
+        int mainA = IsMajorUnlock(a) ? 0 : 1;
+        int mainB = IsMajorUnlock(b) ? 0 : 1;
+        if (mainA != mainB) return mainA.CompareTo(mainB);
+        return string.CompareOrdinal(a, b);
+    }
+
+    // Compatibility APIs for legacy editor tools; no page or tab changes.
+    public int BranchIndex => branchIndex;
+    public int PageIndex => 0;
+    public bool RadialOverview => true;
+    public void OpenOverview() => GoToCore();
+    public void SelectBranch(int branch) => branchIndex = Mathf.Clamp(branch, 0, 4);
+    public void PreviousPage() { }
+    public void NextPage() { }
 
     public void SelectSlot(int slot)
     {
-        if (slot < 0 || slot >= PageSize || EntryForSlot(slot) == null) return;
-        selectedSlot = slot;
-        Refresh();
+        ScratchSkillCatalogV2.Entry entry = ScratchSkillCatalogV2.At(branchIndex, slot);
+        if (entry != null) HoverSkill(entry.id);
     }
-
-    private int PageCount => (ScratchSkillCatalogV2.CountForBranch(branchIndex) + PageSize - 1) / PageSize;
-
-    public void PreviousPage()
-    {
-        if (pageIndex <= 0) return;
-        pageIndex--;
-        selectedSlot = 0;
-        Refresh();
-    }
-
-    public void NextPage()
-    {
-        if (pageIndex >= PageCount - 1) return;
-        pageIndex++;
-        selectedSlot = 0;
-        Refresh();
-    }
-
-    private ScratchSkillCatalogV2.Entry EntryForSlot(int slot) =>
-        ScratchSkillCatalogV2.At(branchIndex, pageIndex * PageSize + slot);
-
-    private ScratchSkillCatalogV2.Entry SelectedEntry => EntryForSlot(selectedSlot);
 
     public bool CanHoldPurchase(int slot)
     {
-        ScratchSkillCatalogV2.Entry entry = slot >= 0 && slot < PageSize ? EntryForSlot(slot) : null;
-        return entry != null && skills != null && skills.CanPurchase(entry.id);
+        ScratchSkillCatalogV2.Entry entry = ScratchSkillCatalogV2.At(branchIndex, slot);
+        return entry != null && CanPurchaseSkill(entry.id);
     }
 
     public void PurchaseHeldNode(int slot)
     {
-        if (!CanHoldPurchase(slot)) return;
-        SelectSlot(slot);
-        ScratchSkillCatalogV2.Entry entry = SelectedEntry;
-        if (entry != null && skills.TryPurchase(entry.id)) Refresh();
+        ScratchSkillCatalogV2.Entry entry = ScratchSkillCatalogV2.At(branchIndex, slot);
+        if (entry != null) PurchaseHeldSkill(entry.id);
     }
 
     public void PurchaseSelected()
     {
-        ScratchSkillCatalogV2.Entry entry = SelectedEntry;
-        if (entry != null && skills.TryPurchase(entry.id)) Refresh();
+        if (flow == null || !flow.ShopVisible || purchaseButton == null || !purchaseButton.interactable) return;
+        if (!string.IsNullOrEmpty(hoveredId)) PurchaseHeldSkill(hoveredId);
     }
 
-    private string Status(ScratchSkillCatalogV2.Entry entry, int level)
+#if UNITY_EDITOR
+    public bool QaClickSelectedPurchase()
     {
-        if (entry == null) return string.Empty;
-        if (ScratchSkillTree.DemoEdition && !entry.demoEligible)
-            return "VERSIONE COMPLETA";
-        if (!ScratchSkillCatalogV2.EffectImplemented(entry.id))
-            return "NON ANCORA IMPLEMENTATO";
-        if (level >= entry.maxLevel) return "AL MASSIMO";
-        if (!skills.RequirementsMet(entry.id)) return "REQUISITI MANCANTI";
-        if (economy.Coins < skills.GetPrice(entry.id)) return "MONETE INSUFFICIENTI";
-        return "TIENI PREMUTO - " + skills.GetPrice(entry.id).ToString("N0");
+        if (purchaseButton == null || !purchaseButton.isActiveAndEnabled || !purchaseButton.interactable || flow == null || !flow.ShopVisible) return false;
+        purchaseButton.onClick.Invoke();
+        return true;
+    }
+#endif
+
+    public bool CanPurchaseSkill(string id) =>
+        skills != null && skills.CanPurchase(id);
+
+    public void PurchaseHeldSkill(string id)
+    {
+        if (!CanPurchaseSkill(id)) return;
+        if (skills.TryPurchase(id)) HoverSkill(id);
     }
 
-    public void Refresh()
+    public void HoverSkill(string id)
     {
-        if (skills == null || economy == null || game == null ||
-            nodeButtons == null || nodeButtons.Length != PageSize)
-            return;
-        for (int b = 0; b < ScratchSkillCatalogV2.BranchCount; b++)
-        {
-            if (branchLabels != null && b < branchLabels.Length && branchLabels[b] != null)
-            {
-                branchLabels[b].text = ScratchSkillCatalogV2.BranchNames[b];
-                branchLabels[b].color = b == branchIndex
-                    ? new Color(0.30f, 0.19f, 0.10f) : new Color(0.17f, 0.17f, 0.20f);
-            }
-            if (branchIcons != null && b < branchIcons.Length && branchIcons[b] != null)
-                branchIcons[b].color = b == branchIndex ? Color.white :
-                    new Color(1f, 1f, 1f, 0.65f);
-            if (branchButtons[b] != null && branchButtons[b].targetGraphic is Image image)
-                image.color = b == branchIndex
-                    ? new Color(1f, 0.91f, 0.68f)
-                    : new Color(0.91f, 0.89f, 0.83f);
-        }
+        if (ScratchSkillCatalogV2.Find(id) == null) return;
+#if UNITY_EDITOR
+        if (hoveredId != id)
+            ScratchManualTelemetry.Emit("SKILL_HOVER", "id=" + id);
+#endif
+        hoveredId = id;
+        DrawDetails();
+    }
 
-        for (int i = 0; i < PageSize; i++)
-        {
-            ScratchSkillCatalogV2.Entry entry = EntryForSlot(i);
-            bool exists = entry != null;
-            if (nodeButtons[i] != null)
-                nodeButtons[i].gameObject.SetActive(exists);
-            if (!exists) continue;
+    public void ClearHoverSkill(string id)
+    {
+        if (hoveredId != id) return;
+        hoveredId = null;
+        DrawDetails();
+    }
 
-            int level = skills.GetLevel(entry.id);
-            bool fullOnly = ScratchSkillTree.DemoEdition && !entry.demoEligible;
-            bool implemented = ScratchSkillCatalogV2.EffectImplemented(entry.id);
-            bool requirements = skills.RequirementsMet(entry.id);
-            if (nodeLabels[i] != null)
-                nodeLabels[i].text = entry.id + "  " + entry.title.ToUpperInvariant() +
-                    "  " + level + "/" + entry.maxLevel + "\n" + Status(entry, level);
-            if (nodeIcons != null && i < nodeIcons.Length && nodeIcons[i] != null)
-            {
-                // Temporary scene-authored placeholders. The GDD's 90 unique
-                // artworks will replace these before publishing the demo.
-                // Resolve the artwork from the stable ID, not the display
-                // slot: C03 now appears before C02 in the ticket branch.
-                int ordinal = 1;
-                if (entry.id.Length >= 2)
-                    int.TryParse(entry.id.Substring(1), out ordinal);
-                int artIndex = branchIndex == 4 ? 7 :
-                    branchIndex * 8 + Mathf.Clamp((ordinal - 1) % 8, 0, 7);
-                if (upgradeSprites != null && artIndex >= 0 &&
-                    artIndex < upgradeSprites.Length)
-                    nodeIcons[i].sprite = upgradeSprites[artIndex];
-                nodeIcons[i].color = fullOnly
-                    ? new Color(1f, 1f, 1f, 0.42f)
-                    : !implemented ? new Color(1f, 1f, 1f, 0.60f)
-                    : !requirements ? new Color(1f, 1f, 1f, 0.72f)
-                    : Color.white;
-            }
-            if (nodeButtons[i] != null && nodeButtons[i].targetGraphic is Image background)
-                background.color = i == selectedSlot
-                    ? new Color(1f, 0.91f, 0.69f)
-                    : fullOnly ? new Color(0.67f, 0.68f, 0.72f)
-                    : !implemented ? new Color(0.85f, 0.80f, 0.71f)
-                    : level >= entry.maxLevel ? new Color(0.85f, 0.94f, 0.79f)
-                    : !requirements ? new Color(0.79f, 0.78f, 0.75f)
-                    : Color.white;
-        }
+    public void RevealSkill(string id)
+    {
+        ScratchSkillCatalogV2.Entry entry = ScratchSkillCatalogV2.Find(id);
+        if (entry == null) return;
+        hoveredId = id;
+        branchIndex = BranchOf(id);
+        if (byId.TryGetValue(id, out var node)) navigation.RevealNode(node.GetComponent<RectTransform>());
+        DrawDetails();
+    }
 
-        if (pageLabel != null)
-            pageLabel.text = "PAGINA " + (pageIndex + 1) + "/" + PageCount +
-                "   |   " + ScratchSkillCatalogV2.CountForBranch(branchIndex) + " ABILITA'";
-        if (previousPageButton != null) previousPageButton.interactable = pageIndex > 0;
-        if (nextPageButton != null) nextPageButton.interactable = pageIndex < PageCount - 1;
+    private void GoToCore()
+    {
+        hoveredId = null;
+        availableFocusIndex = -1;
+        navigation.CenterOn(Vector2.zero);
+        navigation.ResetColumns();
+        DrawDetails();
+    }
 
-        ScratchSkillCatalogV2.Entry selected = SelectedEntry;
-        if (selected == null) return;
-        int owned = skills.GetLevel(selected.id);
-        if (selectedTitle != null)
-            selectedTitle.text = selected.id + "   " + selected.title.ToUpperInvariant() +
-                "   " + owned + "/" + selected.maxLevel;
-        if (selectedDescription != null)
+    private static int BranchOf(string id)
+    {
+        if (string.IsNullOrEmpty(id)) return 0;
+        switch (id[0])
         {
-            selectedDescription.text = selected.description;
-            if (selected.id == "G04")
-                selectedDescription.text += "\nTasto F: attiva/disattiva il ventaglio.";
-            else if (selected.id == "G08")
-                selectedDescription.text += "\nSHIFT + grattatura: usa una carica Titanico.";
-            else if (selected.id == "F04")
-                selectedDescription.text += "\nIl JOLLY vale solo se grattato, non basta vederlo.";
+            case 'G': return 0;
+            case 'C': return 1;
+            case 'E': return 2;
+            case 'F': return 3;
+            case 'A': return 4;
+            default: return 0;
         }
-        if (statusLabel != null)
-        {
-            string status = Status(selected, owned);
-            if (status == "REQUISITI MANCANTI")
-                status = skills.RequirementText(selected.id);
-            statusLabel.text = status;
-        }
-        if (purchaseLabel != null)
-            purchaseLabel.text = Status(selected, owned);
-        if (purchaseButton != null)
-            purchaseButton.interactable = skills.CanPurchase(selected.id);
     }
 }

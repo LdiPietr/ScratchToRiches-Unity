@@ -1,0 +1,32 @@
+{
+  "id": "C11",
+  "name": "Extra Pick",
+  "note": "Reference strings for future full-game localization; current scene uses Italian.",
+  "comparison": {
+    "from": 3,
+    "to": 5,
+    "step": 1
+  },
+  "locales": {
+    "it": {
+      "effect": "Caselle grattabili",
+      "description": "Gratta una casella in più."
+    },
+    "en": {
+      "effect": "Scratchable cells",
+      "description": "Scratch one extra cell."
+    },
+    "fr": {
+      "effect": "Cases à gratter",
+      "description": "Gratte une case de plus."
+    },
+    "es": {
+      "effect": "Casillas para raspar",
+      "description": "Raspa una casilla más."
+    },
+    "de": {
+      "effect": "Kratzbare Felder",
+      "description": "Kratze ein Feld mehr frei."
+    }
+  }
+}

@@ -25,21 +25,20 @@ public static class ScratchSkillCatalogV2
         public string source;
         public string test;
         public string note;
-    }
-
-    [Serializable]
-    private sealed class Root
-    {
-        public int version;
-        public int skillCount;
-        public Entry[] skills;
+        [Range(1, 8)] public int chapter = 1;
+        [Min(0)] public int requiredFortunato;
+        [Min(0)] public int requiredGold;
+        public int sortOrder;
+        public SkillEffect[] effects = Array.Empty<SkillEffect>();
     }
 
     private static Entry[] entries;
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetCache() { entries = null; byId = null; }
     private static Dictionary<string, Entry> byId;
     private static readonly string[] branchPrefixes = { "G", "C", "E", "F", "A" };
     public static readonly string[] BranchNames =
-        { "GRATTA!", "BIGLIETTI!", "INCASSA!", "FORTUNA!", "AUTOMAZIONE" };
+        { "SCRATCH POWER", "TICKET MASTERY", "CASH FLOW", "LADY LUCK", "AUTOMAZIONE" };
 
     public static IReadOnlyList<Entry> All
     {
@@ -48,20 +47,29 @@ public static class ScratchSkillCatalogV2
 
     public static int BranchCount => 5;
 
-    public static int CountForBranch(int branch) =>
-        branch >= 0 && branch < BranchCount ? (branch == 4 ? 10 : 20) : 0;
+    public static int CountForBranch(int branch)
+    {
+        EnsureLoaded();
+        if (branch < 0 || branch >= BranchCount) return 0;
+        int count = 0;
+        foreach (var e in entries) if (e.id.StartsWith(branchPrefixes[branch], StringComparison.Ordinal)) count++;
+        return count;
+    }
 
     public static Entry At(int branch, int position)
     {
         EnsureLoaded();
-        if (branch < 0 || branch >= BranchCount || position < 0 ||
-            position >= CountForBranch(branch))
-            return null;
-        // Fortunato (C03) now comes before the second preview (C02).
-        // Keep stable skill IDs unchanged so existing saves remain valid.
-        if (branch == 1 && position == 1) return Find("C03");
-        if (branch == 1 && position == 2) return Find("C02");
-        return Find(branchPrefixes[branch] + (position + 1).ToString("D2"));
+        if (branch < 0 || branch >= BranchCount || position < 0) return null;
+        var list = new List<Entry>();
+        foreach (var e in entries) if (e.id.StartsWith(branchPrefixes[branch], StringComparison.Ordinal)) list.Add(e);
+        if (branch == 1) list.Sort((a,b) => TicketOrder(a).CompareTo(TicketOrder(b)));
+        return position < list.Count ? list[position] : null;
+    }
+
+    private static int TicketOrder(Entry e)
+    {
+        switch (e.id) { case "C03": return 2; case "C02": return 3; case "C11": return 4; case "C04": return 11; }
+        return int.TryParse(e.id.Substring(1), out int n) ? n : e.sortOrder;
     }
 
     public static Entry Find(string id)
@@ -90,43 +98,30 @@ public static class ScratchSkillCatalogV2
     public static void EnsureLoaded()
     {
         if (entries != null) return;
-        TextAsset asset = Resources.Load<TextAsset>("SkillCatalogV2");
-        if (asset == null)
-            throw new InvalidOperationException(
-                "Missing Assets/Resources/SkillCatalogV2.json. No skill purchases are allowed.");
-
-        Root root = JsonUtility.FromJson<Root>(asset.text);
-        if (root == null || root.version != 2 || root.skills == null ||
-            root.skills.Length != 90 || root.skillCount != 90)
-            throw new InvalidOperationException("Invalid GDD V2 skill catalog.");
-
+        var assets = Resources.LoadAll<ScratchSkillDefinition>("Skills");
+        var list = new List<Entry>();
         var ids = new Dictionary<string, Entry>(StringComparer.Ordinal);
-        int demo = 0;
-        int[] branches = new int[5];
-        for (int i = 0; i < root.skills.Length; i++)
+        foreach (var asset in assets)
         {
-            Entry entry = root.skills[i];
-            if (entry == null || string.IsNullOrEmpty(entry.id) ||
+            if (asset == null || !asset.included) continue;
+            var entry = asset.data;
+            if (entry == null || string.IsNullOrEmpty(entry.id) || entry.id.Length < 2 ||
+                Array.IndexOf(branchPrefixes, entry.id.Substring(0, 1)) < 0 ||
                 string.IsNullOrEmpty(entry.title) || entry.maxLevel <= 0 ||
-                entry.initialPrice <= 0 || ids.ContainsKey(entry.id))
-                throw new InvalidOperationException("Invalid skill at row " + i);
+                entry.initialPrice <= 0 || entry.chapter < 1 || entry.chapter > 8 || ids.ContainsKey(entry.id))
+                throw new InvalidOperationException("Invalid skill definition: " + asset.name);
             ids.Add(entry.id, entry);
-            if (entry.demoEligible) demo++;
-            for (int branch = 0; branch < 5; branch++)
-                if (entry.id.StartsWith(branchPrefixes[branch], StringComparison.Ordinal))
-                    branches[branch]++;
+            list.Add(entry);
         }
-        if (demo != 25 || branches[0] != 20 || branches[1] != 20 ||
-            branches[2] != 20 || branches[3] != 20 || branches[4] != 10)
-            throw new InvalidOperationException("Catalog must have 90 nodes and exactly 25 demo-eligible nodes.");
+        list.Sort((a,b) => { int order = a.sortOrder.CompareTo(b.sortOrder); return order != 0 ? order : string.CompareOrdinal(a.id,b.id); });
 
         // Verify all requirement edges and reject circular prerequisites.
         var state = new Dictionary<string, int>(StringComparer.Ordinal);
-        foreach (Entry entry in root.skills)
+        foreach (Entry entry in list)
             CheckPrerequisites(entry.id, ids, state);
 
         byId = ids;
-        entries = root.skills;
+        entries = list.ToArray();
     }
 
     private static void CheckPrerequisites(string id, Dictionary<string, Entry> ids,
@@ -142,11 +137,10 @@ public static class ScratchSkillCatalogV2
         {
             if (string.IsNullOrEmpty(raw)) continue;
             string[] parts = raw.Split(':');
-            if (parts.Length != 2 || !ids.TryGetValue(parts[0], out Entry prereq) ||
-                !int.TryParse(parts[1], out int level) ||
-                level < 1 || level > prereq.maxLevel)
+            if (parts.Length != 2 || !int.TryParse(parts[1], out int level) || level < 1 ||
+                (ids.TryGetValue(parts[0], out Entry prereq) && level > prereq.maxLevel))
                 throw new InvalidOperationException("Invalid prerequisite " + raw + " for " + id);
-            CheckPrerequisites(parts[0], ids, state);
+            if (ids.ContainsKey(parts[0])) CheckPrerequisites(parts[0], ids, state);
         }
         state[id] = 2;
     }
