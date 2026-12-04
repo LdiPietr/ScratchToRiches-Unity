@@ -162,12 +162,12 @@ internal static partial class ScratchGameFeelQA
         var label = node.GetComponentInChildren<TMP_Text>(true);
         int level = skills.GetLevel(entry.id);
         bool ok = border != null && ((Color32)border.color).Equals(expected) &&
-            label != null && TextFits(label) && (entry.id[0] == 'G' ? AuditCompactCard(node, entry, level, word) : label.text.Contains("<b>" + word)) &&
+            label != null && TextFits(label) && (IsCompactDemoCard(entry) ? AuditCompactCard(node, entry, level, word) : label.text.Contains("<b>" + word)) &&
             detail != null && (string.IsNullOrWhiteSpace(detail.text) || TextFits(detail)) &&
             ((Color32)detail.color).Equals(state == ScratchPurchaseStatus.Available || state == ScratchPurchaseStatus.InsufficientCoins || state == ScratchPurchaseStatus.MaxLevel ? new Color32(177,216,168,255) : state == ScratchPurchaseStatus.PrerequisiteLocked || state == ScratchPurchaseStatus.MilestoneLocked ? new Color32(249,239,216,255) : expected) &&
             purchase != null && purchase.interactable == (state == ScratchPurchaseStatus.Available) &&
             purchase.gameObject.activeSelf == (state == ScratchPurchaseStatus.Available || state == ScratchPurchaseStatus.InsufficientCoins);
-        if (entry.id[0] != 'G' && (state == ScratchPurchaseStatus.Available || state == ScratchPurchaseStatus.InsufficientCoins))
+        if (!IsCompactDemoCard(entry) && (state == ScratchPurchaseStatus.Available || state == ScratchPurchaseStatus.InsufficientCoins))
             ok &= label != null && label.text.Contains(skills.GetPrice(entry.id).ToString("N0"));
         if (state == ScratchPurchaseStatus.Available)
         {
@@ -304,7 +304,7 @@ internal static partial class ScratchGameFeelQA
                 Mathf.Abs(currentValue.rectTransform.anchoredPosition.y - futureValue.rectTransform.anchoredPosition.y) < .1f;
         }
         ok &= TextFits(title) && detail.fontSize >= 18f && title.fontSize >= 26f;
-        if (entry.id.StartsWith("G", StringComparison.Ordinal))
+        if (IsCompactDemoCard(entry))
         {
             var cardIcon = node.transform.Find("Icon")?.GetComponent<Image>();
             var selectedIcon = panel.Find("SelectedSkillIcon")?.GetComponent<Image>();
@@ -321,12 +321,13 @@ internal static partial class ScratchGameFeelQA
                 : float.PositiveInfinity;
             bool aspectOk = validSize && (selectedIcon.preserveAspect || relativeAspectError <= .01f);
             bool sameArt = sameSprite && aspectOk;
-            TreeCheck("DETAIL_GRATTATURA_SPRITE_" + entry.id, sameArt,
+            TreeCheck((entry.id[0] == 'C' ? "DETAIL_TICKET_MASTERY_SPRITE_" : "DETAIL_GRATTATURA_SPRITE_") + entry.id, sameArt,
                 "sameSprite=" + sameSprite + "|preserveAspect=" + (selectedIcon != null && selectedIcon.preserveAspect) +
                 "|image=" + Num(imageRect.width) + "x" + Num(imageRect.height) +
                 "|sprite=" + Num(spriteRect.width) + "x" + Num(spriteRect.height) +
                 "|relativeAspectError=" + Num(relativeAspectError));
-            scratchArtOk &= sameArt;
+            if (entry.id[0] == 'C') ticketArtOk &= sameArt;
+            else scratchArtOk &= sameArt;
         }
         if (entry.id == "G01")
         {
@@ -417,7 +418,7 @@ internal static partial class ScratchGameFeelQA
             if (pip != null && i < entry.maxLevel) ok &= Mathf.Abs(pip.rectTransform.anchoredPosition.x - (675 + (i - (entry.maxLevel - 1) * .5f) * 23f)) < .1f;
             if (pip != null && i < level) ok &= ((Color32)pip.color).Equals(new Color32(234,194,92,255));
         }
-        if (entry.id[0] == 'G')
+        if (IsCompactDemoCard(entry))
             ok &= AuditCompactCard(node, entry, level, word);
         else if (level > 0)
             ok &= label != null && label.text.Contains("PRESO " + level + "/" + entry.maxLevel) &&
@@ -426,6 +427,10 @@ internal static partial class ScratchGameFeelQA
             ok &= label != null && !label.text.Contains("PRESO ");
         return ok;
     }
+
+    private static bool ticketArtOk;
+    private static bool ticketPurchaseSweepPassed;
+    private static bool IsCompactDemoCard(ScratchSkillCatalogV2.Entry entry) => entry.demoEligible && (entry.id[0] == 'G' || entry.id[0] == 'C');
 
     private static bool AuditCompactCard(ScratchHoldToBuy node, ScratchSkillCatalogV2.Entry entry, int level, string word)
     {
@@ -442,7 +447,7 @@ internal static partial class ScratchGameFeelQA
                 ((Color32)pip.color).Equals(i < level ? new Color32(234,194,92,255) : new Color32(100,125,111,255));
         }
         ok &= node.transform.Find("CompactLevel" + entry.maxLevel) == null;
-        TreeCheck("COMPACT_GRATTATURA_" + entry.id, ok, "title, icon geometry, rectangular levels, state; no price or explanation");
+        TreeCheck((entry.id[0] == 'C' ? "COMPACT_TICKET_MASTERY_" : "COMPACT_GRATTATURA_") + entry.id, ok, "title, icon geometry, rectangular levels, state; no price or explanation");
         return ok;
     }
 
@@ -453,6 +458,7 @@ internal static partial class ScratchGameFeelQA
         Dictionary<string, ScratchHoldToBuy> nodes, TMP_Text title, TMP_Text status, Button purchase)
     {
         scratchPurchaseSweepPassed = false;
+        ticketPurchaseSweepPassed = false;
         if (!ScratchGameFeelPrefs.Active || game.TicketActive || !flow.CanShowTicketChoices)
         { TreeCheck("GRATTATURA_PURCHASE_SWEEP", false, "isolated selection required"); yield break; }
         var countsField = typeof(ScratchGameManager).GetField("completedByTier",
@@ -463,22 +469,24 @@ internal static partial class ScratchGameFeelQA
 
         counts[(int)ScratchGameManager.TicketKind.Standard] = Mathf.Max(3, counts[(int)ScratchGameManager.TicketKind.Standard]);
         counts[(int)ScratchGameManager.TicketKind.Fortunato] = 24;
-        counts[(int)ScratchGameManager.TicketKind.Gold] = 5;
-        rows.Add("GRATTATURA_FIXTURE;INFO;synthetic ticket counts 3/24/5; real shop purchases; no real save writes");
+        counts[(int)ScratchGameManager.TicketKind.Gold] = 11;
+        rows.Add("GRATTATURA_FIXTURE;INFO;synthetic ticket counts 3/24/11; real shop purchases; no real save writes");
         wallet.CreditForAutoplayTest(100000);
         flow.OpenShop();
         yield return Hold(2f);
         if (!flow.ShopContentVisible)
         { TreeCheck("GRATTATURA_PURCHASE_SWEEP", false, "shop unavailable"); yield break; }
         bool ok = true;
-        int coveredLevels = 0;
-        // C02/C04/C05 are real prerequisite purchases for Titan.
-        foreach (string id in new[] { "C01", "C02", "C04", "C05", "G01", "G02", "G03", "G04", "G05", "G06", "G07", "G08" })
+        int coveredLevels = 0, ticketLevels = 0;
+        bool ticketOk = true;
+        // Purchase ticket prerequisites in dependency order, then Scratch Power.
+        foreach (string id in new[] { "C01", "C03", "C02", "C11", "C04", "C05", "C06", "G01", "G02", "G03", "G04", "G05", "G06", "G07", "G08" })
         {
             var entry = ScratchSkillCatalogV2.Find(id);
             if (entry == null || !nodes.TryGetValue(id, out var card))
             { TreeCheck("SWEEP_" + id, false, "missing catalog or card"); ok = false; continue; }
             bool scratch = id.StartsWith("G", StringComparison.Ordinal);
+            bool ticket = id.StartsWith("C", StringComparison.Ordinal);
             int start = skills.GetLevel(id);
             if (scratch && start == 0 && (id == "G07" || id == "G08"))
             {
@@ -495,6 +503,20 @@ internal static partial class ScratchGameFeelQA
                 counts[tier] = savedCount;
                 ui.Refresh();
             }
+            if (ticket && start == 0 && (id == "C04" || id == "C05" || id == "C06"))
+            {
+                int tier = (int)(id == "C06" ? ScratchGameManager.TicketKind.Gold : ScratchGameManager.TicketKind.Fortunato);
+                int savedCount = counts[tier];
+                counts[tier] = id == "C04" ? 21 : id == "C05" ? 23 : 10;
+                ui.Refresh(); ui.RevealSkill(id);
+                int balance = wallet.Coins;
+                bool gated = skills.GetPurchaseStatus(id) == ScratchPurchaseStatus.MilestoneLocked &&
+                    !ui.QaClickSelectedPurchase() && !skills.TryPurchase(id) && wallet.Coins == balance && skills.GetLevel(id) == 0;
+                TreeCheck("TICKET_SWEEP_MILESTONE_" + id, gated, "one ticket below milestone; no debit or level gain");
+                ticketOk &= gated;
+                counts[tier] = savedCount;
+                ui.Refresh();
+            }
             if (scratch && start > 0) rows.Add("SWEEP_" + id + ";INFO;already owned from earlier purchase stage: " + start);
             for (int level = start; level < entry.maxLevel; level++)
             {
@@ -502,32 +524,32 @@ internal static partial class ScratchGameFeelQA
                 Canvas.ForceUpdateCanvases();
                 int coins = wallet.Coins;
                 int price = skills.GetPrice(id);
-                if (scratch && level == start && coins > 0)
+                if ((scratch || ticket) && level == start && coins > 0)
                 {
                     bool emptied = wallet.TrySpendCoins(coins);
                     ui.Refresh(); ui.RevealSkill(id);
                     bool denied = emptied && skills.GetPurchaseStatus(id) == ScratchPurchaseStatus.InsufficientCoins &&
                         !ui.QaClickSelectedPurchase() && !skills.TryPurchase(id) && wallet.Coins == 0 && skills.GetLevel(id) == level;
                     TreeCheck("SWEEP_LOW_BALANCE_" + id, denied, "no debit or level gain on insufficient funds");
-                    ok &= denied;
+                    if (ticket) ticketOk &= denied; else ok &= denied;
                     if (emptied) wallet.CreditForAutoplayTest(coins);
                     ui.Refresh(); ui.RevealSkill(id);
                     Canvas.ForceUpdateCanvases();
                 }
                 bool available = skills.GetPurchaseStatus(id) == ScratchPurchaseStatus.Available;
-                bool beforeUi = !scratch || AuditCardStatus(ui, card, entry, title, status, purchase);
+                bool beforeUi = AuditCardStatus(ui, card, entry, title, status, purchase);
                 bool clicked = available && ui.QaClickSelectedPurchase();
                 bool bought = clicked && skills.GetLevel(id) == level + 1 && wallet.Coins == coins - price &&
                     ScratchGameFeelPrefs.GetInt("STR_GDDV2_Skill_" + id) == level + 1;
                 Canvas.ForceUpdateCanvases();
-                bool afterUi = !scratch || AuditCardStatus(ui, card, entry, title, status, purchase);
+                bool afterUi = AuditCardStatus(ui, card, entry, title, status, purchase);
                 TreeCheck("SWEEP_" + id + "_L" + (level + 1), bought && beforeUi && afterUi,
                     "available=" + available + "|purchase=" + bought + "|before UI=" + beforeUi + "|after UI=" + afterUi + "|price=" + price);
-                ok &= bought && beforeUi && afterUi;
+                if (ticket) ticketOk &= bought && beforeUi && afterUi;
+                else ok &= bought && beforeUi && afterUi;
                 if (!bought) break;
-                if (scratch && level == entry.maxLevel - 1) yield return TreeShot("11_max_" + id);
+                if (level == entry.maxLevel - 1) yield return TreeShot("11_max_" + id);
             }
-            if (!scratch) continue;
             ui.RevealSkill(id);
             Canvas.ForceUpdateCanvases();
             int finalCoins = wallet.Coins;
@@ -536,8 +558,8 @@ internal static partial class ScratchGameFeelQA
             bool refused = !ui.QaClickSelectedPurchase() && !skills.TryPurchase(id) &&
                 wallet.Coins == finalCoins && skills.GetLevel(id) == finalLevel;
             TreeCheck("SWEEP_MAX_" + id, max && refused, "max level and duplicate purchase rejected");
-            ok &= max && refused;
-            coveredLevels += finalLevel;
+            if (ticket) { ticketOk &= max && refused; ticketLevels += finalLevel; }
+            else { ok &= max && refused; coveredLevels += finalLevel; }
         }
         var cells = game.GetComponent<ScratchCellManager>();
         bool effects = cells != null && cells.EffectiveBrushRadius == cells.BrushRadius + 10 &&
@@ -548,6 +570,8 @@ internal static partial class ScratchGameFeelQA
         flow.ContinueAfterUpgrades();
         yield return Hold(2f);
         bool returned = flow.CanShowTicketChoices && !flow.ShopOpen;
+        ticketPurchaseSweepPassed = ticketOk && ticketLevels == 8 && returned;
+        TreeCheck("TICKET_MASTERY_PURCHASE_SWEEP", ticketPurchaseSweepPassed, "owned levels=" + ticketLevels + "/8|returned=" + returned);
         scratchPurchaseSweepPassed = ok && effects && coveredLevels == 16 && returned;
         TreeCheck("GRATTATURA_PURCHASE_SWEEP", scratchPurchaseSweepPassed,
             "owned levels=" + coveredLevels + "/16|returned=" + returned);
@@ -593,7 +617,7 @@ internal static partial class ScratchGameFeelQA
         {
             if (!entry.demoEligible || !entry.id.StartsWith("G", StringComparison.Ordinal)) continue;
             var icon = nodes.TryGetValue(entry.id, out var card) ? card.transform.Find("Icon")?.GetComponent<Image>() : null;
-            string expected = "Assets/Art/PhysicalPrint/Upgrades/" + entry.id + "_" + entry.title + ".png";
+            string expected = "Assets/Art/PhysicalPrint/Upgrades/Grattata/" + entry.id + "_" + entry.title + ".png";
             string actual = icon != null && icon.sprite != null ? AssetDatabase.GetAssetPath(icon.sprite) : "(missing)";
             scratchSpriteCount++;
             var imported = AssetDatabase.LoadAssetAtPath<Sprite>(expected);
@@ -609,6 +633,36 @@ internal static partial class ScratchGameFeelQA
         bool allScratchSprites = scratchSpriteCount == 8 && distinctSprites.Count == 8;
         TreeCheck("GRATTATURA_SPRITE_COVERAGE", allScratchSprites, "eight distinct G01-G08 sprites");
         scratchArtOk &= allScratchSprites;
+        ticketArtOk = true;
+        var ticketSprites = new HashSet<Sprite>();
+        int ticketCount = 0;
+        foreach (var entry in ScratchSkillCatalogV2.All)
+        {
+            if (!entry.demoEligible || entry.id[0] != 'C') continue;
+            ticketCount++;
+            string file;
+            switch (entry.id)
+            {
+                case "C01": case "C02": case "C04": file = entry.id + ".png"; break;
+                case "C03": file = "FORTUNATO.png"; break;
+                case "C05": file = "DORATO.png"; break;
+                case "C06": file = "C06_HawkEye.png"; break;
+                case "C11": file = "C11_ExtraPick.png"; break;
+                default: TreeCheck("TICKET_UNKNOWN_" + entry.id, false, "unexpected demo entry"); ticketArtOk = false; continue;
+            }
+            string expected = "Assets/Art/PhysicalPrint/Upgrades/Biglietti/" + file;
+            var icon = nodes.TryGetValue(entry.id, out var card) ? card.transform.Find("Icon")?.GetComponent<Image>() : null;
+            var imported = AssetDatabase.LoadAssetAtPath<Sprite>(expected);
+            var importer = AssetImporter.GetAtPath(expected) as TextureImporter;
+            string actual = icon != null && icon.sprite != null ? AssetDatabase.GetAssetPath(icon.sprite) : "(missing)";
+            bool matches = actual == expected && imported != null && icon != null && icon.sprite == imported && icon.enabled && icon.preserveAspect && ticketSprites.Add(imported);
+            bool importOk = importer != null && importer.textureType == TextureImporterType.Sprite && importer.spriteImportMode == SpriteImportMode.Single && importer.alphaSource == TextureImporterAlphaSource.FromInput && importer.alphaIsTransparency;
+            TreeCheck("APPROVED_TICKET_MASTERY_SPRITE_" + entry.id, matches, "expected=" + expected + "|actual=" + actual);
+            TreeCheck("TICKET_MASTERY_IMPORT_" + entry.id, importOk, "single sprite, source alpha, transparency");
+            ticketArtOk &= matches && importOk;
+        }
+        ticketArtOk &= ticketCount == 7 && ticketSprites.Count == 7;
+        TreeCheck("TICKET_MASTERY_SPRITE_COVERAGE", ticketArtOk, "seven distinct approved sprites");
         // Direct diagnostic entry; not a claim that the reward popup path works.
         flow.OpenShop();
         yield return Hold(2f);
@@ -682,7 +736,7 @@ internal static partial class ScratchGameFeelQA
                 // Keep its exact spelling and line break in both audit paths.
                 bool titleMatches = label != null && (entry.id == "G07"
                     ? label.text == "Continuous\nScratch"
-                    : entry.id.StartsWith("G", StringComparison.Ordinal)
+                    : IsCompactDemoCard(entry)
                         ? label.text == entry.title : label.text.Contains(entry.title));
                 referencesOk = titleMatches;
                 foreach (string raw in (entry.prerequisites ?? "").Split(';'))
@@ -693,7 +747,7 @@ internal static partial class ScratchGameFeelQA
                     var source = ScratchSkillCatalogV2.Find(sourceId);
                     referencesOk &= source != null && (skills.GetPurchaseStatus(entry.id) != ScratchPurchaseStatus.PrerequisiteLocked || status.text.Contains(source.title));
                 }
-                if (requiredIds.Count > 0 && entry.id[0] != 'G')
+                if (requiredIds.Count > 0 && !IsCompactDemoCard(entry))
                 {
                     string count = requiredIds.Count + (requiredIds.Count == 1 ? " requisito" : " requisiti");
                     referencesOk &= label != null && (skills.GetPurchaseStatus(entry.id) == ScratchPurchaseStatus.MaxLevel ? !label.text.Contains(count) : label.text.Contains(count));
@@ -1129,9 +1183,10 @@ internal static partial class ScratchGameFeelQA
             "Geometry: overlaps=" + overlaps + "; alignment errors=" + misaligned,
             "Coverage: direct and reward-popup shop entry, isolated profile, synthetic balance, single-click purchase, return.",
             "G01-G08: exact distinct sprites, importer, detail sprite, purchase sweep and live combined effects.",
+            "Ticket Mastery C01-C06/C11: exact distinct sprites, importer, detail sprite, compact state/level layout, eight purchase levels and milestone/low-balance/max-level rejection.",
             "Synthetic ticket milestones are not an end-to-end progression test; visual fidelity requires comparing screenshots with the approved mockup."
         });
-        Finish(passed != ExpectedCases ? "Uno o piu stadi non conformi" : !scratchArtOk ? "Sprite Grattatura non conformi: vedi controlli dedicati" : !scratchPurchaseSweepPassed ? "Acquisti Grattatura non conformi: vedi SWEEP" : "");
+        Finish(passed != ExpectedCases ? "Uno o piu stadi non conformi" : !scratchArtOk ? "Sprite Grattatura non conformi: vedi controlli dedicati" : !scratchPurchaseSweepPassed ? "Acquisti Grattatura non conformi: vedi SWEEP" : !ticketArtOk ? "Sprite Ticket Mastery non conformi: vedi controlli dedicati" : !ticketPurchaseSweepPassed ? "Acquisti Ticket Mastery non conformi: vedi SWEEP" : "");
     }
 }
 #endif

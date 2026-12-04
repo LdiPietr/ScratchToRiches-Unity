@@ -154,7 +154,7 @@ internal static partial class ScratchGameFeelQA
         Application.runInBackground = true;
         frameCount = passed = 0; failure = "";
         video = null; recorder = null; stopOk = false;
-        deadline = EditorApplication.timeSinceStartup + (SkillTreeMode ? 240 : 120);
+        deadline = EditorApplication.timeSinceStartup + (SkillTreeMode ? 360 : 120);
         running = true;
         if (wallet == null || skills == null || wallet.Coins != 500 || skills.GetLevel("C03") != 1)
         { Finish("Profilo QA non valido"); return; }
