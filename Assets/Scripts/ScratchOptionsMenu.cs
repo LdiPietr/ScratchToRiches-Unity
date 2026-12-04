@@ -267,6 +267,9 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
         bool en=EnglishSelected;
         for(int i=0;i<labels.Length && i<Italian.Length;i++)
             if(labels[i]!=null) labels[i].text=(en?English:Italian)[i];
+        // Only reposition existing scene-authored title groups; no UI is constructed at runtime.
+        foreach(int section in new[]{1,5,9})
+            if(section<labels.Length && labels[section]!=null) CenterSectionTitle(labels[section]);
         var r=Resolutions[resolution];
         values[0].text=r.x+" x "+r.y;
         crtIndex=NearestCRT();
@@ -275,6 +278,20 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
         values[3].text=en?"ENGLISH":"ITALIANO";
         for(int i=0;i<volume.Length;i++) volumeValues[i].text=volume[i]+"%";
     }
+    public static void CenterSectionTitle(TMP_Text title)
+    {
+        if(title==null || !(title.transform.parent is RectTransform lockup) ||
+            lockup.name!="SectionLockup" || !(lockup.parent is RectTransform panel))return;
+        // GetPreferredValues works for inactive authored objects too, including the editor bake.
+        float textWidth=Mathf.Ceil(title.GetPreferredValues(title.text).x)+2f;
+        const float badgeLeft=4f, titleLeft=84f;
+        float width=titleLeft+textWidth;
+        var textRect=title.rectTransform;
+        textRect.sizeDelta=new Vector2(textWidth,textRect.sizeDelta.y);
+        lockup.sizeDelta=new Vector2(width,80f);
+        lockup.anchoredPosition=new Vector2((panel.rect.width-(width-badgeLeft))*.5f-badgeLeft,-19f);
+    }
+
     private void OnDestroy()
     {
         if(ownsPause) Time.timeScale=oldTimeScale;
