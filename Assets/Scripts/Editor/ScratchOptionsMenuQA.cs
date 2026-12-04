@@ -229,7 +229,7 @@ internal static class ScratchOptionsMenuQA
         Check("TWO_MENU_FRAMES",frames.Length==2&&header!=null&&shop!=null);
         Check("NATIVE_SLIDERS",root.GetComponentsInChildren<Slider>(true).Length==3);
         var page=root.Find("OptionsCurtain/OptionsPage");
-        var logoImage=page==null?null:page.Find("OptionsV3_Logo")?.GetComponent<Image>();
+        var logoImage=page==null?null:page.Find("OptionsV4_Logo")?.GetComponent<Image>();
         var sourceLogo=menu.GetComponentsInChildren<Image>(true).FirstOrDefault(i=>i.name=="SkillShopLogo");
         Check("V2_ORIGINAL_LOGO",logoImage!=null&&sourceLogo!=null&&logoImage.sprite==sourceLogo.sprite);
         var panelNames=new[]{"DisplaySection","AudioSection","GeneralSection"};
@@ -254,7 +254,7 @@ internal static class ScratchOptionsMenuQA
             b.transform.parent.name.StartsWith("SelectorFrame_")&&
             b.transform.parent.Find("LeftDivider")!=null&&b.transform.parent.Find("RightDivider")!=null));
         Check("V3_SECTION_LOCKUPS",panels.All(p=>p!=null&&p.Find("SectionLockup") is RectTransform lockup&&
-            lockup.sizeDelta==new Vector2(348,80)&&lockup.anchoredPosition.x==112&&
+            lockup.sizeDelta.y==80&&
             lockup.Find("SectionIcon/Badge")!=null&&lockup.Find("SectionTitle")!=null));
         var mainText=ButtonNamed(root,"MainMenu")?.GetComponentInChildren<TMP_Text>(true);
         Check("V3_MAIN_MENU_CONTRAST",mainText!=null&&mainText.color.r<.2f&&mainText.color.g<.25f&&mainText.color.b<.25f);
@@ -263,6 +263,17 @@ internal static class ScratchOptionsMenuQA
         var confirmPanel=root.GetComponentsInChildren<Image>(true).FirstOrDefault(im=>im.name=="ConfirmPanel");
         Check("V3_EXIT_FRAME",confirmPanel!=null&&confirmPanel.sprite!=null&&
             confirmPanel.transform.Find("ConfirmDivider")!=null);
+        Check("V4_CONTINUOUS_RIM",arrows.Length==8&&arrows.All(b=>{
+            var rim=b.transform.parent.Find("V4_ContinuousRim")?.GetComponent<Image>();
+            var rt=(RectTransform)b.transform;
+            return rim!=null&&rim.type==Image.Type.Sliced&&!rim.fillCenter&&!rim.raycastTarget&&
+                rim.transform.GetSiblingIndex()==rim.transform.parent.childCount-1&&
+                rt.anchoredPosition.y==-8&&rt.sizeDelta.y==58;
+        }));
+        Check("V4_ARROW_SIZE",arrows.Length==8&&arrows.All(b=>
+            b.transform.Find("Chevron") is RectTransform arrow&&arrow.sizeDelta==new Vector2(40,40)));
+        Check("V4_COLUMN_CONTRAST",panels.All(p=>p!=null&&new[]{"Top","Bottom","Left","Right"}.All(side=>
+            p.Find("V4_ColumnEdge"+side)?.GetComponent<Image>()?.color.r>=.6f)));
         Check("HAMBURGER_ART_MATCH",closeMenu!=null&&header!=null&&closeIcon!=null&&originalIcon!=null&&
             closeMenu.GetComponent<Image>().sprite==header.GetComponent<Image>().sprite&&
             closeIcon.sprite==originalIcon.sprite&&
@@ -288,6 +299,7 @@ internal static class ScratchOptionsMenuQA
         var oldFull=TextOf(root,"Value_2");
         nextFull?.onClick.Invoke(); Check("FULLSCREEN_SELECTOR",nextFull!=null&&TextOf(root,"Value_2")!=oldFull);
         Check("V3_FULLSCREEN_ACCENT",oldFull=="SÌ"||TextOf(root,"Value_2")=="SÌ");
+        CheckSectionCentering(root,"V4_CENTER_IT");
         var nextLang=ButtonNamed(root,"Next_3");
         nextLang?.onClick.Invoke();
         Check("LANGUAGE_EN",menu.LanguageIndex==1&&TextOf(root,"OptionsTitle")=="OPTIONS");
@@ -309,6 +321,7 @@ internal static class ScratchOptionsMenuQA
         var overflow=visibleTexts.Where(t=>t.isTextOverflowing ||
             t.preferredWidth>t.rectTransform.rect.width+2f).Select(t=>t.name+":"+t.text).ToArray();
         Check("V2_EN_TEXT_FIT",overflow.Length==0,string.Join("|",overflow));
+        CheckSectionCentering(root,"V4_CENTER_EN");
         yield return Capture("selection_options_en");
         ButtonNamed(root,"Exit")?.onClick.Invoke();
         var confirmation=root.GetComponentsInChildren<Transform>(true).FirstOrDefault(t=>t.name=="ExitConfirmation");
@@ -346,6 +359,24 @@ internal static class ScratchOptionsMenuQA
         }
         Finish("");
     }
+    private static void CheckSectionCentering(Transform root,string check)
+    {
+        Canvas.ForceUpdateCanvases();
+        var groups=root.GetComponentsInChildren<RectTransform>(true).Where(t=>t.name=="SectionLockup").ToArray();
+        bool centered=groups.Length==3&&groups.All(g=>{
+            var title=g.Find("SectionTitle")?.GetComponent<TMP_Text>();
+            var icon=g.Find("SectionIcon") as RectTransform;
+            var panel=g.parent as RectTransform;
+            if(title==null||icon==null||panel==null)return false;
+            float textWidth=title.GetPreferredValues(title.text).x;
+            float left=g.anchoredPosition.x+icon.anchoredPosition.x;
+            float right=g.anchoredPosition.x+title.rectTransform.anchoredPosition.x+textWidth;
+            return Mathf.Abs((left+right)*.5f-panel.rect.width*.5f)<=2f &&
+                title.rectTransform.rect.width>=textWidth;
+        });
+        Check(check,centered);
+    }
+
     private static void Finish(string reason,bool exit=true)
     {
         if(!running)return; running=false;
