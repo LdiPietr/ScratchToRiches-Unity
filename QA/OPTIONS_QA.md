@@ -1,4 +1,4 @@
-# Options menu V3
+# Options menu V4
 
 On branch MENUS, open the saved ScratchToRiches scene and choose Tools > Scratch to Riches > QA Options Menu - bake and screenshots. This explicitly bakes the overlay into the scene in Edit Mode if absent, saves the scene, then runs the isolated QA profile and writes PNGs and options_checks.csv under Application.persistentDataPath/OptionsQA/. Alternatively use Tools > Scratch to Riches > Bake Options Menu to create or rebuild the authored scene without Play Mode. Review and commit the saved scene after visual approval. No UI is generated in the player.
 
@@ -9,3 +9,5 @@ QA checks real authored references, controls, isolated preference writes, CRT pr
 The options curtain closes with the same original hamburger frame and icon, at the same top-right position (96x78 frame, 64x64 icon). No X or textual close button. The QA rebakes an older scene if the hamburger is missing, checks matching sprites and sizes, and invokes the button to close the curtain.
 
 V3 preserves the V2 layout, uses centered enamel-style section lockups, a single frame per selector with two native arrow buttons, brighter slider graduations, dark text on the gold primary action and the existing result-popup frame for exit confirmation. The revision marker triggers editor-only rebake. Italian fullscreen uses SÌ. Six additional checks cover the structural changes; visual approval still requires screenshots.
+
+V4 retains the V3 layout and controls. Inset 58px arrow hit areas, 40px chevrons and a topmost non-raycast sliced rim preserve continuous selector borders. Section lockups are centered from actual TMP text widths in both languages; the original column frames gain subtle brass keylines. Five additional checks cover both languages, rim, arrow size and column contrast. The V4 revision marker triggers editor-only rebake.
