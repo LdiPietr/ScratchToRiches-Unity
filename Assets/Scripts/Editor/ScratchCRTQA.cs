@@ -92,21 +92,22 @@ internal static class ScratchCRTQA
         yield return null;
         var game = UnityEngine.Object.FindAnyObjectByType<ScratchGameManager>();
         var flow = game != null ? game.GetComponent<ScratchFlowPresentation>() : null;
-        var filter = crt.GetComponentInChildren<Image>(true);
-        var canvas = crt.GetComponent<Canvas>();
+        var camera = crt.GetComponent<Camera>();
+        var canvas = game != null ? game.GetComponentInParent<Canvas>() : null;
+        var material = crt.CRTMaterial;
         Check("DEFAULT", crt.StrengthPercent == 82, crt.StrengthPercent.ToString());
-        Check("FULLSCREEN", filter != null && filter.rectTransform.anchorMin == Vector2.zero &&
-            filter.rectTransform.anchorMax == Vector2.one && filter.rectTransform.sizeDelta == Vector2.zero);
-        Check("NO_INPUT_CAPTURE", filter != null && !filter.raycastTarget && crt.GetComponent<GraphicRaycaster>() == null);
-        Check("TOP_CANVAS", canvas != null && canvas.renderMode == RenderMode.ScreenSpaceOverlay && canvas.sortingOrder >= 32000);
-        Check("SHADER_SUPPORTED", filter != null && filter.material != null &&
-            filter.material.shader != null && filter.material.shader.isSupported &&
-            filter.material.shader.name == "Scratchaholic/CRT Overlay");
-        if (filter == null || flow == null) { Finish("Missing scene references"); yield break; }
+        Check("FULLSCREEN_CAMERA", camera != null && camera.rect == new Rect(0,0,1,1));
+        Check("NO_INPUT_CAPTURE", crt.GetComponent<GraphicRaycaster>() == null && crt.GetComponentInChildren<Image>() == null);
+        Check("CANVAS_CAPTURE", canvas != null && canvas.renderMode == RenderMode.ScreenSpaceCamera && canvas.worldCamera == camera);
+        Check("SHADER_SUPPORTED", material != null && material.shader != null && material.shader.isSupported &&
+            material.shader.name == "Scratchaholic/CRT Overlay");
+        Check("PIXELATION_CONFIG", material != null && material.HasProperty("_PixelBlock") && material.GetFloat("_PixelBlock") >= 4f);
+        Check("BLOOM_CONFIG", material != null && material.HasProperty("_Bloom") && material.GetFloat("_Bloom") > 0f);
+        if (camera == null || flow == null || material == null) { Finish("Missing scene references"); yield break; }
         crt.SetStrengthPercent(-5);
-        Check("CLAMP_LOW_OFF", crt.StrengthPercent == 0 && !filter.enabled);
+        Check("CLAMP_LOW_OFF", crt.StrengthPercent == 0 && !crt.EffectActive);
         crt.SetStrengthPercent(105);
-        Check("CLAMP_HIGH", crt.StrengthPercent == 100 && filter.enabled);
+        Check("CLAMP_HIGH", crt.StrengthPercent == 100 && crt.EffectActive);
         crt.SetStrength(.37f);
         Check("SLIDER_MAPPING", crt.StrengthPercent == 37);
         crt.enabled = false; crt.enabled = true;

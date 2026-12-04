@@ -28,8 +28,11 @@ Material:
     - _Intensity: 0.82
     - _Scanlines: 0.24
     - _LinePitch: 3
-    - _Vignette: 0.22
+    - _Vignette: 0.16
     - _Phosphor: 0.035
-    - _Brightness: 0.035
+    - _Brightness: 0.18
+    - _PixelBlock: 4
+    - _Bloom: 0.16
+    - _BloomRadius: 3
     m_Colors: []
   m_BuildTextureStacks: []

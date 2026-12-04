@@ -1,73 +1,65 @@
 Shader "Scratchaholic/CRT Overlay"
 {
-    Properties
-    {
-        [PerRendererData] _MainTex ("Sprite Texture", 2D) = "white" {}
-        _Intensity ("CRT intensity", Range(0,1)) = 0.82
-        _Scanlines ("Scanline depth", Range(0,0.4)) = 0.24
-        _LinePitch ("Scanline pitch (pixels)", Range(2,6)) = 3
-        _Vignette ("Tube edge shading", Range(0,0.5)) = 0.22
-        _Phosphor ("RGB phosphor mask", Range(0,0.15)) = 0.035
-        _Brightness ("Brightness compensation", Range(0,0.15)) = 0.035
-    }
-    SubShader
-    {
-        Tags { "Queue"="Transparent" "RenderType"="Transparent" "IgnoreProjector"="True" "CanUseSpriteAtlas"="False" }
-        Cull Off
-        ZWrite Off
-        ZTest Always
-        // Both blend terms multiply source and destination; 0.5 is identity.
-        // This permits slight brightness compensation without source RGB > 1.
-        Blend DstColor SrcColor
-        ColorMask RGB
-        Pass
-        {
-            CGPROGRAM
-            #pragma vertex vert
-            #pragma fragment frag
-            #pragma target 2.0
-            #include "UnityCG.cginc"
-            float _Intensity, _Scanlines, _LinePitch, _Vignette, _Phosphor, _Brightness;
-            // Global controls are not material properties: no shared asset mutation.
-            float _ScratchCRTStrength, _ScratchCRTOverride;
-            struct appdata { float4 vertex : POSITION; };
-            struct v2f { float4 vertex : SV_POSITION; float4 screen : TEXCOORD0; };
-            v2f vert(appdata v)
-            {
-                v2f o;
-                o.vertex = UnityObjectToClipPos(v.vertex);
-                o.screen = ComputeScreenPos(o.vertex);
-                return o;
-            }
-            half4 frag(v2f i) : SV_Target
-            {
-                float2 uv = i.screen.xy / i.screen.w;
-                float2 px = uv * _ScreenParams.xy;
-                // Broad, static scanlines; reduce detail at low resolutions to protect text.
-                float detail = lerp(0.55, 1.0, smoothstep(480.0, 1080.0, _ScreenParams.y));
-                float pitch = max(2.0, _LinePitch);
-                float scan = 0.5 + 0.5 * cos(6.2831853 * px.y / pitch);
-                float2 p = abs(uv * 2.0 - 1.0);
-                // Rounded tube shading, without warping pointer coordinates.
-                float edge = smoothstep(0.62, 1.22, length(p * float2(0.82, 0.92)));
-                float beam = 1.0 - _Scanlines * detail * scan;
-                float shade = 1.0 - _Vignette * edge;
-                float phase = floor(fmod(floor(px.x), 3.0));
-                float maskDetail = smoothstep(540.0, 1080.0, _ScreenParams.y);
-                float3 phosphor = 1.0 - _Phosphor * maskDetail * (1.0 - float3(
-                    1.0 - step(0.5, abs(phase)),
-                    1.0 - step(0.5, abs(phase - 1.0)),
-                    1.0 - step(0.5, abs(phase - 2.0))));
-                // Neutral when disabled; gentle warm bias and brightness compensation.
-                // No blur, screen copy, geometric warp or temporal flicker.
-                float gain = 1.0 + _Brightness * detail;
-                float3 warm = float3(1.0, 0.998, 0.99);
-                float3 factor = beam * shade * phosphor * gain * warm;
-                float strength = saturate(lerp(_Intensity, _ScratchCRTStrength, saturate(_ScratchCRTOverride)));
-                return half4(0.5 * lerp(float3(1,1,1), factor, strength), 1);
-            }
-            ENDCG
-        }
-    }
-    Fallback Off
+ Properties {
+  _MainTex ("Game framebuffer", 2D) = "white" {}
+  _Intensity ("CRT intensity", Range(0,1)) = 0.82
+  _Scanlines ("Scanline depth", Range(0,0.5)) = 0.24
+  _LinePitch ("Scanline pitch at 1080p", Range(2,6)) = 3
+  _Vignette ("Tube edge shading", Range(0,0.5)) = 0.16
+  _Phosphor ("RGB phosphor mask", Range(0,0.15)) = 0.035
+  _Brightness ("Brightness compensation", Range(0,0.3)) = 0.18
+  _PixelBlock ("Maximum pixel size at 1080p", Range(1,6)) = 4
+  _Bloom ("CRT bloom", Range(0,0.4)) = 0.16
+  _BloomRadius ("Bloom radius at 1080p", Range(1,6)) = 3
+ }
+ SubShader {
+  Cull Off ZWrite Off ZTest Always
+  Pass {
+   CGPROGRAM
+   #pragma vertex vert_img
+   #pragma fragment frag
+   #pragma target 3.0
+   #include "UnityCG.cginc"
+   sampler2D _MainTex;
+   float4 _MainTex_TexelSize;
+   float _Intensity, _Scanlines, _LinePitch, _Vignette, _Phosphor, _Brightness;
+   float _PixelBlock, _Bloom, _BloomRadius;
+   float _ScratchCRTStrength, _ScratchCRTOverride;
+   float3 Bright(float2 uv) {
+    float3 c = tex2D(_MainTex,saturate(uv)).rgb;
+    return c*smoothstep(0.40,0.86,dot(c,float3(0.2126,0.7152,0.0722)));
+   }
+   half4 frag(v2f_img i):SV_Target {
+    float strength=saturate(lerp(_Intensity,_ScratchCRTStrength,saturate(_ScratchCRTOverride)));
+    float2 size=max(abs(_MainTex_TexelSize.zw),float2(1,1));
+    float2 texel=1.0/size;
+    float2 uv=i.uv;
+    float2 pixel=uv*size;
+    float scale=size.y/1080.0;
+    // Coarse source sampling produces intentional stair-stepped edges.
+    float block=max(1.0,floor(lerp(1.0,_PixelBlock,strength)*scale+0.5));
+    float2 snapped=(floor(pixel/block)*block+floor(block*0.5)+0.5)*texel;
+    snapped=clamp(snapped,texel*0.5,1.0-texel*0.5);
+    float3 color=lerp(tex2D(_MainTex,uv).rgb,tex2D(_MainTex,snapped).rgb,smoothstep(0.0,0.45,strength));
+    // Localized glow sampled from actual bright framebuffer pixels.
+    float2 r=texel*max(1.0,_BloomRadius*scale);
+    float3 halo=(Bright(uv+float2(r.x,0))+Bright(uv-float2(r.x,0))+Bright(uv+float2(0,r.y))+Bright(uv-float2(0,r.y)))*0.15;
+    halo+=(Bright(uv+r)+Bright(uv-r)+Bright(uv+float2(r.x,-r.y))+Bright(uv+float2(-r.x,r.y)))*0.10;
+    color+=halo*_Bloom*strength*float3(1.0,0.95,0.86);
+    float detail=lerp(0.6,1.0,smoothstep(480.0,1080.0,size.y));
+    float scan=0.5+0.5*cos(6.2831853*pixel.y/max(2.0,_LinePitch*scale));
+    float luma=dot(saturate(color),float3(0.2126,0.7152,0.0722));
+    float beam=1.0-_Scanlines*detail*scan*lerp(1.0,0.55,luma);
+    float edge=smoothstep(0.62,1.22,length(abs(uv*2.0-1.0)*float2(0.82,0.92)));
+    float shade=1.0-_Vignette*edge;
+    float phase=fmod(floor(pixel.x),3.0);
+    float3 mask=1.0-_Phosphor*smoothstep(540.0,1080.0,size.y)*(1.0-float3(1.0-step(0.5,abs(phase)),1.0-step(0.5,abs(phase-1.0)),1.0-step(0.5,abs(phase-2.0))));
+    float3 gain=beam*shade*mask*(1.0+_Brightness*detail);
+    // No UV distortion: input coordinates remain aligned.
+    return half4(saturate(color*lerp(float3(1,1,1),gain,strength)),1);
+   }
+   ENDCG
+  }
+ }
+ Fallback Off
 }

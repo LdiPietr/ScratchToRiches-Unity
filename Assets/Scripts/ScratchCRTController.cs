@@ -1,16 +1,18 @@
 using UnityEngine;
-using UnityEngine.UI;
 
-/// <summary>One persistent, normalized CRT strength for the entire authored overlay.
+/// <summary>One persistent, normalized CRT strength for the entire rendered frame.
 /// F7/F8 provide immediate tuning until the options menu is connected.
 /// </summary>
 [DisallowMultipleComponent]
+[RequireComponent(typeof(Camera))]
 public sealed class ScratchCRTController : MonoBehaviour
 {
     private const string PreferenceKey = "STR_Options_CRTStrengthPercent";
     private static readonly int StrengthId = Shader.PropertyToID("_ScratchCRTStrength");
     private static readonly int OverrideId = Shader.PropertyToID("_ScratchCRTOverride");
-    [SerializeField] private Image fullscreenFilter;
+    [SerializeField] private Material crtMaterial;
+    public Material CRTMaterial => crtMaterial;
+    public bool EffectActive => isActiveAndEnabled && strengthPercent > 0 && crtMaterial != null && crtMaterial.shader.isSupported;
     [SerializeField, Range(0, 100)] private int defaultStrengthPercent = 82;
     [SerializeField, Range(1, 25)] private int keyboardStepPercent = 10;
     private int strengthPercent;
@@ -32,7 +34,6 @@ public sealed class ScratchCRTController : MonoBehaviour
     private void OnDisable()
     {
         Shader.SetGlobalFloat(OverrideId, 0f);
-        if (fullscreenFilter != null) fullscreenFilter.enabled = true;
     }
 
     private void Update()
@@ -69,11 +70,16 @@ public sealed class ScratchCRTController : MonoBehaviour
 
     public void ResetToDefault() => SetStrengthPercent(defaultStrengthPercent);
 
+    private void OnRenderImage(RenderTexture source, RenderTexture destination)
+    {
+        if (EffectActive) Graphics.Blit(source, destination, crtMaterial);
+        else Graphics.Blit(source, destination);
+    }
+
     private void Apply()
     {
         Shader.SetGlobalFloat(StrengthId, Strength);
         Shader.SetGlobalFloat(OverrideId, 1f);
-        // True off at 0%: no overlay draw and no framebuffer color changes.
-        if (fullscreenFilter != null) fullscreenFilter.enabled = strengthPercent > 0;
+
     }
 }
