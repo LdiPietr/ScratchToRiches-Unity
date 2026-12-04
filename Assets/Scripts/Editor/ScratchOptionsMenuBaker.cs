@@ -41,12 +41,13 @@ internal static class ScratchOptionsMenuBaker
         var all = canvas.GetComponentsInChildren<Transform>(true);
         // The two authored frames are shared by gameplay/selection and skill tree.
         var frames=all.Where(t=>t.name=="MenuFrame").ToArray();
+        var menuIcon=frames.FirstOrDefault()?.parent.Find("MenuIcon")?.GetComponent<Image>();
         var fontSource=all.FirstOrDefault(t=>t.name=="CurtainHeader")?.GetComponent<TMP_Text>();
         var backgroundSource=all.FirstOrDefault(t=>t.name=="VintageBackground")?.GetComponent<Image>();
         var headerSource=all.FirstOrDefault(t=>t.name=="SkillShopHeaderStrip")?.GetComponent<Image>();
         var crt=scene.GetRootGameObjects().SelectMany(r=>r.GetComponentsInChildren<ScratchCRTController>(true)).FirstOrDefault();
         if(frames.Length!=2 || fontSource==null || backgroundSource==null || headerSource==null || crt==null ||
-            frames.Any(f=>f.GetComponent<Image>()==null))
+            frames.Any(f=>f.GetComponent<Image>()==null) || menuIcon==null || menuIcon.sprite==null)
         {
             Debug.LogError("Options bake: expected 2 menu frames, vintage art, font and CRT controller."); return;
         }
@@ -69,7 +70,7 @@ internal static class ScratchOptionsMenuBaker
             var controller=canvas.GetComponent<ScratchOptionsMenu>();
             if(controller==null) controller=Undo.AddComponent<ScratchOptionsMenu>(canvas.gameObject);
             Undo.RecordObject(controller,"Bind options scene references");
-            labels=new TMP_Text[20]; values=new TMP_Text[4]; volumeValues=new TMP_Text[3];
+            labels=new TMP_Text[19]; values=new TMP_Text[4]; volumeValues=new TMP_Text[3];
             previous=new Button[4]; next=new Button[4]; volumes=new Slider[3];
 
             var root=Stretch("OptionsOverlay",canvas.transform);
@@ -81,7 +82,17 @@ internal static class ScratchOptionsMenuBaker
             var page=Stretch("OptionsPage",curtain);
             Box("Header",page,0,0,1920,128,Color.white,header,Image.Type.Tiled);
             labels[0]=Label("OptionsTitle",page,420,15,1080,100,"OPZIONI",56);
-            var close=MakeButton("CloseOptions",page,1604,24,258,78,"RITORNA AL GIOCO",24,out labels[19]);
+            // Same authored sprites, dimensions and top-right placement as the gameplay HUD.
+            var sourceFrame=frames[0].GetComponent<Image>();
+            var closeRect=Rect("CloseOptions",page,1766,24,96,78);
+            var closeFrame=AddImage(closeRect,sourceFrame.color,sourceFrame.sprite,true,sourceFrame.type);
+            closeFrame.pixelsPerUnitMultiplier=sourceFrame.pixelsPerUnitMultiplier;
+            closeFrame.preserveAspect=sourceFrame.preserveAspect;
+            var close=closeRect.gameObject.AddComponent<Button>();
+            ConfigureButton(close,closeFrame);
+            var closeIconRect=Rect("MenuIcon",closeRect,16,8,64,64);
+            var closeIcon=AddImage(closeIconRect,menuIcon.color,menuIcon.sprite,false,menuIcon.type);
+            closeIcon.preserveAspect=menuIcon.preserveAspect;
 
             var screen=Panel("DisplaySection",page,54,"SCHERMO",1);
             var audio=Panel("AudioSection",page,674,"AUDIO",5);
@@ -140,7 +151,7 @@ internal static class ScratchOptionsMenuBaker
             if(!EditorSceneManager.SaveScene(scene)) throw new InvalidOperationException("Scene save failed.");
             Undo.CollapseUndoOperations(undo);
             Selection.activeGameObject=canvas.gameObject;
-            Debug.Log("OPTIONS BAKE PASS: authored overlay saved to ScratchToRiches.unity; two menu buttons, 4 selectors, 3 native sliders, 20 bilingual labels.");
+            Debug.Log("OPTIONS BAKE PASS: authored overlay saved to ScratchToRiches.unity; two menu buttons, 4 selectors, 3 native sliders, 19 bilingual labels, matching hamburger close button.");
         }
         catch(Exception ex)
         {

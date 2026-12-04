@@ -46,7 +46,9 @@ internal static class ScratchOptionsMenuQA
             return;
         }
         // Explicit editor command: no scene generation or asset creation in Play Mode.
-        if(UnityEngine.Object.FindAnyObjectByType<ScratchOptionsMenu>()==null) ScratchOptionsMenuBaker.Bake();
+        var authored=UnityEngine.Object.FindAnyObjectByType<ScratchOptionsMenu>();
+        var authoredClose=authored==null?null:ButtonNamed(authored.transform,"CloseOptions");
+        if(authoredClose==null || authoredClose.transform.Find("MenuIcon")==null) ScratchOptionsMenuBaker.Bake();
         if(UnityEngine.Object.FindAnyObjectByType<ScratchOptionsMenu>()==null || SceneManager.GetActiveScene().isDirty)
         {
             Debug.LogError("Options QA: scene bake unavailable or not saved."); return;
@@ -121,7 +123,11 @@ internal static class ScratchOptionsMenuQA
     }
     private static IEnumerator Close(ScratchOptionsMenu menu,Transform root,string stage)
     {
-        menu.Close(); yield return Settle();
+        var close=ButtonNamed(root,"CloseOptions");
+        // On the interim title page, its own Continue button resumes the game.
+        if(close!=null&&close.gameObject.activeInHierarchy) close.onClick.Invoke();
+        else menu.Close();
+        yield return Settle();
         Check(stage+"_CLOSE",!ScratchOptionsMenu.IsOpen&&!root.gameObject.activeSelf&&Mathf.Approximately(Time.timeScale,1f));
     }
     private static IEnumerator Run(ScratchOptionsMenu menu)
@@ -138,6 +144,15 @@ internal static class ScratchOptionsMenuQA
         var shop=frames.FirstOrDefault(b=>b!=header);
         Check("TWO_MENU_FRAMES",frames.Length==2&&header!=null&&shop!=null);
         Check("NATIVE_SLIDERS",root.GetComponentsInChildren<Slider>(true).Length==3);
+        var closeMenu=ButtonNamed(root,"CloseOptions");
+        var closeIcon=closeMenu==null?null:closeMenu.transform.Find("MenuIcon")?.GetComponent<Image>();
+        var originalIcon=header==null?null:header.transform.parent.Find("MenuIcon")?.GetComponent<Image>();
+        Check("HAMBURGER_ART_MATCH",closeMenu!=null&&header!=null&&closeIcon!=null&&originalIcon!=null&&
+            closeMenu.GetComponent<Image>().sprite==header.GetComponent<Image>().sprite&&
+            closeIcon.sprite==originalIcon.sprite&&
+            ((RectTransform)closeMenu.transform).sizeDelta==((RectTransform)header.transform).sizeDelta&&
+            ((RectTransform)closeIcon.transform).sizeDelta==((RectTransform)originalIcon.transform).sizeDelta&&
+            !closeIcon.raycastTarget);
         yield return WaitFor(()=>flow.CanShowTicketChoices);
         Check("SELECTION_READY",flow.CanShowTicketChoices);
         if(!flow.CanShowTicketChoices||header==null){Finish("Selection unavailable");yield break;}
@@ -183,7 +198,12 @@ internal static class ScratchOptionsMenuQA
         yield return Capture("main_menu_preview");
         ButtonNamed(root,"TitleOptions")?.onClick.Invoke();
         nextLang?.onClick.Invoke(); Check("LANGUAGE_IT",menu.LanguageIndex==0&&TextOf(root,"OptionsTitle")=="OPZIONI");
-        yield return Close(menu,root,"selection");
+        ButtonNamed(root,"CloseOptions")?.onClick.Invoke();
+        Check("HAMBURGER_BACK_FROM_TITLE_OPTIONS",menu.ShowingTitle &&
+            ButtonNamed(root,"ContinueGame")!=null && ButtonNamed(root,"ContinueGame").gameObject.activeInHierarchy);
+        ButtonNamed(root,"ContinueGame")?.onClick.Invoke();
+        yield return Settle();
+        Check("selection_CLOSE",!ScratchOptionsMenu.IsOpen&&!root.gameObject.activeSelf&&Mathf.Approximately(Time.timeScale,1f));
         flow.OpenShop(); yield return WaitFor(()=>flow.ShopVisible);
         Check("SHOP_READY",flow.ShopVisible);
         if(flow.ShopVisible && shop!=null)

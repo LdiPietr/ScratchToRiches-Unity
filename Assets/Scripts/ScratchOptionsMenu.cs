@@ -26,13 +26,13 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
         "OPZIONI","SCHERMO","RISOLUZIONE","CRT","SCHERMO INTERO","AUDIO",
         "VOLUME GENERALE","VOLUME MUSICA","VOLUME SFX","GENERALE","LINGUA",
         "MENU PRINCIPALE","ESCI","CONTINUA","OPZIONI","ESCI","USCIRE DAL GIOCO?",
-        "ANNULLA","ESCI","RITORNA AL GIOCO"
+        "ANNULLA","ESCI"
     };
     private static readonly string[] English = {
         "OPTIONS","DISPLAY","RESOLUTION","CRT","FULLSCREEN","AUDIO",
         "MASTER VOLUME","MUSIC VOLUME","SFX VOLUME","GENERAL","LANGUAGE",
         "MAIN MENU","EXIT","CONTINUE","OPTIONS","EXIT","EXIT THE GAME?",
-        "CANCEL","EXIT","BACK TO GAME"
+        "CANCEL","EXIT"
     };
     private int resolution, crtIndex, language;
     private bool fullscreen, atTitle, closing, ownsPause;
