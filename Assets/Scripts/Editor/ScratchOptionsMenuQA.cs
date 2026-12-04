@@ -228,6 +228,25 @@ internal static class ScratchOptionsMenuQA
         var shop=frames.FirstOrDefault(b=>b!=header);
         Check("TWO_MENU_FRAMES",frames.Length==2&&header!=null&&shop!=null);
         Check("NATIVE_SLIDERS",root.GetComponentsInChildren<Slider>(true).Length==3);
+        var page=root.Find("OptionsCurtain/OptionsPage");
+        var logoImage=page==null?null:page.Find("OptionsV2_Logo")?.GetComponent<Image>();
+        var sourceLogo=menu.GetComponentsInChildren<Image>(true).FirstOrDefault(i=>i.name=="SkillShopLogo");
+        Check("V2_ORIGINAL_LOGO",logoImage!=null&&sourceLogo!=null&&logoImage.sprite==sourceLogo.sprite);
+        var panelNames=new[]{"DisplaySection","AudioSection","GeneralSection"};
+        var panels=panelNames.Select(n=>page==null?null:page.Find(n) as RectTransform).ToArray();
+        Check("V2_PANEL_GEOMETRY",panels.All(p=>p!=null&&p.sizeDelta==new Vector2(572,740))&&
+            panels[1].anchoredPosition.x-panels[0].anchoredPosition.x==620&&
+            panels[2].anchoredPosition.x-panels[1].anchoredPosition.x==620);
+        Check("V2_SECTION_ART",panels.All(p=>p!=null&&p.Find("SectionIcon")!=null&&
+            p.Find("SectionHeader")?.GetComponent<Image>()?.sprite!=null));
+        var arrows=root.GetComponentsInChildren<Button>(true).Where(b=>b.name.StartsWith("Previous_")||b.name.StartsWith("Next_")).ToArray();
+        Check("V2_SPRITE_ARROWS",arrows.Length==8&&arrows.All(b=>b.transform.Find("Chevron")?.GetComponent<Image>()?.sprite!=null&&
+            b.GetComponentsInChildren<TMP_Text>(true).Length==0));
+        Check("V2_ACTION_STYLES",ButtonNamed(root,"MainMenu")?.GetComponent<Image>()?.sprite!=null&&
+            ButtonNamed(root,"Exit")?.GetComponent<Image>()?.sprite!=null&&
+            ButtonNamed(root,"MainMenu").GetComponent<Image>().sprite!=ButtonNamed(root,"Exit").GetComponent<Image>().sprite);
+        Check("V2_SLIDER_ART",root.GetComponentsInChildren<Slider>(true).All(sl=>sl.transform.Find("Recess")!=null&&
+            sl.transform.Find("Tick_10")!=null&&sl.fillRect!=null&&sl.fillRect.Find("FillHighlight")!=null));
         var closeMenu=ButtonNamed(root,"CloseOptions");
         var closeIcon=closeMenu==null?null:closeMenu.transform.Find("MenuIcon")?.GetComponent<Image>();
         var originalIcon=header==null?null:header.transform.parent.Find("MenuIcon")?.GetComponent<Image>();
@@ -270,6 +289,12 @@ internal static class ScratchOptionsMenuQA
         }
         Check("QA_PREFS",ScratchGameFeelPrefs.GetInt("STR_Options_Volume0",-1)==72&&
             ScratchGameFeelPrefs.GetInt("STR_Options_Language",-1)==1);
+        Canvas.ForceUpdateCanvases();
+        var visibleTexts=root.GetComponentsInChildren<TMP_Text>(false);
+        foreach(var t in visibleTexts)t.ForceMeshUpdate();
+        var overflow=visibleTexts.Where(t=>t.isTextOverflowing ||
+            t.preferredWidth>t.rectTransform.rect.width+2f).Select(t=>t.name+":"+t.text).ToArray();
+        Check("V2_EN_TEXT_FIT",overflow.Length==0,string.Join("|",overflow));
         yield return Capture("selection_options_en");
         ButtonNamed(root,"Exit")?.onClick.Invoke();
         var confirmation=root.GetComponentsInChildren<Transform>(true).FirstOrDefault(t=>t.name=="ExitConfirmation");
