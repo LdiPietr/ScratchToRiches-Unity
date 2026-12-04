@@ -134,6 +134,9 @@ public sealed partial class ScratchSkillTreeUI
         var goalCaption = panel.Find("DetailGoalCaption")?.GetComponent<TMP_Text>();
         if (goalCaption != null) goalCaption.text = "PROSSIMO TRAGUARDO";
         selectedDescription.enabled = !full;
+        if (!overview && !full && entry.id == "F01") selectedDescription.text += "\n<size=85%>Un simbolo casuale è favorito a ogni biglietto.</size>";
+        if (!overview && !full && entry.id == "F03") selectedDescription.text += "\n<size=85%>Non garantisce combinazioni.</size>";
+        if (!overview && !full && entry.id == "F04") selectedDescription.text += "\n<size=85%>Anteprima gratuita nei primi 8 DORATO. Poi 10% per biglietto. Vale solo se grattato.</size>";
         if (cashRefund) selectedDescription.text += "\n<size=85%>Rimborso se non vinci, a grattate concluse.</size>";
         if (hotStreak) selectedDescription.text += "\n<size=85%>Il bonus si azzera alla prima perdita.</size>";
         selectedDescription.rectTransform.anchoredPosition = new Vector2(675, overview ? 48 : -42);
@@ -411,9 +414,9 @@ public sealed partial class ScratchSkillTreeUI
             case "E02": return entry.description;
             case "E03": return entry.description;
             case "E04": return entry.description;
-            case "F01": return "Un simbolo casuale viene favorito a ogni generazione.";
-            case "F02": return "Aumenta la frequenza relativa del simbolo favorito.";
-            case "F03": return "Il simbolo favorito appare più spesso, senza garantire combinazioni.";
+            case "F01": return entry.description;
+            case "F02": return entry.description;
+            case "F03": return entry.description;
             case "G04": return entry.description + " Attivabile e disattivabile (F).";
             case "G07": return entry.description;
             case "G08": return entry.description;
@@ -422,7 +425,7 @@ public sealed partial class ScratchSkillTreeUI
             case "C06": return entry.description;
             case "C11": return entry.description;
             case "E05": return entry.description;
-            case "F04": return "Primi 8 Dorati: jolly certo e anteprima gratuita. Poi 10% per biglietto. Vale solo se grattato.";
+            case "F04": return entry.description;
             default: return entry.description;
         }
     }
@@ -478,10 +481,10 @@ public sealed partial class ScratchSkillTreeUI
             case "E04": return "+" + (lv * 20) + "% > +" + ((lv + 1) * 20) + "% Bonus poker e cinquina";
             case "E05": return "+" + (lv * 3) + " > +" + ((lv + 1) * 3) + " Monete + quota del biglietto";
             case "E06": return "+5% per vincita consecutiva";
-            case "F01": return "Peso favorito 1 > 1,15";
-            case "F02": return "Peso favorito 1,15 > 1,35";
-            case "F03": return "Peso favorito 1,35 > 1,60";
-            case "F04": return "8 Dorato con jolly garantito";
+            case "F01": return "1 > 1,15 Peso simbolo favorito";
+            case "F02": return "1,15 > 1,35 Peso simbolo favorito";
+            case "F03": return "1,35 > 1,60 Peso simbolo favorito";
+            case "F04": return "8 DORATO con jolly garantito";
             default: return "Disponibile nel gioco completo";
         }
     }

@@ -16,8 +16,8 @@ MonoBehaviour:
   data:
     id: "F01"
     branch: "Fortuna"
-    title: "Istinto fortunato"
-    description: "A ogni generazione viene scelto 1 simbolo favorito; peso 1,15 contro 1 degli altri."
+    title: "LuckyCharm I"
+    description: "Un piccolo aiutino."
     maxLevel: 1
     initialPrice: 120
     prerequisites: "C03:1"
@@ -26,7 +26,7 @@ MonoBehaviour:
     demoEligible: 1
     source: "Pianificato F1, specificato"
     test: "Distribuzione normalizzata, selezione prima delle anteprime"
-    note: ""
+    note: "A ogni generazione viene scelto 1 simbolo favorito; peso 1,15 contro 1 degli altri."
     chapter: 3
     requiredFortunato: 0
     requiredGold: 0

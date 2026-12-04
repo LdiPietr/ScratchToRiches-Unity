@@ -1,0 +1,17 @@
+{
+  "id": "F03",
+  "name": "LuckyCharm III",
+  "note": "Reference strings for future full-game localization; current scene uses Italian.",
+  "locales": {
+    "it": {
+      "effect": "Peso simbolo favorito: 1,35 → 1,60",
+      "description": "Non c'è due senza tre.",
+      "detail": "Non garantisce combinazioni."
+    },
+    "en": {
+      "effect": "Favored symbol weight: 1.35 → 1.60",
+      "description": "Third time's the charm.",
+      "detail": "Does not guarantee combinations."
+    }
+  }
+}

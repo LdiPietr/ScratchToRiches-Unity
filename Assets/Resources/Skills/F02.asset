@@ -16,8 +16,8 @@ MonoBehaviour:
   data:
     id: "F02"
     branch: "Fortuna"
-    title: "Simboli affini"
-    description: "Aumenta il peso del simbolo favorito da 1,15 a 1,35."
+    title: "LuckyCharm II"
+    description: "La fortuna ci ha preso gusto."
     maxLevel: 1
     initialPrice: 144
     prerequisites: "F01:1"
@@ -26,7 +26,7 @@ MonoBehaviour:
     demoEligible: 1
     source: "Pianificato F2, specificato"
     test: "Pool7 e pool4: favorito sempre parte del pool"
-    note: ""
+    note: "Aumenta il peso del simbolo favorito da 1,15 a 1,35."
     chapter: 5
     requiredFortunato: 0
     requiredGold: 8

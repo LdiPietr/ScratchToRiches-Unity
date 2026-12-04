@@ -435,6 +435,28 @@ internal static partial class ScratchGameFeelQA
             TreeCheck("CASH_FLOW_COPY_" + entry.id, cashCopyOk, "approved name, description and benefit in actual UI");
             ok &= cashCopyOk;
         }
+        if (entry.id[0] == 'F' && entry.demoEligible)
+        {
+            string expectedTitle = null, expectedDescription = null, before = null, after = null;
+            switch (entry.id)
+            {
+                case "F01": expectedTitle = "LuckyCharm I"; expectedDescription = "Un piccolo aiutino.\n<size=85%>Un simbolo casuale è favorito a ogni biglietto.</size>"; before = "1"; after = "1,15"; break;
+                case "F02": expectedTitle = "LuckyCharm II"; expectedDescription = "La fortuna ci ha preso gusto."; before = "1,15"; after = "1,35"; break;
+                case "F03": expectedTitle = "LuckyCharm III"; expectedDescription = "Non c'è due senza tre.\n<size=85%>Non garantisce combinazioni.</size>"; before = "1,35"; after = "1,60"; break;
+                case "F04": expectedTitle = "Jolly"; expectedDescription = "Un jolly nella manica.\n<size=85%>Anteprima gratuita nei primi 8 DORATO. Poi 10% per biglietto. Vale solo se grattato.</size>"; break;
+            }
+            bool luckCopyOk = expectedTitle != null && title != null && title.text == "<b>" + expectedTitle + "</b>" &&
+                description != null && description.text == expectedDescription && effect != null;
+            if (entry.id == "F04")
+                luckCopyOk &= effect != null && effect.text.Contains("8 DORATO con jolly garantito");
+            else
+                luckCopyOk &= effect != null && effect.text.Contains("Peso simbolo favorito") &&
+                    (state == ScratchPurchaseStatus.MaxLevel ? effect.text.Contains("<b>" + after + "</b>") :
+                    currentValue != null && futureValue != null && currentValue.gameObject.activeSelf && futureValue.gameObject.activeSelf &&
+                    currentValue.text.Contains("<b>" + before + "</b>") && futureValue.text.Contains("<b>" + after + "</b>"));
+            TreeCheck("LADY_LUCK_COPY_" + entry.id, luckCopyOk, "approved name, description and benefit in actual UI");
+            ok &= luckCopyOk;
+        }
         TreeCheck("DETAIL_READABILITY_" + entry.id, ok, "state=" + state + "|title=" + title.fontSize + "|status=" + detail.fontSize);
         if (openLock != null && openLock.gameObject.activeSelf)
         {
@@ -916,7 +938,7 @@ internal static partial class ScratchGameFeelQA
             if (b == 2)
                 iconOk &= branchIcon != null && Vector2.Distance(branchIcon.rectTransform.sizeDelta, Vector2.one * 76f) < .01f &&
                     Vector2.Distance(branchIcon.rectTransform.anchoredPosition, new Vector2(0f, 309f)) < .01f;
-            bool headerOk = header != null && TextFits(header.GetComponent<TMP_Text>()) && header.GetComponent<TMP_Text>().text == (b == 0 ? "SCRATCH POWER" : b == 1 ? "TICKET MASTERY" : b == 2 ? "CASH FLOW" : branchNames[b].ToUpperInvariant()) &&
+            bool headerOk = header != null && TextFits(header.GetComponent<TMP_Text>()) && header.GetComponent<TMP_Text>().text == (b == 0 ? "SCRATCH POWER" : b == 1 ? "TICKET MASTERY" : b == 2 ? "CASH FLOW" : b == 3 ? "LADY LUCK" : branchNames[b].ToUpperInvariant()) &&
                 (b > 2 || header.GetComponent<TMP_Text>().textInfo.lineCount == 1) &&
                 plate != null && Mathf.Abs(plate.rect.height - 128f) < .1f && body != null && Mathf.Abs(body.anchoredPosition.y - body.rect.height * .5f + 348f) < .1f;
             bool slotsOk = true;
