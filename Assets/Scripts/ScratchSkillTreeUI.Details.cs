@@ -56,9 +56,10 @@ public sealed partial class ScratchSkillTreeUI
         var cost = panel.Find("SkillCost")?.GetComponent<TMP_Text>();
         bool opticalTicketArt = entry != null && (entry.id == "C03" || entry.id == "C05" || entry.id == "C06");
         bool moneyRainArt = entry != null && entry.id == "E01";
+        bool luckyCharmArt = entry != null && (entry.id == "F01" || entry.id == "F02" || entry.id == "F03");
         if (skillIcon != null)
         {
-            skillIcon.rectTransform.sizeDelta = Vector2.one * (opticalTicketArt || moneyRainArt ? 92f : 84f);
+            skillIcon.rectTransform.sizeDelta = Vector2.one * (opticalTicketArt || moneyRainArt || luckyCharmArt ? 92f : 84f);
             skillIcon.enabled = entry != null;
             if (entry != null && byId.TryGetValue(entry.id, out var selectedNode))
                 skillIcon.sprite = selectedNode.transform.Find("Icon")?.GetComponent<Image>()?.sprite;
@@ -124,6 +125,8 @@ public sealed partial class ScratchSkillTreeUI
                 nextLevel.text = "<color=#E9C879><b>ON</b></color>\n<size=55%><color=#D3E0D5>" + unit + "</color></size>";
             else if (done && values.Success)
                 nextLevel.text = "<color=#E9C879><b>" + (cashRefund ? RefundDisplay(owned) : values.Groups[3].Value) + "</b></color>\n<size=55%><color=#D3E0D5>" + unit + "</color></size>";
+            else if (!overview && !full && entry.id == "F04")
+                nextLevel.text = "<color=#E9C879><b>8 DORATO</b></color>\n<size=55%><color=#D3E0D5>Con jolly garantito</color></size>";
             else if (hotStreak)
                 nextLevel.text = "<color=#E9C879><b>+5%</b></color>\n<size=55%><color=#D3E0D5>Per vincita consecutiva · max +20%</color></size>";
             else
@@ -136,7 +139,7 @@ public sealed partial class ScratchSkillTreeUI
         selectedDescription.enabled = !full;
         if (!overview && !full && entry.id == "F01") selectedDescription.text += "\n<size=85%>Un simbolo casuale è favorito a ogni biglietto.</size>";
         if (!overview && !full && entry.id == "F03") selectedDescription.text += "\n<size=85%>Non garantisce combinazioni.</size>";
-        if (!overview && !full && entry.id == "F04") selectedDescription.text += "\n<size=85%>Anteprima gratuita nei primi 8 DORATO. Poi 10% per biglietto. Vale solo se grattato.</size>";
+        if (!overview && !full && entry.id == "F04") selectedDescription.text += "\n<size=85%>Anteprima gratuita nei primi 8 DORATO.\nPoi 10% di probabilità per biglietto.\nVale solo se grattato.</size>";
         if (cashRefund) selectedDescription.text += "\n<size=85%>Rimborso se non vinci, a grattate concluse.</size>";
         if (hotStreak) selectedDescription.text += "\n<size=85%>Il bonus si azzera alla prima perdita.</size>";
         selectedDescription.rectTransform.anchoredPosition = new Vector2(675, overview ? 48 : -42);
@@ -481,9 +484,9 @@ public sealed partial class ScratchSkillTreeUI
             case "E04": return "+" + (lv * 20) + "% > +" + ((lv + 1) * 20) + "% Bonus poker e cinquina";
             case "E05": return "+" + (lv * 3) + " > +" + ((lv + 1) * 3) + " Monete + quota del biglietto";
             case "E06": return "+5% per vincita consecutiva";
-            case "F01": return "1 > 1,15 Peso simbolo favorito";
-            case "F02": return "1,15 > 1,35 Peso simbolo favorito";
-            case "F03": return "1,35 > 1,60 Peso simbolo favorito";
+            case "F01": return "+0% > +15% Peso del simbolo favorito";
+            case "F02": return "+15% > +35% Peso del simbolo favorito";
+            case "F03": return "+35% > +60% Peso del simbolo favorito";
             case "F04": return "8 DORATO con jolly garantito";
             default: return "Disponibile nel gioco completo";
         }

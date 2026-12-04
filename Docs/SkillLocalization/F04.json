@@ -4,12 +4,12 @@
   "note": "Reference strings for future full-game localization; current scene uses Italian.",
   "locales": {
     "it": {
-      "effect": "8 DORATO con jolly garantito",
+      "effect": "8 DORATO\nCon jolly garantito",
       "description": "Un jolly nella manica.",
-      "detail": "Dopo lo sblocco: jolly garantito e anteprima gratuita nei primi 8 DORATO. Poi 10% per biglietto. Vale solo se grattato."
+      "detail": "Anteprima gratuita nei primi 8 DORATO.\nPoi 10% di probabilità per biglietto.\nVale solo se grattato."
     },
     "en": {
-      "effect": "8 DORATO tickets with a guaranteed jolly",
+      "effect": "8 DORATO\nWith a guaranteed jolly",
       "description": "A jolly up your sleeve.",
       "detail": "After unlock: guaranteed jolly and free preview on the first 8 DORATO tickets. Then 10% per ticket. Counts only when scratched."
     }

@@ -321,7 +321,7 @@ internal static partial class ScratchGameFeelQA
                 : float.PositiveInfinity;
             bool aspectOk = validSize && (selectedIcon.preserveAspect || relativeAspectError <= .01f);
             bool opticalTicketArt = entry.id == "C03" || entry.id == "C05" || entry.id == "C06";
-            bool opticalLayout = selectedIcon != null && Vector2.Distance(selectedIcon.rectTransform.sizeDelta, Vector2.one * (opticalTicketArt || entry.id == "E01" ? 92f : 84f)) < .01f &&
+            bool opticalLayout = selectedIcon != null && Vector2.Distance(selectedIcon.rectTransform.sizeDelta, Vector2.one * (opticalTicketArt || entry.id == "E01" || entry.id == "F01" || entry.id == "F02" || entry.id == "F03" ? 92f : 84f)) < .01f &&
                 (!opticalTicketArt || (effect != null && Mathf.Abs(effect.fontSize - 34f) < .01f));
             bool sameArt = sameSprite && aspectOk && opticalLayout;
             TreeCheck((entry.id[0] == 'C' ? "DETAIL_TICKET_MASTERY_SPRITE_" : entry.id[0] == 'E' ? "DETAIL_CASH_FLOW_SPRITE_" : entry.id[0] == 'F' ? "DETAIL_LADY_LUCK_SPRITE_" : "DETAIL_GRATTATURA_SPRITE_") + entry.id, sameArt,
@@ -441,17 +441,17 @@ internal static partial class ScratchGameFeelQA
             string expectedTitle = null, expectedDescription = null, before = null, after = null;
             switch (entry.id)
             {
-                case "F01": expectedTitle = "LuckyCharm I"; expectedDescription = "Un piccolo aiutino.\n<size=85%>Un simbolo casuale è favorito a ogni biglietto.</size>"; before = "1"; after = "1,15"; break;
-                case "F02": expectedTitle = "LuckyCharm II"; expectedDescription = "La fortuna ci ha preso gusto."; before = "1,15"; after = "1,35"; break;
-                case "F03": expectedTitle = "LuckyCharm III"; expectedDescription = "Non c'è due senza tre.\n<size=85%>Non garantisce combinazioni.</size>"; before = "1,35"; after = "1,60"; break;
-                case "F04": expectedTitle = "Jolly"; expectedDescription = "Un jolly nella manica.\n<size=85%>Anteprima gratuita nei primi 8 DORATO. Poi 10% per biglietto. Vale solo se grattato.</size>"; break;
+                case "F01": expectedTitle = "LuckyCharm I"; expectedDescription = "Un piccolo aiutino.\n<size=85%>Un simbolo casuale è favorito a ogni biglietto.</size>"; before = "+0%"; after = "+15%"; break;
+                case "F02": expectedTitle = "LuckyCharm II"; expectedDescription = "La fortuna ci ha preso gusto."; before = "+15%"; after = "+35%"; break;
+                case "F03": expectedTitle = "LuckyCharm III"; expectedDescription = "Non c'è due senza tre.\n<size=85%>Non garantisce combinazioni.</size>"; before = "+35%"; after = "+60%"; break;
+                case "F04": expectedTitle = "Jolly"; expectedDescription = "Un jolly nella manica.\n<size=85%>Anteprima gratuita nei primi 8 DORATO.\nPoi 10% di probabilità per biglietto.\nVale solo se grattato.</size>"; break;
             }
             bool luckCopyOk = expectedTitle != null && title != null && title.text == "<b>" + expectedTitle + "</b>" &&
                 description != null && description.text == expectedDescription && effect != null;
             if (entry.id == "F04")
-                luckCopyOk &= effect != null && effect.text.Contains("8 DORATO con jolly garantito");
+                luckCopyOk &= effect != null && effect.text.Contains("<b>8 DORATO</b>") && effect.text.Contains("\n<size=55%><color=#D3E0D5>Con jolly garantito");
             else
-                luckCopyOk &= effect != null && effect.text.Contains("Peso simbolo favorito") &&
+                luckCopyOk &= effect != null && effect.text.Contains("Peso del simbolo favorito") &&
                     (state == ScratchPurchaseStatus.MaxLevel ? effect.text.Contains("<b>" + after + "</b>") :
                     currentValue != null && futureValue != null && currentValue.gameObject.activeSelf && futureValue.gameObject.activeSelf &&
                     currentValue.text.Contains("<b>" + before + "</b>") && futureValue.text.Contains("<b>" + after + "</b>"));
@@ -497,7 +497,7 @@ internal static partial class ScratchGameFeelQA
         var label = node.GetComponentInChildren<TMP_Text>(true);
         var state = node.transform.Find("CompactState")?.GetComponent<TMP_Text>();
         var icon = node.transform.Find("Icon")?.GetComponent<Image>();
-        bool opticalTicketArt = entry.id == "C03" || entry.id == "C05" || entry.id == "C06" || entry.id == "E01";
+        bool opticalTicketArt = entry.id == "C03" || entry.id == "C05" || entry.id == "C06" || entry.id == "E01" || entry.id == "F01" || entry.id == "F02" || entry.id == "F03";
         bool ok = label != null && label.text == (entry.id == "G07" ? "Continuous\nScratch" : entry.title) && TextFits(label) && label.textInfo.lineCount == (entry.id == "G07" ? 2 : 1) && !label.enableAutoSizing && Mathf.Abs(label.fontSize - 17f) < .01f &&
             Vector2.Distance(label.rectTransform.anchoredPosition, new Vector2(93f, entry.id == "G07" ? -3f : -11f)) < .01f &&
             Mathf.Abs(label.rectTransform.rect.width - 120f) < .01f &&
@@ -520,6 +520,16 @@ internal static partial class ScratchGameFeelQA
             Vector3 right = cardRect.InverseTransformPoint(label.rectTransform.TransformPoint(label.textBounds.max));
             bool grace = Mathf.Abs(label.rectTransform.localScale.x - .88f) < .01f && cardRect.rect.xMax - right.x >= 8f;
             TreeCheck("CASH_FLOW_GOLDEN_COPPIA_GRACE", grace, "minimum 8 px right margin on actual glyph bounds");
+            ok &= grace;
+        }
+        if ((entry.id == "F01" || entry.id == "F02" || entry.id == "F03") && label != null)
+        {
+            var cardRect = node.transform as RectTransform;
+            label.ForceMeshUpdate();
+            Vector3 right = cardRect.InverseTransformPoint(label.rectTransform.TransformPoint(label.textBounds.max));
+            float expectedScale = entry.id == "F01" ? .88f : entry.id == "F02" ? .84f : .78f;
+            bool grace = Mathf.Abs(label.rectTransform.localScale.x - expectedScale) < .01f && cardRect.rect.xMax - right.x >= 8f;
+            TreeCheck("LADY_LUCK_TITLE_GRACE_" + entry.id, grace, "minimum 8 px right margin on actual glyph bounds");
             ok &= grace;
         }
         TreeCheck((entry.id[0] == 'C' ? "COMPACT_TICKET_MASTERY_" : entry.id[0] == 'E' ? "COMPACT_CASH_FLOW_" : entry.id[0] == 'F' ? "COMPACT_LADY_LUCK_" : "COMPACT_GRATTATURA_") + entry.id, ok, "title, icon geometry, rectangular levels, state; no price or explanation");
