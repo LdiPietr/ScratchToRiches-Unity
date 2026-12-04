@@ -161,7 +161,7 @@ public static class ScratchVintageHudAudit
                     errors.Add(field + "[" + i + "]: visibilita' " + graphic.gameObject.activeInHierarchy +
                         ", attesa " + expected);
                 if (expected && graphic is TMP_Text label &&
-                    label.text != (field == "prizeRequirements" ? (i + 2) + " grattate" : "?"))
+                    ScratchLocalization.Source(label) != (field == "prizeRequirements" ? (i + 2) + " grattate" : "?"))
                     errors.Add(field + "[" + i + "]: testo " + label.text);
             }
         }

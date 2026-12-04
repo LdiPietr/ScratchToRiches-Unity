@@ -122,6 +122,7 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
     private void Start()
     {
         if (!IsQA && Read("DisplayConfigured",0)!=0) ApplyDisplay();
+        ApplyGameLanguage();
         Refresh();
     }
     private int NearestResolution()
@@ -227,6 +228,7 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
                 Write("DisplayConfigured",1); ApplyDisplay(); break;
             case 3:
                 language=1-language; EnglishSelected=language==1; Write("Language",language);
+                ApplyGameLanguage();
                 LanguageChanged?.Invoke(); break;
         }
         Save(); Refresh();
@@ -262,6 +264,15 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
         MusicGain=volume[1]/100f; SfxGain=volume[2]/100f;
         AudioSettingsChanged?.Invoke();
     }
+    private void ApplyGameLanguage()
+    {
+        ScratchLocalization.ApplyScene(transform,overlay.transform,EnglishSelected);
+        // Skill detail panels position their text using measured widths. Reflow
+        // existing labels after the language change, without changing progression.
+        var skillUi=GetComponentInChildren<ScratchSkillTreeUI>(true);
+        if(skillUi!=null)skillUi.Refresh();
+    }
+
     private void Refresh()
     {
         bool en=EnglishSelected;

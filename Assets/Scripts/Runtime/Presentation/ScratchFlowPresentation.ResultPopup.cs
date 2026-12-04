@@ -101,7 +101,7 @@ public sealed partial class ScratchFlowPresentation
 
     private void RefreshResultButtons(ScratchGameManager.TicketKind kind, bool available, bool affordable, int count)
     {
-        nextTicketLabel.text = available ? "CAMBIA BIGLIETTO" : "VEDI FINALE";
+        ScratchLocalization.Set(nextTicketLabel, available ? "CAMBIA BIGLIETTO" : "VEDI FINALE");
         if (HasResultPopup)
             ((RectTransform)nextTicketButton.transform).anchoredPosition = available
                 ? nextTicketHome : new Vector2(246f, -424f);
@@ -110,9 +110,9 @@ public sealed partial class ScratchFlowPresentation
         if (repeatTicketButton != null && repeatTicketLabel != null)
         {
             int cost = ScratchGameManager.TicketPrice(kind);
-            repeatTicketLabel.text = "RIACQUISTA " + ScratchGameManager.TicketDisplayName(kind) +
+            ScratchLocalization.Set(repeatTicketLabel, "RIACQUISTA " + ScratchGameManager.TicketDisplayName(kind) +
                 "\n<size=24>" + (cost == 0 ? "GRATIS" : cost.ToString("N0") + " MONETE") +
-                (affordable ? "" : " · SALDO INSUFFICIENTE") + "</size>";
+                (affordable ? "" : " · SALDO INSUFFICIENTE") + "</size>");
             // A disabled gold surface is darkened by the authored Button ColorBlock.
             // Keep its explanation legible rather than dimming the dark active label.
             repeatTicketLabel.color = affordable
@@ -122,9 +122,9 @@ public sealed partial class ScratchFlowPresentation
         }
         if (resultUpgradesButton != null && resultUpgradesLabel != null)
         {
-            resultUpgradesLabel.text = resultUpgradeCount != null ? "POTENZIAMENTI" :
-                "POTENZIAMENTI\n<size=24>" + (count == 1 ? "1 ACQUISTABILE" : count + " ACQUISTABILI") + "</size>";
-            if (resultUpgradeCount != null) resultUpgradeCount.text = count.ToString();
+            ScratchLocalization.Set(resultUpgradesLabel, resultUpgradeCount != null ? "POTENZIAMENTI" :
+                "POTENZIAMENTI\n<size=24>" + (count == 1 ? "1 ACQUISTABILE" : count + " ACQUISTABILI") + "</size>");
+            if (resultUpgradeCount != null) ScratchLocalization.Set(resultUpgradeCount, count.ToString());
             if (resultUpgradeBadge != null) resultUpgradeBadge.SetActive(available && count > 0);
             resultUpgradesButton.gameObject.SetActive(available);
             resultUpgradesButton.interactable = available;
@@ -168,17 +168,17 @@ public sealed partial class ScratchFlowPresentation
         if (payout >= 100000000) amountMax = Mathf.Min(amountMax, 76f);
         if (payout >= 1000000000) amountMax = Mathf.Min(amountMax, 64f);
         if (resultPopupHeading != null)
-            resultPopupHeading.text = "BIGLIETTO " + ScratchGameManager.TicketDisplayName(kind);
+            ScratchLocalization.Set(resultPopupHeading, "BIGLIETTO " + ScratchGameManager.TicketDisplayName(kind));
         if (resultOutcomeLabel != null)
         {
-            resultOutcomeLabel.text = refund && payout < cost ? "RIMBORSO PARZIALE" : PopupOutcome(tier, payout, voided);
+            ScratchLocalization.Set(resultOutcomeLabel, refund && payout < cost ? "RIMBORSO PARZIALE" : PopupOutcome(tier, payout, voided));
             resultOutcomeLabel.color = accent;
             resultOutcomeLabel.fontSizeMax = titleMax;
             SetPopupY(resultOutcomeLabel.rectTransform, winning ? -83f : -137f);
         }
         if (resultPopupAmount != null)
         {
-            resultPopupAmount.text = (payout > 0 ? "+" : "") + payout.ToString("N0");
+            ScratchLocalization.Set(resultPopupAmount, (payout > 0 ? "+" : "") + payout.ToString("N0"));
             // White base avoids multiplying the gold vertex gradient twice.
             resultPopupAmount.color = winning ? Color.white : accent;
             resultPopupAmount.enableVertexGradient = winning;
@@ -191,18 +191,18 @@ public sealed partial class ScratchFlowPresentation
             if (rewardAmountShadow != null)
             {
                 rewardAmountShadow.gameObject.SetActive(winning);
-                rewardAmountShadow.text = resultPopupAmount.text;
+                ScratchLocalization.Set(rewardAmountShadow, ScratchLocalization.Source(resultPopupAmount));
                 rewardAmountShadow.fontSizeMax = amountMax;
                 SetPopupY(rewardAmountShadow.rectTransform, -218f);
             }
         }
         if (resultPopupUnit != null)
         {
-            resultPopupUnit.text = "MONETE";
+            ScratchLocalization.Set(resultPopupUnit, "MONETE");
             resultPopupUnit.color = accent;
             SetPopupY(resultPopupUnit.rectTransform, winning ? -338f : -305f);
         }
-        if (resultPopupNet != null) resultPopupNet.text = PopupNet(payout, cost, voided);
+        if (resultPopupNet != null) ScratchLocalization.Set(resultPopupNet, PopupNet(payout, cost, voided));
         if (resultMatchIcons == null) return;
         int count = winning && sprites != null ? Mathf.Min(resultMatchIcons.Length, sprites.Count) : 0;
         for (int i = 0; i < resultMatchIcons.Length; i++)

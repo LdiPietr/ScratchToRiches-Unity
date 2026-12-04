@@ -26,17 +26,17 @@ public sealed partial class ScratchVintageGameplayHUD
         if (live)
         {
             if (hawkUnlocked)
-                RenderAbility(1, "Falco", (game.InspectionUsedThisTicket ? "0/1" : "1/1"),
-                    !game.InspectionUsedThisTicket, "Occhio di falco — rivela un simbolo · Destro / Ctrl+clic", ref hint);
+                RenderAbility(1, "C06", (game.InspectionUsedThisTicket ? "0/1" : "1/1"),
+                    !game.InspectionUsedThisTicket, "Hawk Eye — rivela un simbolo · Destro / Ctrl+clic", ref hint);
             if (fanUnlocked)
             {
                 bool fan = matchCells != null && matchCells.FanModeEnabled;
-                RenderAbility(0, "Ventaglio", (fan ? "ON" : "OFF"), fan,
-                    "Super pennello — tre tracce convergenti · F: ON/OFF", ref hint);
+                RenderAbility(0, "G04", (fan ? "ON" : "OFF"), fan,
+                    "Fan Scratch — tre tracce convergenti · F: ON/OFF", ref hint);
             }
             if (titanUnlocked)
-                RenderAbility(2, "Titan", skills.TitanCharges + "/" + skills.TitanCapacity, skills.TitanCharges > 0,
-                    "Colpo titanico — grattata potenziata · Shift + gratta", ref hint);
+                RenderAbility(2, "G08", skills.TitanCharges + "/" + skills.TitanCapacity, skills.TitanCharges > 0,
+                    "Titan Scratch — grattata potenziata · Shift + gratta", ref hint);
         }
         for (int i = 0; i < abilityIcons.Length; i++)
         {
@@ -50,7 +50,7 @@ public sealed partial class ScratchVintageGameplayHUD
         if (live) Set(helpSecondary, hint.Length > 0 ? hint : game.TicketVoided ? "Biglietto di prova: nessun premio" : "Tieni premuto e trascina");
     }
 
-    private void RenderAbility(int slot, string name, string status, bool availableNow, string detail, ref string hint)
+    private void RenderAbility(int slot, string skillId, string status, bool availableNow, string detail, ref string hint)
     {
         if (slot >= abilityIcons.Length) return;
         Image icon = abilityIcons[slot];
@@ -61,7 +61,14 @@ public sealed partial class ScratchVintageGameplayHUD
         // Sprite is assigned in the scene, never replaced at runtime.
         icon.color = availableNow ? Color.white : new Color(1f, 1f, 1f, .38f);
         label.color = availableNow ? Cream : Muted;
-        Set(label, name);
+        // Use the canonical skill name, not a second abbreviation table.
+        // The three authored 108x27 labels stay in place; only typography fits
+        // the longer approved names. No new UI or sprite is created.
+        var entry = ScratchSkillCatalogV2.Find(skillId);
+        label.enableAutoSizing = true;
+        label.fontSizeMin = 14f;
+        label.fontSizeMax = 19f;
+        Set(label, entry != null ? entry.title : skillId);
         var counter = abilityCounters[slot];
         if (counter != null)
         {

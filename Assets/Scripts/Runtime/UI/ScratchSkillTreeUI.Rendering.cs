@@ -12,8 +12,8 @@ public sealed partial class ScratchSkillTreeUI
         if (skills == null || economy == null || game == null) return;
         int chapter = ScratchRadialProgression.UnlockedChapter(game, skills);
         if (nucleusLabel != null)
-            nucleusLabel.text = "NUCLEO\nLV " + chapter +
-                "\n" + ScratchRadialProgression.ChapterNames[chapter - 1];
+            ScratchLocalization.Set(nucleusLabel, "NUCLEO\nLV " + chapter +
+                "\n" + ScratchRadialProgression.ChapterNames[chapter - 1]);
         purchasableIds.Clear();
         foreach (ScratchSkillCatalogV2.Entry e in ScratchSkillCatalogV2.All)
             if (skills.CanPurchase(e.id)) purchasableIds.Add(e.id);
@@ -23,7 +23,7 @@ public sealed partial class ScratchSkillTreeUI
 
         if (pageLabel != null)
         {
-            pageLabel.text = purchasableIds.Count == 1 ? "1 POTENZIAMENTO ACQUISTABILE" : purchasableIds.Count + " POTENZIAMENTI ACQUISTABILI";
+            ScratchLocalization.Set(pageLabel, purchasableIds.Count == 1 ? "1 POTENZIAMENTO ACQUISTABILE" : purchasableIds.Count + " POTENZIAMENTI ACQUISTABILI");
             if (availableJumpButton != null)
                 availableJumpButton.interactable = purchasableIds.Count > 0;
         }
@@ -59,7 +59,7 @@ public sealed partial class ScratchSkillTreeUI
                         { total++; if (skills.GetLevel(e.id) > 0) unlocked++; }
                     var header = map.Find("BranchHeader_" + b)?.GetComponent<TMP_Text>();
                     string[] names = { "SCRATCH POWER", "TICKET MASTERY", ScratchSkillCatalogV2.BranchNames[2], ScratchSkillCatalogV2.BranchNames[3] };
-                    if (header != null) header.text = names[b];
+                    if (header != null) ScratchLocalization.Set(header, names[b]);
                     // Slots are scene-authored; only the earned-state tint changes.
                     for (int i = 0; i < total; i++)
                     {
@@ -76,8 +76,8 @@ public sealed partial class ScratchSkillTreeUI
             {
                 var chapterText = root.Find("SkillChapter")?.GetComponent<TMP_Text>();
                 var balance = root.Find("ShopWallet")?.GetComponent<TMP_Text>();
-                if (chapterText != null) chapterText.text = "CAPITOLO " + chapter.ToString("D2");
-                if (balance != null) balance.text = economy.Coins.ToString("N0");
+                if (chapterText != null) ScratchLocalization.Set(chapterText, "CAPITOLO " + chapter.ToString("D2"));
+                if (balance != null) ScratchLocalization.Set(balance, economy.Coins.ToString("N0"));
             }
         }
         DrawDetails();

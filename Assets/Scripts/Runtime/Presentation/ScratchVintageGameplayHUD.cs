@@ -256,6 +256,6 @@ public sealed partial class ScratchVintageGameplayHUD : MonoBehaviour
 
     private static void Set(TMP_Text label, string value)
     {
-        if (label != null && label.text != value) label.text = value;
+        ScratchLocalization.Set(label, value);
     }
 }

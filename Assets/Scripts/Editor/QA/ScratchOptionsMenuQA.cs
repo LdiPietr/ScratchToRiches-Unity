@@ -13,7 +13,7 @@ using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 [InitializeOnLoad]
-internal static class ScratchOptionsMenuQA
+internal static partial class ScratchOptionsMenuQA
 {
     private const string Pending="STR.OptionsQA.Pending", Started="STR.OptionsQA.Started";
     private const string RestoreReload="STR.OptionsQA.RestoreReload", ReloadEnabled="STR.OptionsQA.ReloadEnabled",
@@ -38,7 +38,7 @@ internal static class ScratchOptionsMenuQA
         };
     }
 
-    [MenuItem("Tools/Scratch to Riches/QA Options Menu - bake and screenshots")]
+    [MenuItem("Tools/Scratch to Riches/QA completo - multilingue e pulizia")]
     public static void Start()
     {
         if(EditorApplication.isPlayingOrWillChangePlaymode)
@@ -147,12 +147,12 @@ internal static class ScratchOptionsMenuQA
         if(running) { if(EditorApplication.timeSinceStartup>deadline)Finish("Timeout"); return; }
         if(SessionState.GetBool(Started,false))return;
         SessionState.SetBool(Started,true);
-        folder=Path.Combine(Application.persistentDataPath,"OptionsQA",
+        folder=Path.Combine(Application.persistentDataPath,"CombinedQA",
             DateTime.Now.ToString("yyyyMMdd_HHmmss")+"_"+Guid.NewGuid().ToString("N").Substring(0,6));
         Directory.CreateDirectory(folder);
         Rows.Clear(); Rows.Add("check;status;detail"); passed=failed=0;
         previousBackground=Application.runInBackground; Application.runInBackground=true;
-        running=true; deadline=EditorApplication.timeSinceStartup+90;
+        running=true; deadline=EditorApplication.timeSinceStartup+180;
         var menu=UnityEngine.Object.FindAnyObjectByType<ScratchOptionsMenu>();
         if(menu==null){Finish("Missing options controller");return;}
         menu.StartCoroutine(Run(menu));
@@ -223,6 +223,8 @@ internal static class ScratchOptionsMenuQA
         var crt=UnityEngine.Object.FindAnyObjectByType<ScratchCRTController>();
         Check("AUTHORED_ROOT",root!=null&&!root.gameObject.activeSelf);
         if(root==null||flow==null||game==null||crt==null){Finish("Missing references");yield break;}
+        CheckCleanScene(menu,crt);
+        CheckSkillCopy();
         var frames=menu.GetComponentsInChildren<Button>(true).Where(b=>b.name=="MenuFrame").ToArray();
         var header=frames.FirstOrDefault(b=>b.transform.parent.name=="VintageHeader");
         var shop=frames.FirstOrDefault(b=>b!=header);
@@ -283,6 +285,9 @@ internal static class ScratchOptionsMenuQA
         yield return WaitFor(()=>flow.CanShowTicketChoices);
         Check("SELECTION_READY",flow.CanShowTicketChoices);
         if(!flow.CanShowTicketChoices||header==null){Finish("Selection unavailable");yield break;}
+        Check("L10N_INITIAL_IT",!ScratchLocalization.English&&menu.LanguageIndex==0);
+        Check("L10N_SELECTION_IT",HasVisibleText(menu.transform,"SCEGLI IL TUO BIGLIETTO")&&HasVisibleText(menu.transform,"Gratis"));
+        yield return Capture("selection_it");
         yield return OpenFrom(header,menu,root,"selection_options_it");
         if(!ScratchOptionsMenu.IsOpen){Finish("Options did not open");yield break;}
         Check("CRT_DEFAULT",crt.StrengthPercent==82);
@@ -323,6 +328,13 @@ internal static class ScratchOptionsMenuQA
         Check("V2_EN_TEXT_FIT",overflow.Length==0,string.Join("|",overflow));
         CheckSectionCentering(root,"V4_CENTER_EN");
         yield return Capture("selection_options_en");
+        yield return Close(menu,root,"selection_en");
+        Check("L10N_SELECTION_EN",ScratchLocalization.English&&HasVisibleText(menu.transform,"CHOOSE YOUR TICKET")&&
+            HasVisibleText(menu.transform,"Free"));
+        CheckEnglishFit(menu.transform,"selection");
+        yield return Capture("selection_en");
+        header.onClick.Invoke(); yield return Settle();
+        Check("L10N_SELECTION_REOPEN",ScratchOptionsMenu.IsOpen&&menu.LanguageIndex==1);
         ButtonNamed(root,"Exit")?.onClick.Invoke();
         var confirmation=root.GetComponentsInChildren<Transform>(true).FirstOrDefault(t=>t.name=="ExitConfirmation");
         Check("EXIT_CONFIRMATION",confirmation!=null&&confirmation.gameObject.activeInHierarchy);
@@ -340,12 +352,41 @@ internal static class ScratchOptionsMenuQA
         ButtonNamed(root,"ContinueGame")?.onClick.Invoke();
         yield return Settle();
         Check("selection_CLOSE",!ScratchOptionsMenu.IsOpen&&!root.gameObject.activeSelf&&Mathf.Approximately(Time.timeScale,1f));
+        Check("L10N_SELECTION_RESTORE_IT",!ScratchLocalization.English&&HasVisibleText(menu.transform,"SCEGLI IL TUO BIGLIETTO")&&HasVisibleText(menu.transform,"Gratis"));
         flow.OpenShop(); yield return WaitFor(()=>flow.ShopVisible);
         Check("SHOP_READY",flow.ShopVisible);
         if(flow.ShopVisible && shop!=null)
         {
+            var skillUi=menu.GetComponentInChildren<ScratchSkillTreeUI>(true);
+            if(skillUi!=null)skillUi.RevealSkill("G01");
+            yield return Settle(.2f);
+            Check("L10N_SKILL_IT",skillUi!=null&&HasVisibleText(menu.transform,"Rimuovi più patina a ogni passata."));
+            yield return Capture("skill_tree_it");
             yield return OpenFrom(shop,menu,root,"skill_tree_options");
+            nextLang?.onClick.Invoke();
             yield return Close(menu,root,"skill_tree");
+            Check("L10N_SHOP_EN",ScratchLocalization.English&&HasVisibleText(menu.transform,"UPGRADES"));
+            if(skillUi!=null)
+            {
+                yield return CheckAllSkillDetails(skillUi);
+                skillUi.RevealSkill("G01");
+                yield return Settle(.3f);
+                Check("L10N_SKILL_EN",HasVisibleText(menu.transform,"Remove more coating with every scratch."));
+                CheckEnglishFit(menu.transform,"skill_tree");
+                yield return Capture("skill_tree_en");
+                foreach(string id in new[]{"C03","E05","F04","A08"})
+                {
+                    skillUi.RevealSkill(id);
+                    yield return Settle(.3f);
+                    CheckEnglishFit(menu.transform,"detail_"+id);
+                    yield return Capture("skill_"+id+"_en");
+                }
+            }
+            else Check("L10N_SKILL_VIEW",false,"Missing skill UI");
+            shop.onClick.Invoke(); yield return Settle();
+            nextLang?.onClick.Invoke(); yield return Close(menu,root,"skill_tree_it_restored");
+            if(skillUi!=null){skillUi.RevealSkill("G01");yield return Settle(.2f);}
+            Check("L10N_SKILL_RESTORE_IT",!ScratchLocalization.English&&HasVisibleText(menu.transform,"Rimuovi più patina a ogni passata."));
             flow.ContinueAfterUpgrades(); yield return WaitFor(()=>flow.CanShowTicketChoices);
         }
         bool chosen=game.ChooseNextTicket(ScratchGameManager.TicketKind.Standard);
@@ -353,9 +394,54 @@ internal static class ScratchOptionsMenuQA
         Check("GAMEPLAY_READY",chosen&&flow.CanScratch);
         if(flow.CanScratch)
         {
+            var wallet=game.GetComponent<ScratchEconomyManager>();
+            var skills=game.GetComponent<ScratchSkillTree>();
+            var cells=game.GetComponent<ScratchCellManager>();
+            // Explicit QA-only fixture: show all three real active ability slots.
+            // No purchases, no free charges, and no persistent player save changes.
+            var fixture=EnableAbilityNamesFixture(skills);
+            yield return Settle(.2f);
+            CheckAbilityNames(menu.transform,"IT");
+            int balance=wallet.Coins, ticket=game.TicketNumber, picks=game.MaxScratches;
+            string owned=string.Join("|",ScratchSkillCatalogV2.All.Select(e=>e.id+":"+skills.GetLevel(e.id)));
+            Check("CLEANUP_FRESH_TICKET",ScratchVintageHudAudit.ValidateFreshTicket(game,out string fresh),fresh);
+            Check("L10N_GAMEPLAY_IT",HasVisibleText(menu.transform,"VINCITE POSSIBILI")&&HasVisibleText(menu.transform,"Gratta la prima casella"));
+            yield return Capture("gameplay_it");
             yield return OpenFrom(header,menu,root,"gameplay_options");
+            nextLang?.onClick.Invoke();
             yield return Close(menu,root,"gameplay");
             Check("GAMEPLAY_RESUME",flow.CanScratch);
+            Check("L10N_GAMEPLAY_EN",ScratchLocalization.English&&HasVisibleText(menu.transform,"POSSIBLE WINS")&&HasVisibleText(menu.transform,"Scratch the first cell"));
+            Check("L10N_NO_STATE_CHANGE",wallet.Coins==balance&&game.TicketNumber==ticket&&game.MaxScratches==picks&&
+                owned==string.Join("|",ScratchSkillCatalogV2.All.Select(e=>e.id+":"+skills.GetLevel(e.id))));
+            CheckEnglishFit(menu.transform,"gameplay");
+            CheckAbilityNames(menu.transform,"EN");
+            yield return Capture("gameplay_en");
+            RestoreAbilityNamesFixture(skills,fixture);
+            if(cells!=null&&cells.ActiveCells!=null)
+            {
+                // Real pointer handlers, no fake completion or forced result.
+                foreach(var cell in cells.ActiveCells.Where(c=>c!=null&&c.gameObject.activeInHierarchy).Take(picks))
+                    yield return ScratchOne(cell);
+                yield return WaitFor(()=>flow.ResultPopupVisible);
+                Check("CLEANUP_REAL_TICKET",!game.TicketActive&&game.RevealedCount==picks&&flow.ResultPopupVisible);
+                Check("CLEANUP_REAL_PAYOUT",wallet.Coins-balance==game.TicketPayout&&game.TicketNumber==ticket);
+                Check("CLEANUP_MATCH_HUD",ScratchVintageHudAudit.ValidateMatchProgress(game,out string match),match);
+                if(flow.ResultPopupVisible)
+                {
+                    Check("L10N_RESULT_EN",HasVisibleText(menu.transform,"CHANGE TICKET")&&HasVisibleText(menu.transform,"COINS"));
+                    CheckEnglishFit(menu.transform,"result");
+                    yield return Capture("result_en");
+                    // During the modal the header can be covered; exercise the same
+                    // options controller directly, without simulating an inaccessible click.
+                    menu.Open();yield return Settle();
+                    nextLang?.onClick.Invoke();yield return Close(menu,root,"result");
+                    Check("L10N_RESULT_IT",!ScratchLocalization.English&&HasVisibleText(menu.transform,"CAMBIA BIGLIETTO")&&HasVisibleText(menu.transform,"MONETE"));
+                    Check("L10N_RESULT_NO_DOUBLE_PAY",wallet.Coins-balance==game.TicketPayout&&game.TicketNumber==ticket);
+                    yield return Capture("result_it");
+                }
+            }
+            else Check("CLEANUP_REAL_TICKET",false,"Missing active cells");
         }
         Finish("");
     }
@@ -383,9 +469,9 @@ internal static class ScratchOptionsMenuQA
         Application.runInBackground=previousBackground;
         if(!string.IsNullOrEmpty(reason))Check("RUN",false,reason);
         Rows.Add("FINAL;"+(failed==0?"PASS":"FAIL")+";passed="+passed+"|failed="+failed);
-        File.WriteAllLines(Path.Combine(folder,"options_checks.csv"),Rows);
-        if(failed==0)Debug.Log("OPTIONS QA PASS: "+folder);
-        else Debug.LogError("OPTIONS QA FAIL: "+folder);
+        File.WriteAllLines(Path.Combine(folder,"combined_checks.csv"),Rows);
+        if(failed==0)Debug.Log("COMBINED QA PASS: "+passed+" checks | "+folder);
+        else Debug.LogError("COMBINED QA FAIL: "+failed+" failures | "+folder);
         if(exit)EditorApplication.ExitPlaymode();
     }
 }

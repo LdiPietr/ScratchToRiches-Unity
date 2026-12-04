@@ -4,7 +4,7 @@ The current catalog lives in `Assets/Resources/Skills/*.asset` (90 included defi
 
 ## Current tests to keep
 
-- Options menu: [OPTIONS_QA.md](OPTIONS_QA.md), approved V4 63/63 on 2026-12-04.
+- Combined smoke/integration QA: `Tools > Scratch to Riches > QA completo - multilingue e pulizia`. Includes prior Options V4 checks (approved 63/63), cleanup integrity, Italian/English scene text, all 90 skill detail views and a real scratch/settlement. See [OPTIONS_QA.md](OPTIONS_QA.md).
 - CRT: [CRT_QA.md](CRT_QA.md), approved V9.
 - Scratch gameplay: [GRATTATURA.md](GRATTATURA.md).
 - Unity selection and skill tree QA, current scene/HUD/ticket audits, modular and branch regression; autoplay and manual recording remain available.

@@ -12,24 +12,24 @@ public sealed partial class ScratchGameManager
         UpdateTimerText();
         if (scratchProgress != null)
         {
-            scratchProgress.text = $"SCELTE {selectedCells.Count}/{MaxScratches}   |   GRATTATE {RevealedCount}/{MaxScratches}";
+            ScratchLocalization.Set(scratchProgress, $"SCELTE {selectedCells.Count}/{MaxScratches}   |   GRATTATE {RevealedCount}/{MaxScratches}");
             if (skillTree != null && skillTree.TitanUnlocked)
-                scratchProgress.text += "   |   SHIFT+GRATTA: TITANICO " + skillTree.TitanCharges;
+                ScratchLocalization.Append(scratchProgress, "   |   SHIFT+GRATTA: TITANICO " + skillTree.TitanCharges);
         }
 
         if (roundActionLabel != null)
-            roundActionLabel.text = state == RoundState.Ready ? "SI PARTE!"
+            ScratchLocalization.Set(roundActionLabel, state == RoundState.Ready ? "SI PARTE!"
                 : state == RoundState.Finished ? "FINE DEMO"
-                : ticketActive ? "COMPLETA LE GRATTATE" : "SCEGLI IL BIGLIETTO";
+                : ticketActive ? "COMPLETA LE GRATTATE" : "SCEGLI IL BIGLIETTO");
 
         if (roundActionButton != null)
             roundActionButton.interactable = state == RoundState.Ready;
 
         if (matchResultText != null)
-            matchResultText.text = FormatMatchResult();
+            ScratchLocalization.Set(matchResultText, FormatMatchResult(), true);
 
         if (boardSubtitle != null)
-            boardSubtitle.text = FormatBoardSubtitle();
+            ScratchLocalization.Set(boardSubtitle, FormatBoardSubtitle());
 
         Changed?.Invoke();
     }
@@ -79,6 +79,6 @@ public sealed partial class ScratchGameManager
     private void UpdateTimerText()
     {
         // The former timer panel has become a scene-authored shop button.
-        if (timerValue != null) timerValue.text = "APRI SHOP";
+        if (timerValue != null) ScratchLocalization.Set(timerValue, "APRI SHOP");
     }
 }

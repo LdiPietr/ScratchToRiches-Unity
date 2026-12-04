@@ -20,29 +20,29 @@ public sealed partial class ScratchSkillTreeUI
         {
             int chapter = ScratchRadialProgression.UnlockedChapter(game, skills);
             string chapterName = ScratchRadialProgression.ChapterNames[chapter - 1];
-            selectedTitle.text = "<b>" + chapterName.Substring(0, 1) + chapterName.Substring(1).ToLowerInvariant() + "</b>";
-            selectedDescription.text = FormatGoal(ScratchRadialProgression.NextGoal(game, skills));
+            ScratchLocalization.Set(selectedTitle, "<b>" + chapterName.Substring(0, 1) + chapterName.Substring(1).ToLowerInvariant() + "</b>");
+            ScratchLocalization.Set(selectedDescription, FormatGoal(ScratchRadialProgression.NextGoal(game, skills)));
             if (purchasableIds.Count > 0)
             {
-                statusLabel.text = "<b>Investi nei tuoi potenziamenti</b>\n<size=75%>Scegli come far crescere la tua partita</size>";
+                ScratchLocalization.Set(statusLabel, "<b>Investi nei tuoi potenziamenti</b>\n<size=75%>Scegli come far crescere la tua partita</size>");
                 statusLabel.color = new Color32(177,216,168,255);
             }
             else
             {
-                statusLabel.text = "<color=#B9C9BF>Prosegui verso il prossimo traguardo</color>";
+                ScratchLocalization.Set(statusLabel, "<color=#B9C9BF>Prosegui verso il prossimo traguardo</color>");
                 statusLabel.color = new Color(1f, 0.79f, 0.38f);
             }
         }
         else
         {
             int level = skills.GetLevel(entry.id);
-            selectedTitle.text = "<b>" + entry.title + "</b>";
-            selectedDescription.text = CompactDescription(entry);
+            ScratchLocalization.Set(selectedTitle, "<b>" + entry.title + "</b>");
+            ScratchLocalization.Set(selectedDescription, CompactDescription(entry));
             var state = skills.GetPurchaseStatus(entry.id);
-            statusLabel.text = state == ScratchPurchaseStatus.PrerequisiteLocked ? AllPrerequisites(entry) :
+            ScratchLocalization.Set(statusLabel, state == ScratchPurchaseStatus.PrerequisiteLocked ? AllPrerequisites(entry) :
                 state == ScratchPurchaseStatus.MilestoneLocked ? FormatGoal(ScratchRadialProgression.SkillGoal(entry.id, game, skills)) :
                 state == ScratchPurchaseStatus.FullGameOnly ? "Nel gioco completo" :
-                state == ScratchPurchaseStatus.NotImplemented ? "In arrivo" : "";
+                state == ScratchPurchaseStatus.NotImplemented ? "In arrivo" : "");
         }
         statusLabel.fontStyle = FontStyles.Normal;
         if (entry != null)
@@ -67,7 +67,7 @@ public sealed partial class ScratchSkillTreeUI
         var heading = panel.Find("DetailsHeading")?.GetComponent<TMP_Text>();
         if (heading != null)
         {
-            heading.text = entry == null ? "CAPITOLO " + ScratchRadialProgression.UnlockedChapter(game, skills) : "";
+            ScratchLocalization.Set(heading, entry == null ? "CAPITOLO " + ScratchRadialProgression.UnlockedChapter(game, skills) : "");
             heading.color = new Color32(166,191,177,255);
         }
         var stateForVisuals = entry == null ? ScratchPurchaseStatus.Missing : skills.GetPurchaseStatus(entry.id);
@@ -96,8 +96,8 @@ public sealed partial class ScratchSkillTreeUI
         SetDetailVisible(panel, "DetailFutureCaption", compare);
         var currentCaption = panel.Find("DetailCurrentCaption")?.GetComponent<TMP_Text>();
         var futureCaption = panel.Find("DetailFutureCaption")?.GetComponent<TMP_Text>();
-        if (currentCaption != null) currentCaption.text = "<color=#C4D3C9>ATTUALE</color>";
-        if (futureCaption != null) futureCaption.text = "<color=#E9C879>SUCCESSIVO</color>";
+        if (currentCaption != null) ScratchLocalization.Set(currentCaption, "<color=#C4D3C9>ATTUALE</color>");
+        if (futureCaption != null) ScratchLocalization.Set(futureCaption, "<color=#E9C879>SUCCESSIVO</color>");
         string unit = values.Success ? (values.Groups[1].Value + values.Groups[4].Value).Trim() : "";
         if (fanToggle) unit = entry.id == "G07" ? "Grattatura continua" : "Grattatura a ventaglio";
         if (unit == "px raggio") unit = "Raggio della grattata (px)";
@@ -108,9 +108,9 @@ public sealed partial class ScratchSkillTreeUI
         if (future != null) { future.fontSizeMin = cashRefund ? 28 : 38; future.fontSizeMax = cashRefund ? 28 : 44; }
         if (compare)
         {
-            current.text = "<color=#D1DED3><b>" + (cashRefund ? RefundDisplay(owned) : fanToggle ? "OFF" : values.Groups[2].Value) + "</b></color>";
-            future.text = "<color=#E9C879><b>" + (cashRefund ? RefundDisplay(owned + 1) : fanToggle ? "ON" : values.Groups[3].Value) + "</b></color>";
-            comparison.text = "<color=#E9C879>></color>";
+            ScratchLocalization.Set(current, "<color=#D1DED3><b>" + (cashRefund ? RefundDisplay(owned) : fanToggle ? "OFF" : values.Groups[2].Value) + "</b></color>");
+            ScratchLocalization.Set(future, "<color=#E9C879><b>" + (cashRefund ? RefundDisplay(owned + 1) : fanToggle ? "ON" : values.Groups[3].Value) + "</b></color>");
+            ScratchLocalization.Set(comparison, "<color=#E9C879>></color>");
         }
         if (nextLevel != null)
         {
@@ -120,34 +120,34 @@ public sealed partial class ScratchSkillTreeUI
             nextLevel.fontSizeMin = opticalTicketArt ? 34 : compare ? 18 : 20;
             nextLevel.fontSizeMax = opticalTicketArt ? 34 : full ? 26 : compare ? 20 : 44;
             if (compare)
-                nextLevel.text = "<color=#D3E0D5>" + unit + "</color>";
+                ScratchLocalization.Set(nextLevel, "<color=#D3E0D5>" + unit + "</color>");
             else if (done && fanToggle)
-                nextLevel.text = "<color=#E9C879><b>ON</b></color>\n<size=55%><color=#D3E0D5>" + unit + "</color></size>";
+                ScratchLocalization.Set(nextLevel, "<color=#E9C879><b>ON</b></color>\n<size=55%><color=#D3E0D5>" + unit + "</color></size>");
             else if (done && values.Success)
-                nextLevel.text = "<color=#E9C879><b>" + (cashRefund ? RefundDisplay(owned) : values.Groups[3].Value) + "</b></color>\n<size=55%><color=#D3E0D5>" + unit + "</color></size>";
+                ScratchLocalization.Set(nextLevel, "<color=#E9C879><b>" + (cashRefund ? RefundDisplay(owned) : values.Groups[3].Value) + "</b></color>\n<size=55%><color=#D3E0D5>" + unit + "</color></size>");
             else if (!overview && !full && entry.id == "F04")
-                nextLevel.text = "<color=#E9C879><b>8 DORATO</b></color>\n<size=55%><color=#D3E0D5>Con jolly garantito</color></size>";
+                ScratchLocalization.Set(nextLevel, "<color=#E9C879><b>8 DORATO</b></color>\n<size=55%><color=#D3E0D5>Con jolly garantito</color></size>");
             else if (hotStreak)
-                nextLevel.text = "<color=#E9C879><b>+5%</b></color>\n<size=55%><color=#D3E0D5>Per vincita consecutiva · max +20%</color></size>";
+                ScratchLocalization.Set(nextLevel, "<color=#E9C879><b>+5%</b></color>\n<size=55%><color=#D3E0D5>Per vincita consecutiva · max +20%</color></size>");
             else
-                nextLevel.text = overview ? "" : "<color=#E9C879><b>" + (done && effect.StartsWith("Sblocca ", StringComparison.Ordinal) ? effect.Substring(8) : effect) + "</b></color>";
+                ScratchLocalization.Set(nextLevel, overview ? "" : "<color=#E9C879><b>" + (done && effect.StartsWith("Sblocca ", StringComparison.Ordinal) ? effect.Substring(8) : effect) + "</b></color>");
         }
         SetDetailVisible(panel, "DetailOverviewPlate", overview);
         SetDetailVisible(panel, "DetailGoalCaption", overview);
         var goalCaption = panel.Find("DetailGoalCaption")?.GetComponent<TMP_Text>();
-        if (goalCaption != null) goalCaption.text = "PROSSIMO TRAGUARDO";
+        if (goalCaption != null) ScratchLocalization.Set(goalCaption, "PROSSIMO TRAGUARDO");
         selectedDescription.enabled = !full;
-        if (!overview && !full && entry.id == "F01") selectedDescription.text += "\n<size=85%>Un simbolo casuale è favorito a ogni biglietto.</size>";
-        if (!overview && !full && entry.id == "F03") selectedDescription.text += "\n<size=85%>Non garantisce combinazioni.</size>";
-        if (!overview && !full && entry.id == "F04") selectedDescription.text += "\n<size=85%>Anteprima gratuita nei primi 8 DORATO.\nPoi 10% di probabilità per biglietto.\nVale solo se grattato.</size>";
-        if (cashRefund) selectedDescription.text += "\n<size=85%>Rimborso se non vinci, a grattate concluse.</size>";
-        if (hotStreak) selectedDescription.text += "\n<size=85%>Il bonus si azzera alla prima perdita.</size>";
+        if (!overview && !full && entry.id == "F01") ScratchLocalization.Append(selectedDescription, "\n<size=85%>Un simbolo casuale è favorito a ogni biglietto.</size>");
+        if (!overview && !full && entry.id == "F03") ScratchLocalization.Append(selectedDescription, "\n<size=85%>Non garantisce combinazioni.</size>");
+        if (!overview && !full && entry.id == "F04") ScratchLocalization.Append(selectedDescription, "\n<size=85%>Anteprima gratuita nei primi 8 DORATO.\nPoi 10% di probabilità per biglietto.\nVale solo se grattato.</size>");
+        if (cashRefund) ScratchLocalization.Append(selectedDescription, "\n<size=85%>Rimborso se non vinci, a grattate concluse.</size>");
+        if (hotStreak) ScratchLocalization.Append(selectedDescription, "\n<size=85%>Il bonus si azzera alla prima perdita.</size>");
         selectedDescription.rectTransform.anchoredPosition = new Vector2(675, overview ? 48 : -42);
         selectedDescription.rectTransform.sizeDelta = new Vector2(410, overview ? 92 : 78);
         selectedDescription.fontSizeMin = overview ? 20 : 19;
         selectedDescription.fontSizeMax = overview ? 34 : 24;
         if (cost != null)
-            cost.text = showFunds ? "Saldo: " + economy.Coins.ToString("N0") + " / " + price.ToString("N0") : "";
+            ScratchLocalization.Set(cost, showFunds ? "Saldo: " + economy.Coins.ToString("N0") + " / " + price.ToString("N0") : "");
         for (int i = 0; i < 5; i++)
         {
             var pip = panel.Find("SkillLevelPip" + i)?.GetComponent<Image>();
@@ -187,7 +187,7 @@ public sealed partial class ScratchSkillTreeUI
         }
         var statusCaption = panel.Find("DetailStatusCaption")?.GetComponent<TMP_Text>();
         SetDetailVisible(panel, "DetailStatusCaption", locked);
-        if (statusCaption != null) statusCaption.text = stateForVisuals == ScratchPurchaseStatus.PrerequisiteLocked ? "ABILITA' RICHIESTA" : "TRAGUARDO DI SBLOCCO";
+        if (statusCaption != null) ScratchLocalization.Set(statusCaption, stateForVisuals == ScratchPurchaseStatus.PrerequisiteLocked ? "ABILITA' RICHIESTA" : "TRAGUARDO DI SBLOCCO");
         statusLabel.rectTransform.anchoredPosition = new Vector2(675, done ? -202 : locked ? -169 : showFunds ? -119 : overview ? -137 : full ? -169 : -144);
         statusLabel.rectTransform.sizeDelta = new Vector2(350, locked ? 76 : showFunds ? 28 : 64);
         statusLabel.fontSizeMin = 18;
@@ -218,9 +218,9 @@ public sealed partial class ScratchSkillTreeUI
         }
         if (entry != null)
         {
-            if (locked) { statusLabel.text = "<color=#E9C879>" + statusLabel.text + "</color>"; statusLabel.color = new Color32(249,239,216,255); }
-            else if (done) { statusLabel.text = "<b>Livello massimo raggiunto</b>"; statusLabel.color = new Color32(177,216,168,255); }
-            else if (showFunds) { statusLabel.text = "Requisiti soddisfatti"; statusLabel.color = new Color32(177,216,168,255); }
+            if (locked) { ScratchLocalization.Set(statusLabel, "<color=#E9C879>" + ScratchLocalization.Source(statusLabel) + "</color>"); statusLabel.color = new Color32(249,239,216,255); }
+            else if (done) { ScratchLocalization.Set(statusLabel, "<b>Livello massimo raggiunto</b>"); statusLabel.color = new Color32(177,216,168,255); }
+            else if (showFunds) { ScratchLocalization.Set(statusLabel, "Requisiti soddisfatti"); statusLabel.color = new Color32(177,216,168,255); }
         }
         SetDetailVisible(panel, "SkillCompleteCheck", done);
         if (showLock && lockRoot is RectTransform lockRect)
@@ -282,8 +282,8 @@ public sealed partial class ScratchSkillTreeUI
         }
         if (purchaseLabel != null)
         {
-            purchaseLabel.text = entry == null ? "" : buy ? "ACQUISTA" : poor ? "SALDO BASSO" :
-                done ? "COMPLETATO" : locked ? "DA SBLOCCARE" : ScratchSkillMapNodeView.StatusText(stateForVisuals);
+            ScratchLocalization.Set(purchaseLabel, entry == null ? "" : buy ? "ACQUISTA" : poor ? "SALDO BASSO" :
+                done ? "COMPLETATO" : locked ? "DA SBLOCCARE" : ScratchSkillMapNodeView.StatusText(stateForVisuals));
             purchaseLabel.color = buy ? new Color32(46,34,20,255) : poor ? new Color32(249,239,216,255) : new Color32(249,239,216,255);
             LayoutPurchaseContent(buy, price);
         }
@@ -312,11 +312,11 @@ public sealed partial class ScratchSkillTreeUI
             purchaseLabel.enableAutoSizing = true;
             labelRect.sizeDelta = new Vector2(Mathf.Max(0f, ((RectTransform)purchaseButton.transform).rect.width - 24f), 44f);
             labelRect.anchoredPosition = Vector2.zero;
-            amount.text = "";
+            ScratchLocalization.Set(amount, "");
             return;
         }
 
-        amount.text = price.ToString("N0");
+        ScratchLocalization.Set(amount, price.ToString("N0"));
         amount.color = purchaseLabel.color;
         purchaseCoin.color = Color.white;
         purchaseCoin.raycastTarget = false;

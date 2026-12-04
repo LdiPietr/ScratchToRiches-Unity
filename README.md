@@ -18,7 +18,7 @@ The game uses a scene-authored UI; never construct the production interface at r
 
 1. Open `Assets/Scenes/ScratchToRiches.unity` in Edit Mode and save.
 2. Run `Tools > Scratch to Riches > Maintenance > Audit unused legacy assets` or `Clean unused legacy assets`. The latter bakes Options V4 if needed, protects all saved scene/asset dependencies and literal/dynamic C# references, reports candidates and asks before deleting.
-3. Run Options QA, CRT QA, skill-tree/ticket QA, and the autoplay regression. Keep manual recording and ticket lab.
+3. Run `Tools > Scratch to Riches > QA completo - multilingue e pulizia` for the combined localization, Options V4 and cleanup smoke test. Keep the full autoplay, independent CRT/skill-tree QA and manual recording for deeper regressions.
 4. Commit the saved scene and verified asset removals.
 
 Offline:

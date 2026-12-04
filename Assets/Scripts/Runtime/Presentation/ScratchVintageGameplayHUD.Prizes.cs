@@ -115,7 +115,7 @@ public sealed partial class ScratchVintageGameplayHUD
                 ? "Gratta almeno due caselle" : "Prosegui la grattatura";
         Set(matchHeader, final ? "RISULTATO BIGLIETTO" : "COMBINAZIONE ATTUALE");
         Set(matchName, name);
-        Set(matchMultiplier, detail);
+        ScratchLocalization.Set(matchMultiplier, detail, true);
         if (matchMultiplier != null) matchMultiplier.color = hasJolly && !voided ? Gold : Cream;
         RefreshPayoutStatus();
         if (payout != null) payout.gameObject.SetActive(showAmount);

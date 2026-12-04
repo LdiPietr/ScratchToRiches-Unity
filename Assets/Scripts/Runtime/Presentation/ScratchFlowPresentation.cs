@@ -226,7 +226,7 @@ public sealed partial class ScratchFlowPresentation : MonoBehaviour
     private void UpdateTicketTypeLabel(ScratchGameManager.TicketKind kind)
     {
         if (ticketTypeLabel != null)
-            ticketTypeLabel.text = "BIGLIETTO " + ScratchGameManager.TicketDisplayName(kind);
+            ScratchLocalization.Set(ticketTypeLabel, "BIGLIETTO " + ScratchGameManager.TicketDisplayName(kind));
     }
 
     private void ApplyCellFrames(ScratchGameManager.TicketKind kind)

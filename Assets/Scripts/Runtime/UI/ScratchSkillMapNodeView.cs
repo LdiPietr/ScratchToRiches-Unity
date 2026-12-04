@@ -40,7 +40,7 @@ internal static class ScratchSkillMapNodeView
         if ((branch >= 0 && branch <= 3) && entry.demoEligible && compact != null)
         {
             var stateLabel = compact.GetComponent<TMP_Text>();
-            stateLabel.text = "<b>" + StatusText(status) + "</b>";
+            ScratchLocalization.Set(stateLabel, "<b>" + StatusText(status) + "</b>");
             stateLabel.color = StatusColor(status);
             for (int i = 0; i < entry.maxLevel; i++)
             {
@@ -62,10 +62,10 @@ internal static class ScratchSkillMapNodeView
                 if (!string.IsNullOrEmpty(raw)) required++;
             string ownership = level > 0 ? "<color=#A6D6AE>PRESO " + level + "/" + entry.maxLevel + "</color>" :
                 "LV 0/" + entry.maxLevel;
-            smallLabel.text = "<b>" + entry.title + "</b>\n<size=85%>" + ownership +
+            ScratchLocalization.Set(smallLabel, "<b>" + entry.title + "</b>\n<size=85%>" + ownership +
                 "\n<color=#" + stateColor + ">" + "<b>" + state + "</b></color></size>" +
                 (required == 0 || completed ? "" : "\n<size=75%><color=#B9CFD9>" +
-                    required + (required == 1 ? " requisito" : " requisiti") + "</color></size>");
+                    required + (required == 1 ? " requisito" : " requisiti") + "</color></size>"));
             smallLabel.color = unavailable ? new Color(.74f,.79f,.75f) : new Color(.98f,.94f,.85f);
             smallLabel.fontStyle = FontStyles.Normal;
         }

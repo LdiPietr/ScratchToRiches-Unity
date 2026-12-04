@@ -125,7 +125,7 @@ public sealed partial class ScratchCell : MonoBehaviour, IPointerDownHandler, ID
         }
         if (symbolText != null)
         {
-            symbolText.text = artwork == null ? symbol : string.Empty;
+            ScratchLocalization.Set(symbolText, artwork == null ? symbol : string.Empty, true);
             symbolText.enabled = !preparingTicket;
         }
         UpdateJollyArtwork();
@@ -137,7 +137,7 @@ public sealed partial class ScratchCell : MonoBehaviour, IPointerDownHandler, ID
     {
         if (indexText == null) return;
         bool jolly = currentSymbolLabel == "JOLLY" && (symbolImage == null || symbolImage.sprite == null);
-        indexText.text = jolly ? "JOLLY" : string.Empty;
+        ScratchLocalization.Set(indexText, jolly ? "JOLLY" : string.Empty);
         if (jolly)
         {
             // The authored CellIndex text becomes the joker artwork. Keep it

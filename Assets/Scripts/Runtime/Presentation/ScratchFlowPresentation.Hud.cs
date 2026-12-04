@@ -25,12 +25,12 @@ public sealed partial class ScratchFlowPresentation
         if (leftInformation != null && left != previousLeft)
         {
             previousLeft = left;
-            leftInformation.text = left;
+            ScratchLocalization.Set(leftInformation, left);
         }
         if (rightInformation != null && right != previousRight)
         {
             previousRight = right;
-            rightInformation.text = right;
+            ScratchLocalization.Set(rightInformation, right);
         }
     }
 

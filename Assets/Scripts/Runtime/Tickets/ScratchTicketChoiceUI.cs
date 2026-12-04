@@ -148,7 +148,7 @@ public sealed class ScratchTicketChoiceUI : MonoBehaviour
             float textBrightness = dimPanel ? demoOnlyPanelBrightness : 1f;
             if (ticketDetails[i] != null)
             {
-                ticketDetails[i].text = cost == 0 ? "Gratis" : cost.ToString("N0");
+                ScratchLocalization.Set(ticketDetails[i], cost == 0 ? "Gratis" : cost.ToString("N0"));
                 if (i == 3) ticketDetails[i].color = Tint(Gold, textBrightness);
             }
             if (i == 3) RefreshDiamondPanel(dimPanel);
@@ -162,7 +162,7 @@ public sealed class ScratchTicketChoiceUI : MonoBehaviour
                 long award = ScratchRewardPolicy.Calculate(match, true, prize, economy.BasePrize,
                     cost, economy.ConsecutiveWinningTickets, economy.RewardEffect).RequestedCoins;
                 bool attainable = game.MaxScratches >= j + 2;
-                value.text = award.ToString("N0");
+                ScratchLocalization.Set(value, award.ToString("N0"));
                 value.color = Tint(attainable ? Gold : Muted, textBrightness);
                 if (prizeLabels[i, j] != null)
                     prizeLabels[i, j].color = Tint(attainable ? Cream : Muted, textBrightness);
@@ -171,10 +171,10 @@ public sealed class ScratchTicketChoiceUI : MonoBehaviour
             RefreshPreview(i, unlocked, affordable, fullGameOnly);
             if (actionLabels[i] != null)
             {
-                actionLabels[i].text = !unlocked ? (fullGameOnly
+                ScratchLocalization.Set(actionLabels[i], !unlocked ? (fullGameOnly
                     ? "SOLO NEL GIOCO COMPLETO"
                     : "BLOCCATO\n<size=18>Nei potenziamenti</size>")
-                    : !affordable ? "MONETE INSUFFICIENTI" : "SCEGLI";
+                    : !affordable ? "MONETE INSUFFICIENTI" : "SCEGLI");
                 actionLabels[i].color = selectable ? Dark : Cream;
                 actionLabels[i].rectTransform.anchoredPosition = new Vector2(unlocked ? 0 : 18, -326);
                 actionLabels[i].rectTransform.sizeDelta = new Vector2(unlocked ? 316 : 290, 64);
