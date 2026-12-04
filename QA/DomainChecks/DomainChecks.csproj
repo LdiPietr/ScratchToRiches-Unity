@@ -6,11 +6,11 @@
     <Nullable>disable</Nullable>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../../Assets/Scripts/ScratchSkillTree.Ids.cs" Link="Runtime/ScratchSkillTree.Ids.cs" />
-    <Compile Include="../../Assets/Scripts/ScratchSymbolManager.MatchTypes.cs" Link="Runtime/ScratchSymbolManager.MatchTypes.cs" />
-    <Compile Include="../../Assets/Scripts/SkillStat.cs" Link="Runtime/SkillStat.cs" />
-    <Compile Include="../../Assets/Scripts/ScratchRewardPolicy.cs" Link="Runtime/ScratchRewardPolicy.cs" />
-    <Compile Include="../../Assets/Scripts/ScratchMatchEvaluator.cs" Link="Runtime/ScratchMatchEvaluator.cs" />
-    <Compile Include="../../Assets/Scripts/ScratchPurchasePolicy.cs" Link="Runtime/ScratchPurchasePolicy.cs" />
+    <Compile Include="../../Assets/Scripts/Runtime/Progression/ScratchSkillTree.Ids.cs" Link="Runtime/ScratchSkillTree.Ids.cs" />
+    <Compile Include="../../Assets/Scripts/Runtime/Tickets/ScratchSymbolManager.MatchTypes.cs" Link="Runtime/ScratchSymbolManager.MatchTypes.cs" />
+    <Compile Include="../../Assets/Scripts/Runtime/Progression/SkillStat.cs" Link="Runtime/SkillStat.cs" />
+    <Compile Include="../../Assets/Scripts/Runtime/Economy/ScratchRewardPolicy.cs" Link="Runtime/ScratchRewardPolicy.cs" />
+    <Compile Include="../../Assets/Scripts/Runtime/Economy/ScratchMatchEvaluator.cs" Link="Runtime/ScratchMatchEvaluator.cs" />
+    <Compile Include="../../Assets/Scripts/Runtime/Economy/ScratchPurchasePolicy.cs" Link="Runtime/ScratchPurchasePolicy.cs" />
   </ItemGroup>
 </Project>

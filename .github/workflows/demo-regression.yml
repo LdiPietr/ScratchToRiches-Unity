@@ -4,14 +4,20 @@ on:
   push:
     branches: [main, feature/radial-skill-tree-unity]
     paths:
-      - "Assets/Resources/SkillCatalogV2.json"
+      - "Assets/Resources/Skills/**"
       - "Assets/Scripts/**"
+      - "Assets/Scenes/**"
+      - "Assets/Art/**"
+      - "ProjectSettings/EditorBuildSettings.asset"
       - "QA/**"
       - ".github/workflows/demo-regression.yml"
   pull_request:
     paths:
-      - "Assets/Resources/SkillCatalogV2.json"
+      - "Assets/Resources/Skills/**"
       - "Assets/Scripts/**"
+      - "Assets/Scenes/**"
+      - "Assets/Art/**"
+      - "ProjectSettings/EditorBuildSettings.asset"
       - "QA/**"
       - ".github/workflows/demo-regression.yml"
   workflow_dispatch:
@@ -21,7 +27,7 @@ permissions:
 
 jobs:
   catalog-and-qa-wiring:
-    name: Verify 90-node catalog, demo route and regression hooks
+    name: Verify ScriptableObject catalog, authored scenes and domain rules
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

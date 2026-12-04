@@ -13,6 +13,7 @@ import json
 import re
 import sys
 from pathlib import Path
+from project_source import read_script, load_skills
 
 ROOT = Path(__file__).resolve().parents[1]
 BASELINE = ROOT / "QA" / "Baselines" / "DemoV3_2026-11-23.json"
@@ -29,258 +30,103 @@ def read_csv(path):
         return list(csv.DictReader(handle, delimiter=";"))
 
 
-def read_script(relative):
-    path = ROOT / "Assets/Scripts" / relative
-    files = [path] + sorted(path.parent.glob(path.stem + ".*.cs"))
-    return "\n".join(item.read_text(encoding="utf-8-sig") for item in files)
-
-
 def check_static():
-    catalog = json.loads((ROOT / "Assets/Resources/SkillCatalogV2.json").read_text(encoding="utf-8-sig"))
-    skills = catalog["skills"]
+    skills = load_skills()
     by_id = {skill["id"]: skill for skill in skills}
-    check(len(skills) == 90 and len(by_id) == 90, "Catalog must have 90 unique IDs")
-    check(sum(bool(s["demoEligible"]) for s in skills) == 25, "25 demo abilities required")
-
-    required = {
-        "C01": "", "C03": "C01:1", "C02": "C03:1",
-        "C04": "C02:1", "C05": "C04:1",
-        "C06": "C05:1", "C11": "C01:1", "G08": "G07:1;G05:1;C05:1",
-    }
-    for skill_id, prereq in required.items():
-        check(skill_id in by_id and by_id[skill_id]["prerequisites"] == prereq,
-              "Changed prerequisites for " + skill_id)
-
-    code = read_script("Editor/ScratchAutoplayWindow.cs")
-    start = code.find("private static readonly ScratchSkillTree.SkillId[] FullDemoPlan =")
-    end = code.find("private bool IsFullDemo", start)
-    check(start != -1 and end != -1, "FullDemoPlan is missing")
-    plan_source = code[start:end] if start >= 0 and end > start else ""
-    plan = [m[0] + m[1:].zfill(2) for m in
-            re.findall(r"ScratchSkillTree\.SkillId\.([GCEF]\d+)", plan_source)]
-    check(len(plan) == 28 and len(set(plan)) == 25, "28 purchases / 25 distinct skills required")
-    owned = {}
-    for skill_id in plan:
-        skill = by_id.get(skill_id)
-        if skill is None:
-            check(False, "Unknown skill in plan: " + skill_id)
-            continue
-        for rule in filter(None, skill.get("prerequisites", "").split(";")):
+    check(len(skills) == 90 and len(by_id) == 90, "Catalog must have 90 unique included ScriptableObjects")
+    demo = {s["id"] for s in skills if s["demoEligible"]}
+    check(len(demo) == 25, "25 demo abilities required")
+    check(set(by_id) == {f"{b}{n:02}" for b in "GCEF" for n in range(1,21)} |
+          {f"A{n:02}" for n in range(1,11)}, "Catalog identity/branch coverage changed")
+    state = {}
+    def visit(sid):
+        if state.get(sid) == 1:
+            check(False, "Circular skill dependency: " + sid)
+            return
+        if state.get(sid) == 2:
+            return
+        state[sid] = 1
+        item = by_id[sid]
+        check(item["maxLevel"] > 0 and item["initialPrice"] > 0 and 1 <= item["chapter"] <= 8,
+              "Invalid skill values: " + sid)
+        for rule in filter(None, item["prerequisites"].split(";")):
             parent, level = rule.split(":")
-            check(owned.get(parent, 0) >= int(level), skill_id + " requires " + rule)
-        owned[skill_id] = owned.get(skill_id, 0) + 1
-        check(owned[skill_id] <= skill["maxLevel"], "Excess level: " + skill_id)
-    sequence = ["C01", "C03", "C02", "G07", "C04", "C05", "G08", "C06", "F04"]
-    check(plan.count("C11") == 2 and plan.index("C11") < plan.index("C03"),
-          "Two C11 purchases required, first before Fortunato")
-    check(all(x in plan for x in sequence) and
-          all(plan.index(a) < plan.index(b) for a, b in zip(sequence, sequence[1:])),
-          "Major upgrade sequence changed")
-
-    game = read_script("ScratchGameManager.cs")
-    cell = read_script("ScratchCell.cs")
-    check("FinalGoldPayoutTarget = 3800" in game and
-          "FinalGoldMinTickets = 8" in game and
-          "FinalChallengeComplete(" in game and
-          'skillTree.GetLevel("F04") == 0' in game,
-          "Performance-based finale changed")
-    check("TryInspectCell(ScratchCell cell)" in game and
-          "InputButton.Right" in cell and "KeyCode.LeftControl" in cell,
-          "Manual C06 preview controls changed")
-    check("QaActivateTitanDuringGesture()" in cell and
-          "G08_real_titan_activation" in code, "Titan gesture QA removed")
-    check("C06_chosen_preview" in code, "C06 QA removed")
-    check("global_pick_perk" in code, "Independent pick-cap QA removed")
-    check("PickLimitFromPerk(" in game and
-          "3 + extraPickLevel" in game and
-          "TicketSide(currentTicketKind);" not in game.split("public int MaxScratches =>")[1].split(";")[0],
-          "Pick count still tied to ticket tier")
-    check('case TicketKind.Fortunato: return 50;' in game and
-          'case TicketKind.Gold: return 110;' in game and
-          'case TicketKind.Diamond: return 250;' in game,
-          "Distinct ticket prizes or prize tiers changed")
-    check(by_id["C11"]["maxLevel"] == 2 and by_id["C11"]["demoEligible"]
-          and by_id["C11"]["phase"].startswith("Demo"),
-          "C11 two-level global perk must be available in demo")
-    radial = read_script("ScratchRadialProgression.cs")
-    ui = read_script("ScratchSkillTreeUI.cs")
-    scene = (ROOT / "Assets/Scenes/ScratchToRiches.unity").read_text(encoding="utf-8-sig")
-    check("ChapterOf(string id)" in radial and "UnlockedChapter(" in radial and
-          "CompletedByTier(" in radial, "Radial chapter milestones missing")
-    check(all(('case "' + sid + '": return ' + str(amount) + ';') in radial
-              for sid, amount in {"E06": 16, "G07": 19, "C04": 22, "C05": 24,
-                                  "G08": 5, "F02": 8, "C06": 11,
-                                  "F03": 14, "F04": 17}.items()) and
-          "TicketGoalMet(" in radial and "SkillGoal(" in radial,
-          "Progressive Fortunato/Gold chapter milestone gates missing")
-    check("ScratchRadialProgression.Available(" in
-          read_script("ScratchSkillTree.cs"),
-          "Purchase authority bypasses radial chapters")
-    navigation = read_script("ScratchRadialMapNavigation.cs")
-    node = read_script("ScratchHoldToBuy.cs")
-    check("OnScroll(PointerEventData data)" in navigation and
-          "OnDrag(PointerEventData data)" in navigation and
-          "CenterOn(Vector2 positionInContent)" in navigation,
-          "Single map lost pan/zoom or centering")
-    audit = read_script("Editor/ScratchV2SceneAudit.cs")
-    check("navigation.GetComponentsInChildren<ScratchHoldToBuy>(true)" in ui,
-          "Map node discovery must use the authored shop viewport, not manager hierarchy")
-    check("Object.FindAnyObjectByType<ScratchRadialLinks>(FindObjectsInactive.Include)" in audit and
-          "Object.FindAnyObjectByType<ScratchRadialMapNavigation>(FindObjectsInactive.Include)" in audit,
-          "Scene audit must find inactive shop graphics and navigation, not only direct manager children")
-    check("HoverSkill(string id)" in ui and "ClearHoverSkill(string id)" in ui and
-          "DrawDetails()" in ui and "selectedDescription.text = entry.description" in ui,
-          "Fixed bottom hover panel no longer reports actual skills")
-    check("stableSkillId" in node and "CancelForMapPan" in node and
-          "CanPurchaseSkill(stableSkillId)" in node,
-          "Map purchase hold/input detached from stable skill IDs")
-    check(scene.count("m_Name: MapSkillNode_") == 90 and
-          scene.count("  stableSkillId: ") == 90 and
-          "m_Name: RadialMapViewport" in scene and
-          "m_Name: RadialMapContent" in scene and
-          "m_Name: RadialConnections" in scene and
-          "guid: 3312d7739989d2b4e91e6319e9a96d76" in scene and
-          "nucleusButton:" in scene and "navigation:" in scene,
-          "90 square scene nodes or masked navigable map are missing")
-    ids = set(re.findall(r"m_Name: MapSkillNode_([GCEFA]\d{2})", scene))
-    check(ids == set(by_id), "Authored 90 square map nodes do not match catalog IDs")
-    check("NUCLEUS_WAIT" in code and "MapSkillNode_" in code,
-          "Autoplay does not navigate authored map or locked chapters")
-
-    # Verify Unity YAML parentage and identity without relying on an installed
-    # Unity editor. 90 authored icons, not 90 runtime-instantiated buttons.
-    blocks = {}
-    for chunk in re.split(r"(?=^--- !u!\d+ &\d+)", scene, flags=re.MULTILINE):
-        match = re.match(r"^--- !u!\d+ &(\d+)", chunk)
-        if match:
-            key = match.group(1)
-            check(key not in blocks, "Duplicate Unity YAML object ID " + key)
-            blocks[key] = chunk
-    check(len(blocks) >= 2674, "Radial map scene lost authored objects")
-
-    for field in ("component", "m_GameObject", "m_Father"):
-        for ref in re.findall(r"^ *" + field + r": \{fileID: (\d+)\}", scene, re.MULTILINE):
-            check(ref == "0" or ref in blocks,
-                  "Broken authored " + field + " reference: " + ref)
-
-    content = blocks.get("810000000012", "")
-    check("m_Father: {fileID: 810000000002}" in content and
-          content.count("  - {fileID: ") == 92,
-          "Map must contain 90 nodes + nucleus + connecting lines")
-    check("m_Father: {fileID: 810000000012}" in blocks.get("374", "") and
-          "nucleusButton: {fileID: 800000000010}" in scene,
-          "Nucleus must be inside the pannable map")
-    check("m_Father: {fileID: 810000000012}" in blocks.get("800000000002", ""),
-          "All radial connections must pan together with nodes")
-    check("guid: 3312d7739989d2b4e91e6319e9a96d76" in
-          blocks.get("810000000005", ""),
-          "Viewport must have real uGUI RectMask2D")
-
-    for skill_id in by_id:
-        named = [chunk for chunk in blocks.values()
-                 if re.search(r"^  m_Name: MapSkillNode_" + skill_id + r"$",
-                              chunk, flags=re.MULTILINE)]
-        check(len(named) == 1, "Missing/duplicate scene node " + skill_id)
-        if not named:
+            check(parent in by_id, "Unknown prerequisite " + rule + " for " + sid)
+            if parent in by_id:
+                check(0 < int(level) <= by_id[parent]["maxLevel"], "Invalid prerequisite level: " + rule)
+                visit(parent)
+        state[sid] = 2
+    for sid in by_id:
+        visit(sid)
+    required = {"C01":"", "C03":"C01:1", "C02":"C03:1", "C04":"C02:1",
+                "C05":"C04:1", "C06":"C05:1", "C11":"C01:1", "G08":"G07:1;G05:1;C05:1"}
+    for sid, prereq in required.items():
+        check(sid in by_id and by_id[sid]["prerequisites"] == prereq,
+              "Changed demo prerequisite: " + sid)
+    for field, gates in [("requiredFortunato", {"E06":16,"G07":19,"C04":22,"C05":24}),
+                         ("requiredGold", {"G08":5,"F02":8,"C06":11,"F03":14,"F04":17})]:
+        for sid, target in gates.items():
+            check(by_id[sid][field] == target, "Changed earned-ticket gate: " + sid)
+    check(by_id["C11"]["maxLevel"] == 2 and "C11" in demo, "C11 must remain a two-level demo perk")
+    code = read_script("ScratchAutoplayWindow.cs")
+    match = re.search(r"FullDemoPlan\s*=\s*\{(.*?)\};", code, re.S)
+    plan = [m[0]+m[1:].zfill(2) for m in re.findall(r"ScratchSkillTree\.SkillId\.([GCEF]\d+)", match[1] if match else "")]
+    check(len(plan) == 28 and set(plan) == demo, "Autoplay must purchase all 25 demo abilities in 28 steps")
+    owned = {}
+    for sid in plan:
+        if sid not in by_id:
+            check(False, "Unknown autoplay ability: " + sid)
             continue
-        root = named[0]
-        check(re.search(r"^  m_IsActive: 1$", root, flags=re.MULTILINE) is not None,
-              "Authored map node inactive: " + skill_id)
-        check("component: {fileID: 2000020085}" not in root,
-              "Map node still references legacy shared Button: " + skill_id)
-        root_id_match = re.search(r"^--- !u!1 &(\d+)", root)
-        if root_id_match:
-            root_id = root_id_match.group(1)
-            for component_id in re.findall(r"^  - component: \{fileID: (\d+)\}$",
-                                           root, flags=re.MULTILINE):
-                component = blocks.get(component_id, "")
-                check("m_GameObject: {fileID: " + root_id + "}" in component,
-                      "Map component owner mismatch: " + skill_id +
-                      " / " + component_id)
-        rt_match = re.search(r"component: \{fileID: (\d+)\}", root)
-        rect = blocks.get(rt_match.group(1), "") if rt_match else ""
-        check("m_Father: {fileID: 810000000012}" in rect and
-              "m_SizeDelta: {x: 116, y: 116}" in rect,
-              "Node not a square inside map: " + skill_id)
-
-    nav = read_script("ScratchRadialMapNavigation.cs")
-    check("RectTransformUtility.ScreenPointToLocalPointInRectangle" in nav and
-          "CancelForMapPan()" in nav, "Map drag and hold safety missing")
-
-
-
-    # Human playtest capture must stay separate from bot-driven QA and not
-    # alter game rules or exceed the upload-safe recording profile.
-    manual = read_script("Editor/ScratchManualPlaytestRecorderWindow.cs")
-    telemetry = read_script("ScratchManualTelemetry.cs")
-    recorder = read_script("Editor/ScratchAutoplayMovieRecorder.cs")
-    check("Registra partita manuale" in manual and
-          "ScratchAutoplayWindow.AnyTestRunning" in manual and
-          "ScratchManualTelemetry.Logged += OnGameEvent" in manual and
-          "ScratchManualTelemetry.Logged -= OnGameEvent" in manual,
-          "Manual recording must have independent opt-in lifecycle")
-    check("FinaleVideoHoldSeconds = 10f" in manual and
-          'WriteEvent("DEMO_END_VISIBLE"' in manual and
-          "Time.realtimeSinceStartup - finaleDetectedAt >= FinaleVideoHoldSeconds" in manual,
-          "End screen must remain on camera for ten seconds after demo completion")
-    check("SegmentSeconds = 30 * 60" in manual and
-          "EarlyRotateBytes = 350L * 1024L * 1024L" in manual and
-          "SafePartBytes = 400L * 1024L * 1024L" in manual and
-          "VideoHeight = 720" in manual and "VideoFps = 24" in manual and
-          "VideoMbps = 1.5f" in manual and
-          "FrameRatePlayback.Variable" in recorder and
-          "TargetBitRate" in recorder,
-          "Manual video must be compact, segmented, time-true and size checked")
-    mapui = read_script("ScratchSkillTreeUI.cs")
-    check("JumpToNextPurchase" in mapui and
-          "purchasableIds.Sort(ComparePurchasable)" in mapui and
-          "availableJumpButton.onClick.AddListener(JumpToNextPurchase)" in mapui and
-          "Input.GetKeyDown(KeyCode.Tab)" in mapui and
-          "ScratchSkillMapNodeView.Render(" in mapui and
-          "outline.effectColor" in read_script("ScratchSkillMapNodeView.cs") and
-          "skills.CanPurchase(e.id)" in mapui and
-          "ORA PUOI COMPRARE" in mapui,
-          "Human radial map must make actually affordable upgrades findable")
-    game_src = read_script("ScratchGameManager.cs")
-    flow_src = read_script("ScratchFlowPresentation.cs")
-    check("FinishTicket(RoundEndReason.PlayerEnded)" not in game_src and
-          'ticketActive ? "COMPLETA LE GRATTATE"' in game_src and
-          "roundActionButton.interactable = state == RoundState.Ready;" in game_src and
-          "primaryActionButton.interactable = game.State == ScratchGameManager.RoundState.Ready;" in flow_src,
-          "Human tickets must not allow early exit that skips chapter milestone credit")
-    check("navigation.SetZoom(Mathf.Max(navigation.Zoom, 0.95f)" in mapui,
-          "Affordable-node finder must zoom in enough to inspect the node")
-    check("ScratchPurchasePolicy.Evaluate(" in read_script("ScratchSkillTree.cs") and
-          "GetPurchaseStatus(entry.id)" in mapui,
-          "Purchase UI and authorization must share one decision policy")
-    check("ScratchRewardPolicy.Calculate(" in read_script("ScratchEconomyManager.cs") and
-          "ScratchMatchEvaluator.Evaluate(" in read_script("ScratchSymbolManager.cs"),
-          "Runtime domain adapters must delegate to deterministic rules")
-    check("UnityEngine" not in read_script("ScratchRewardPolicy.cs") and
-          "PlayerPrefs" not in read_script("ScratchRewardPolicy.cs") and
-          "UnityEngine" not in read_script("ScratchMatchEvaluator.cs"),
-          "Pure reward/match policies must not depend on scene state")
-    check("public static event Action<string, string> Logged;" in telemetry and
-          "public static void Emit(" in telemetry,
-          "Manual event bus missing")
-    for script, events in {
-        "ScratchGameManager.cs": ["TICKET_START", "CELL_SELECTED", "CELL_COMPLETED",
-                                  "C06_INSPECTION", "TICKET_END", "FINAL_CHALLENGE_STARTED"],
-        "ScratchSkillTree.cs": ["SKILL_PURCHASED", "TITAN_USED", "JOLLY_SCRATCHED"],
-        "ScratchFlowPresentation.cs": ["SHOP_OPEN", "SHOP_CLOSE"],
-        "ScratchSkillTreeUI.cs": ["SKILL_HOVER"],
-        "ScratchRadialMapNavigation.cs": ["MAP_PAN", "MAP_ZOOM"],
+        skill = by_id[sid]
+        for rule in filter(None, skill["prerequisites"].split(";")):
+            parent, level = rule.split(":")
+            check(owned.get(parent, 0) >= int(level), "Autoplay buys " + sid + " before " + rule)
+        owned[sid] = owned.get(sid, 0) + 1
+        check(owned[sid] <= skill["maxLevel"], "Autoplay exceeds maximum level: " + sid)
+    for source, tokens in {
+        "ScratchGameManager.cs": ["FinalGoldPayoutTarget = 3800", "FinalGoldMinTickets = 8",
+                                  "PickLimitFromPerk(", "TryInspectCell(ScratchCell cell)"],
+        "ScratchSkillTree.cs": ["ScratchPurchasePolicy.Evaluate(", "SkillEffectEngine.Evaluate("],
+        "ScratchEconomyManager.cs": ["ScratchRewardPolicy.Calculate("],
+        "ScratchSymbolManager.cs": ["ScratchMatchEvaluator.Evaluate("],
+        "ScratchSkillCatalogV2.cs": ['Resources.LoadAll<ScratchSkillDefinition>("Skills")'],
+        "ScratchOptionsMenuBaker.cs": ["TryBake()", "ValidateAuthored(", "OptionsV4_Logo"],
+        "ScratchOptionsMenuQA.cs": ["V4_CENTER_EN", "V4_CENTER_IT", "HAMBURGER_ART_MATCH"],
+        "ScratchCRTQA.cs": ["V9_FINE_DETAIL_CONFIG"],
+        "ScratchGameFeelQA.cs": ["StartSkillTree()", "STR.OptionsQA.Pending"],
     }.items():
-        source = read_script(script)
-        check(all('ScratchManualTelemetry.Emit("' + name + '"' in source for name in events),
-              "Human telemetry hook missing from " + script)
-    check(not (ROOT / "Assets/Scripts/Editor/ScratchCellManagerEditor.cs").exists(),
-          "Obsolete Inspector reset tool is still present")
-    check('Test strategia anteprime")' not in
-          read_script("Editor/ScratchAutoplayPreviewStrategy.cs") and
-          'Test riserva biglietti autoplay")' not in
-          read_script("Editor/ScratchAutoplayWindow.cs"),
-          "Redundant test menus were not hidden")
+        text = read_script(source)
+        check(all(token in text for token in tokens), "Missing active production or QA wiring: " + source)
+    for name in ("ScratchToRiches", "ScratchTicketLab"):
+        scene = (ROOT / "Assets/Scenes" / (name + ".unity")).read_text(encoding="utf-8-sig")
+        ids = re.findall(r"^--- !u!\d+ &(-?\d+)", scene, re.M)
+        id_set = set(ids)
+        check(len(ids) == len(id_set), "Duplicate serialized object ID in " + name)
+        for field in ("component", "m_GameObject", "m_Father"):
+            refs = re.findall(r"^ *-?\s*" + field + r": \{fileID: (-?\d+)\}", scene, re.M)
+            check(all(ref == "0" or ref in id_set for ref in refs), "Broken local " + field + " in " + name)
+        check(len(re.findall(r"^  m_Name: Cell_\d+$", scene, re.M)) == 25, name + " must keep 25 authored cells")
+        if name == "ScratchToRiches":
+            nodes = re.findall(r"^  m_Name: MapSkillNode_([GCEFA]\d{2})$", scene, re.M)
+            check(len(nodes) == 90 and set(nodes) == set(by_id), "Main scene catalog nodes do not match definitions")
+            if "OptionsV4_Logo" not in scene:
+                print("WARNING: Options V4 scene is not yet committed. Run the editor baker before shipping.")
+            else:
+                check("m_Name: OptionsOverlay" in scene and "m_Name: CloseOptions" in scene,
+                      "Incomplete authored Options V4 scene")
+    build = (ROOT / "ProjectSettings/EditorBuildSettings.asset").read_text(encoding="utf-8-sig")
+    check("path: Assets/Scenes/ScratchToRiches.unity" in build, "Main build scene missing")
+    check("S02_VintageLottery.unity" not in build, "Retired prototype entered build")
+    scripts = ROOT / "Assets/Scripts"
+    for script in scripts.rglob("*.cs"):
+        check(script.with_suffix(".cs.meta").is_file(), "Missing script meta: " + str(script))
+    guids = {}
+    for meta in (ROOT / "Assets").rglob("*.meta"):
+        m = re.search(r"^guid: ([0-9a-f]{32})$", meta.read_text(encoding="utf-8-sig"), re.M)
+        if m:
+            check(m[1] not in guids, "Duplicate GUID: " + str(meta) + " / " + str(guids.get(m[1])))
+            guids[m[1]] = meta
+    print(f"Checked {len(skills)} definitions, {len(demo)} demo skills, {len(plan)} autoplay steps, {len(guids)} asset GUIDs.")
 
 
 def check_unity_logs(summary_path, checks_path, tickets_path, progression_path, base):

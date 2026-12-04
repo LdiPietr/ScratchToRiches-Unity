@@ -1,78 +1,30 @@
-# Demo V3 — milestone di regressione (23 novembre 2026)
+# QA and regression
 
-**Stato:** baseline Unity Play Mode completata e approvata sul piano tecnico (non ancora playtest umano).
+The current catalog lives in `Assets/Resources/Skills/*.asset` (90 included definitions, 25 demo abilities). External tests read the actual assets and find relocated C# partials by unique filename. Historical baseline figures must not be mistaken for current demo requirements.
 
-- **Commit sorgente testato:** `dde3c9ae1abc7b5e63b8a3b406f7e34fe8e8cc2d`
-- **Snapshot codice:** branch `milestone/demo-v3-21m22s-baseline`
-- **Dati verificati:** [DemoV3_2026-11-23.json](Baselines/DemoV3_2026-11-23.json)
-- **Seed osservato:** `-950505282` (inizialmente generato a ogni avvio)
-- **Durata reale:** 1281,52 s = **21:21,52**
-- **Target demo:** 20–25 minuti
-- **Check Unity:** 1084 PASS / 0 FAIL
-- **91 biglietti casuali**, 0 risultati forzati, 0 monete QA
-- **26 acquisti / 24 abilità demo**; finale `DemoFinished = true`
-- **Finale:** 10 Dorati, 1898/1800 monete incassate
-- **Copertura nuova interazione:** C06 usata 13 volte, G08 Titanico 16 volte, Jolly grattato 3 volte
-- **Milestone principali:** Fortunato 7:39, Dorato 15:40, Titanico 16:31, Jolly 18:15, fine 21:22
+## Current tests to keep
 
-## Perché esiste lo snapshot
+- Options menu: [OPTIONS_QA.md](OPTIONS_QA.md), approved V4 63/63 on 2026-12-04.
+- CRT: [CRT_QA.md](CRT_QA.md), approved V9.
+- Scratch gameplay: [GRATTATURA.md](GRATTATURA.md).
+- Unity selection and skill tree QA, current scene/HUD/ticket audits, modular and branch regression; autoplay and manual recording remain available.
+- Ticket lab and geometry checks: `python QA/Visual/test_vintage_family.py` (Pillow and NumPy required).
+- Static catalog and scene: `python QA/verify_demo_regression.py --static`.
+- Probability/economy model: `python QA/test_pick_economy.py`.
+- Production C# policies: `dotnet run --project QA/DomainChecks/DomainChecks.csproj --configuration Release`.
 
-La versione di codice effettivamente testata è il commit SHA sopra riportato; **non è la futura punta di `main`**. Il branch `milestone/demo-v3-21m22s-baseline` è un riferimento comodo per tornare al codice testato. In caso di dubbi usare sempre il commit SHA, perché un branch GitHub non è di per sé protetto dagli spostamenti.
+The old S02 art generator, mutating visual polish, geometry print-only inspector and hard-coded YAML HUD audit were retired; the active static audit checks stable scene IDs and references without hard-coding every individual object ID. Unity rendering still needs the actual editor.
 
-Per confrontare un intervento con la milestone:
+## Full gameplay
+
+In Unity use the full demo progression autoplay at 1x with a new seed, no QA credit, and no manual intervention. Preserve all four reports and validate with:
 
 ```bash
-git fetch origin
-git diff dde3c9ae1abc7b5e63b8a3b406f7e34fe8e8cc2d HEAD -- Assets/Scripts Assets/Resources
+python QA/verify_demo_regression.py --summary summary.txt --checks checks.csv --tickets tickets.csv --progression progression.csv
 ```
 
-Per provare separatamente la milestone senza toccare il lavoro corrente:
+The current validator expects 28 purchases / 25 skills, natural tickets, zero failed checks, finale goals and target 20–25 minutes. The historical 23 November baseline (21:21.52, 24 abilities, 26 purchases) remains [here](Baselines/DemoV3_2026-11-23.json), not as a demand that all seeds produce the same results.
 
-```bash
-git fetch origin
-git switch -c verify-demo-v3 dde3c9ae1abc7b5e63b8a3b406f7e34fe8e8cc2d
-```
+## Maintenance
 
-## Regression suite
-
-**1. Check statico** (senza Unity; GitHub Actions lo esegue a ogni modifica rilevante):
-
-```bash
-python QA/verify_demo_regression.py --static
-```
-
-Controlla 90 nodi, 24 abilità disponibili, 26 acquisti legali, ordine degli sblocchi, gate C06/G08, presenza dei controlli di input e del finale a incassi. Non può accertare che la UI o i premi funzionino in Play Mode.
-
-**2. Audit scena** (in Unity, scena principale aperta):
-
-`Tools → Scratch to Riches → Audit V2 Scene` → deve apparire `V2 AUDIT PASS`.
-
-**3. Autoplay completo in Unity**:
-
-Aprire Play Mode prima di premere `SI PARTE!`, poi `Tools → Scratch to Riches → Autoplay e registrazione V2`:
-- Modalità: `ProgressioneDemoCompleta`; velocità `1×`.
-- `Nuovo seed a ogni avvio` attivo per provare altri scenari; nessun credito QA.
-- Avviare `START - TEST COMPLETO`, non intervenire.
-- La run è valida se finale reale, zero check KO, 24/24 abilità, 26/26 acquisti, 0 combinazioni forzate, C06/G08 esercitate e durata tra 20 e 25 minuti.
-
-**4. Controllo automatico dei quattro report**:
-
-```bash
-python QA/verify_demo_regression.py \
-  --summary "path/to/summary.txt" \
-  --checks "path/to/checks.csv" \
-  --tickets "path/to/tickets.csv" \
-  --progression "path/to/progression.csv"
-```
-
-Il verificatore non pretende che i singoli seed producano gli stessi premi o gli stessi tempi al secondo: controlla le condizioni funzionali e il target temporale.
-
-### Conservazione dei report originali
-
-Gli originali della run sono i file caricati nel progetto ChatGPT: `summary(5).txt`, `checks(5).csv`, `tickets(4).csv`, `progression(1).csv`. Le loro impronte SHA-256 sono nel JSON di baseline. **I quattro CSV/TXT completi non sono versionati nel repository**; il JSON conserva risultati, seed, tempi, riferimenti e hash per riconoscerli senza ambiguità.
-
-### Limiti della milestone
-
-Una singola run completata **non dimostra** che tutti i seed durino tra 20 e 25 minuti, né misura la qualità del divertimento. Dopo modifiche rilevanti: una run completa, poi almeno tre seed diversi, infine una partita manuale. La suite statica non compila Unity.
-
-**Sviluppo:** proseguire su `main` o un branch di feature; non fare commit sul branch baseline.
+Run the Editor Maintenance asset audit/cleanup after the approved options scene is saved. The report lists each candidate, dependency-protected asset and deletion. Keep active art and locked full-game content. Confirm the full project still imports and run relevant Unity QA before shipping.

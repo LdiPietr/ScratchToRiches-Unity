@@ -10,11 +10,12 @@ import re
 import sys
 from collections import Counter
 from pathlib import Path
+from project_source import read_script, load_skills
 
 ROOT = Path(__file__).resolve().parents[1]
-game = (ROOT / "Assets/Scripts/ScratchGameManager.cs").read_text(encoding="utf-8")
-catalog = json.loads((ROOT / "Assets/Resources/SkillCatalogV2.json").read_text(encoding="utf-8"))
-economy = (ROOT / "Assets/Scripts/ScratchEconomyManager.cs").read_text(encoding="utf-8")
+game = read_script("ScratchGameManager.cs")
+catalog = {"skills": load_skills()}
+economy = read_script("ScratchEconomyManager.cs")
 
 skill = next(x for x in catalog["skills"] if x["id"] == "C11")
 assert skill["maxLevel"] == 2 and skill["demoEligible"], "C11 must have two demo perk levels"
