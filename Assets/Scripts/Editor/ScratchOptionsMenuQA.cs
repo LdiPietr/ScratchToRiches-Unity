@@ -229,7 +229,7 @@ internal static class ScratchOptionsMenuQA
         Check("TWO_MENU_FRAMES",frames.Length==2&&header!=null&&shop!=null);
         Check("NATIVE_SLIDERS",root.GetComponentsInChildren<Slider>(true).Length==3);
         var page=root.Find("OptionsCurtain/OptionsPage");
-        var logoImage=page==null?null:page.Find("OptionsV2_Logo")?.GetComponent<Image>();
+        var logoImage=page==null?null:page.Find("OptionsV3_Logo")?.GetComponent<Image>();
         var sourceLogo=menu.GetComponentsInChildren<Image>(true).FirstOrDefault(i=>i.name=="SkillShopLogo");
         Check("V2_ORIGINAL_LOGO",logoImage!=null&&sourceLogo!=null&&logoImage.sprite==sourceLogo.sprite);
         var panelNames=new[]{"DisplaySection","AudioSection","GeneralSection"};
@@ -237,7 +237,7 @@ internal static class ScratchOptionsMenuQA
         Check("V2_PANEL_GEOMETRY",panels.All(p=>p!=null&&p.sizeDelta==new Vector2(572,740))&&
             panels[1].anchoredPosition.x-panels[0].anchoredPosition.x==620&&
             panels[2].anchoredPosition.x-panels[1].anchoredPosition.x==620);
-        Check("V2_SECTION_ART",panels.All(p=>p!=null&&p.Find("SectionIcon")!=null&&
+        Check("V2_SECTION_ART",panels.All(p=>p!=null&&p.Find("SectionLockup/SectionIcon")!=null&&
             p.Find("SectionHeader")?.GetComponent<Image>()?.sprite!=null));
         var arrows=root.GetComponentsInChildren<Button>(true).Where(b=>b.name.StartsWith("Previous_")||b.name.StartsWith("Next_")).ToArray();
         Check("V2_SPRITE_ARROWS",arrows.Length==8&&arrows.All(b=>b.transform.Find("Chevron")?.GetComponent<Image>()?.sprite!=null&&
@@ -250,6 +250,19 @@ internal static class ScratchOptionsMenuQA
         var closeMenu=ButtonNamed(root,"CloseOptions");
         var closeIcon=closeMenu==null?null:closeMenu.transform.Find("MenuIcon")?.GetComponent<Image>();
         var originalIcon=header==null?null:header.transform.parent.Find("MenuIcon")?.GetComponent<Image>();
+        Check("V3_SHARED_SELECTOR_FRAME",arrows.Length==8&&arrows.All(b=>
+            b.transform.parent.name.StartsWith("SelectorFrame_")&&
+            b.transform.parent.Find("LeftDivider")!=null&&b.transform.parent.Find("RightDivider")!=null));
+        Check("V3_SECTION_LOCKUPS",panels.All(p=>p!=null&&p.Find("SectionLockup") is RectTransform lockup&&
+            lockup.sizeDelta==new Vector2(348,80)&&lockup.anchoredPosition.x==112&&
+            lockup.Find("SectionIcon/Badge")!=null&&lockup.Find("SectionTitle")!=null));
+        var mainText=ButtonNamed(root,"MainMenu")?.GetComponentInChildren<TMP_Text>(true);
+        Check("V3_MAIN_MENU_CONTRAST",mainText!=null&&mainText.color.r<.2f&&mainText.color.g<.25f&&mainText.color.b<.25f);
+        Check("V3_VISIBLE_SLIDER_TICKS",root.GetComponentsInChildren<Slider>(true).All(sl=>
+            sl.transform.Find("Tick_0") is RectTransform tick&&tick.sizeDelta.y>=12&&tick.sizeDelta.x>=4));
+        var confirmPanel=root.GetComponentsInChildren<Image>(true).FirstOrDefault(im=>im.name=="ConfirmPanel");
+        Check("V3_EXIT_FRAME",confirmPanel!=null&&confirmPanel.sprite!=null&&
+            confirmPanel.transform.Find("ConfirmDivider")!=null);
         Check("HAMBURGER_ART_MATCH",closeMenu!=null&&header!=null&&closeIcon!=null&&originalIcon!=null&&
             closeMenu.GetComponent<Image>().sprite==header.GetComponent<Image>().sprite&&
             closeIcon.sprite==originalIcon.sprite&&
@@ -274,6 +287,7 @@ internal static class ScratchOptionsMenuQA
         var nextFull=ButtonNamed(root,"Next_2");
         var oldFull=TextOf(root,"Value_2");
         nextFull?.onClick.Invoke(); Check("FULLSCREEN_SELECTOR",nextFull!=null&&TextOf(root,"Value_2")!=oldFull);
+        Check("V3_FULLSCREEN_ACCENT",oldFull=="SÌ"||TextOf(root,"Value_2")=="SÌ");
         var nextLang=ButtonNamed(root,"Next_3");
         nextLang?.onClick.Invoke();
         Check("LANGUAGE_EN",menu.LanguageIndex==1&&TextOf(root,"OptionsTitle")=="OPTIONS");
