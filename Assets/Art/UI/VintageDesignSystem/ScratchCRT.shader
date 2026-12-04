@@ -3,11 +3,11 @@ Shader "Scratchaholic/CRT Overlay"
  Properties {
   _MainTex ("Game framebuffer", 2D) = "white" {}
   _Intensity ("CRT intensity", Range(0,1)) = 0.82
-  _Scanlines ("Scanline depth", Range(0,0.5)) = 0.276
-  _LinePitch ("Scanline pitch at 1080p", Range(2,6)) = 3
-  _Vignette ("Tube edge shading", Range(0,0.5)) = 0.16
-  _Phosphor ("RGB phosphor mask", Range(0,0.15)) = 0.045
-  _Brightness ("Brightness compensation", Range(0,0.3)) = 0.14
+  _Scanlines ("Scanline depth", Range(0,0.5)) = 0.44
+  _LinePitch ("Scanline pitch at 1080p", Range(2,6)) = 5
+  _Vignette ("Tube edge shading", Range(0,0.5)) = 0.27
+  _Phosphor ("RGB phosphor mask", Range(0,0.15)) = 0.10
+  _Brightness ("Brightness compensation", Range(0,0.3)) = 0.22
   _PixelBlock ("Maximum pixel size at 1080p", Range(1,6)) = 4
   _Bloom ("CRT bloom", Range(0,0.4)) = 0.128
   _BloomRadius ("Bloom radius at 1080p", Range(1,6)) = 3
@@ -55,8 +55,8 @@ Shader "Scratchaholic/CRT Overlay"
     return c*smoothstep(0.40,0.86,dot(c,float3(0.2126,0.7152,0.0722)));
    }
    float4 frag(CRTInterpolators i):SV_Target {
-    // GPU signature: proves the imported V8 fragment actually ran.
-    if (_CRTDiagnostic > 0.5 && _CRTDiagnostic < 1.5) return float4(29.0/255.0,137.0/255.0,223.0/255.0,1);
+    // GPU signature: proves the imported V9 fragment actually ran.
+    if (_CRTDiagnostic > 0.5 && _CRTDiagnostic < 1.5) return float4(41.0/255.0,149.0/255.0,237.0/255.0,1);
     float strength=saturate(lerp(_Intensity,_ScratchCRTStrength,saturate(_ScratchCRTOverride)));
     if (strength <= 0.0001) return tex2D(_MainTex,i.uv);
     float2 size=max(abs(_MainTex_TexelSize.zw),float2(1,1));
@@ -99,7 +99,8 @@ Shader "Scratchaholic/CRT Overlay"
     // Soft headroom avoids a white wash on already bright ticket artwork.
     color+=halo*_Bloom*strength*float3(1.0,0.95,0.86)*(1.0-saturate(color));
     float detail=lerp(0.6,1.0,smoothstep(480.0,1080.0,size.y));
-    float scan=0.5+0.5*cos(6.2831853*pixel.y/max(2.0,_LinePitch*scale));
+    // Wider, more distinct dark raster bands remain visible at normal viewing size.
+    float scan=pow(saturate(0.5+0.5*cos(6.2831853*pixel.y/max(2.0,_LinePitch*scale))),1.35);
     float luma=dot(saturate(color),float3(0.2126,0.7152,0.0722));
     float beam=1.0-_Scanlines*detail*scan*lerp(1.0,0.55,luma)*(1.0-0.35*protect);
     float edge=smoothstep(0.62,1.22,length(abs(uv*2.0-1.0)*float2(0.82,0.92)));
