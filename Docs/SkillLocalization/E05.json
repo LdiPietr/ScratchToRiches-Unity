@@ -1,0 +1,17 @@
+{
+  "id": "E05",
+  "name": "Cash Back",
+  "note": "Reference strings for future full-game localization; current scene uses Italian.",
+  "locales": {
+    "it": {
+      "effect": "Monete + 20% del costo dal liv. 1",
+      "description": "Non rimani mai a mani vuote.",
+      "condition": "Rimborso solo dopo tutte le grattate, se non hai vinto. La quota del prezzo è arrotondata in alto."
+    },
+    "en": {
+      "effect": "Coins + 20% of ticket price from level 1",
+      "description": "Never leave empty-handed.",
+      "condition": "Refund only after all picks are completed, if you did not win. The ticket-price portion is rounded up."
+    }
+  }
+}

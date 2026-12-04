@@ -397,10 +397,10 @@ public sealed partial class ScratchSkillTreeUI
             case "C01": return entry.description;
             case "C02": return entry.description;
             case "C04": return entry.description;
-            case "E01": return "Bonus al premio base di ogni combinazione vincente.";
-            case "E02": return "Bonus sul premio lordo, moltiplicatore di coppia compreso.";
-            case "E03": return "Bonus sul premio lordo del tris.";
-            case "E04": return "Bonus sul premio lordo di poker e cinquina.";
+            case "E01": return entry.description;
+            case "E02": return entry.description;
+            case "E03": return entry.description;
+            case "E04": return entry.description;
             case "F01": return "Un simbolo casuale viene favorito a ogni generazione.";
             case "F02": return "Aumenta la frequenza relativa del simbolo favorito.";
             case "F03": return "Il simbolo favorito appare più spesso, senza garantire combinazioni.";
@@ -411,7 +411,7 @@ public sealed partial class ScratchSkillTreeUI
             case "C05": return entry.description;
             case "C06": return entry.description;
             case "C11": return entry.description;
-            case "E05": return "Se perdi: 3 monete per livello + 20% del costo, arrotondato in alto.";
+            case "E05": return entry.description;
             case "F04": return "Primi 8 Dorati: jolly certo e anteprima gratuita. Poi 10% per biglietto. Vale solo se grattato.";
             default: return entry.description;
         }
@@ -460,12 +460,12 @@ public sealed partial class ScratchSkillTreeUI
             case "C05": return "PUNTA IN GRANDE!";
             case "C06": return "UN'OCCHIATA GRATIS";
             case "C11": return (3 + lv) + " > " + (4 + lv) + " Caselle grattabili";
-            case "E01": return "+" + (lv * 2) + " > +" + ((lv + 1) * 2) + " monete base";
-            case "E02": return "+" + (lv * 10) + "% > +" + ((lv + 1) * 10) + "% coppia";
-            case "E03": return "+" + (lv * 15) + "% > +" + ((lv + 1) * 15) + "% tris";
-            case "E04": return "+" + (lv * 20) + "% > +" + ((lv + 1) * 20) + "% poker/cinquina";
-            case "E05": return "+" + (lv * 3) + " > +" + ((lv + 1) * 3) + " monete rimborso";
-            case "E06": return "+5% per vincita consecutiva";
+            case "E01": return "+" + (lv * 2) + " > +" + ((lv + 1) * 2) + " Bonus premio base";
+            case "E02": return "+" + (lv * 10) + "% > +" + ((lv + 1) * 10) + "% Bonus coppia";
+            case "E03": return "+" + (lv * 15) + "% > +" + ((lv + 1) * 15) + "% Bonus tris";
+            case "E04": return "+" + (lv * 20) + "% > +" + ((lv + 1) * 20) + "% Bonus poker e cinquina";
+            case "E05": return "+" + (lv * 3) + " > +" + ((lv + 1) * 3) + " Monete + 20% del costo dal liv. 1";
+            case "E06": return "+5% per vincita consecutiva\n<size=55%>Fino al +20% · reset alla perdita</size>";
             case "F01": return "Peso favorito 1 > 1,15";
             case "F02": return "Peso favorito 1,15 > 1,35";
             case "F03": return "Peso favorito 1,35 > 1,60";

@@ -1,0 +1,15 @@
+{
+  "id": "E01",
+  "name": "Money Rain",
+  "note": "Reference strings for future full-game localization; current scene uses Italian.",
+  "locales": {
+    "it": {
+      "effect": "Bonus premio base",
+      "description": "Ogni vincita vale di più."
+    },
+    "en": {
+      "effect": "Base prize bonus",
+      "description": "Every win is worth more."
+    }
+  }
+}

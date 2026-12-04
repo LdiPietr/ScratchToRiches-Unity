@@ -1,0 +1,17 @@
+{
+  "id": "E06",
+  "name": "Hot Streak",
+  "note": "Reference strings for future full-game localization; current scene uses Italian.",
+  "locales": {
+    "it": {
+      "effect": "+5% per vincita consecutiva",
+      "description": "Più vinci di fila, più incassi.",
+      "limit": "Fino al +20%; il bonus si azzera alla prima perdita."
+    },
+    "en": {
+      "effect": "+5% per consecutive win",
+      "description": "Keep winning, keep earning more.",
+      "limit": "Up to +20%; the bonus resets on a loss."
+    }
+  }
+}

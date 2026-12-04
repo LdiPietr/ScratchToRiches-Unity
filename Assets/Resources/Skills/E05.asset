@@ -16,8 +16,8 @@ MonoBehaviour:
   data:
     id: "E05"
     branch: "Economia"
-    title: "Paracadute"
-    description: "Se non vinci, ottieni 3 monete per livello + il 20% del prezzo del biglietto (arrotondato in alto)."
+    title: "Cash Back"
+    description: "Non rimani mai a mani vuote."
     maxLevel: 2
     initialPrice: 61
     prerequisites: "E01:1"

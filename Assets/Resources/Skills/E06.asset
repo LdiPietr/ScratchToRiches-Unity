@@ -16,8 +16,8 @@ MonoBehaviour:
   data:
     id: "E06"
     branch: "Economia"
-    title: "Scia vincente"
-    description: "Ogni vincita consecutiva aumenta di +5% il premio del biglietto successivo, max +20%, reset alla prima perdita."
+    title: "Hot Streak"
+    description: "Più vinci di fila, più incassi."
     maxLevel: 1
     initialPrice: 176
     prerequisites: "E02:1"

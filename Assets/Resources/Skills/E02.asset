@@ -16,8 +16,8 @@ MonoBehaviour:
   data:
     id: "E02"
     branch: "Economia"
-    title: "Doppietta d’oro"
-    description: "Coppia +10% del premio lordo per livello (moltiplicatore di coppia compreso)."
+    title: "Golden Coppia"
+    description: "Una coppia che vale oro."
     maxLevel: 3
     initialPrice: 56
     prerequisites: "E01:2"
