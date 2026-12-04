@@ -47,6 +47,10 @@ internal static class ScratchCRTQA
             Debug.LogError("CRT QA: open saved ScratchToRiches scene, enable scene reload and stop other tests.");
             return;
         }
+        // Reimport the exact shader and material before entering Play Mode.
+        const string crtRoot = "Assets/Art/UI/VintageDesignSystem/ScratchCRT";
+        AssetDatabase.ImportAsset(crtRoot + ".shader", ImportAssetOptions.ForceUpdate | ImportAssetOptions.ForceSynchronousImport);
+        AssetDatabase.ImportAsset(crtRoot + ".mat", ImportAssetOptions.ForceUpdate | ImportAssetOptions.ForceSynchronousImport);
         ScratchGameFeelPrefs.Begin();
         SessionState.SetBool(Key, true);
         SessionState.SetBool(Started, false);
@@ -114,7 +118,7 @@ internal static class ScratchCRTQA
         Check("PREFERENCE_RELOAD", crt.StrengthPercent == 37);
         crt.ResetToDefault();
         Check("RESET_DEFAULT", crt.StrengthPercent == 82);
-        Check("V6_FINE_DETAIL_CONFIG", material.HasProperty("_FineDetail") && material.GetFloat("_FineDetail") >= .90f);
+        Check("V7_FINE_DETAIL_CONFIG", material.HasProperty("_FineDetail") && material.GetFloat("_FineDetail") >= .90f);
         Check("V5_SCANLINE_CONFIG", material.GetFloat("_Scanlines") >= .27f);
         Check("V5_BLOOM_HEADROOM_CONFIG", material.GetFloat("_Bloom") <= .13f && material.GetFloat("_Brightness") <= .15f);
         CheckSyntheticRaster(crt);
@@ -162,6 +166,13 @@ internal static class ScratchCRTQA
             source.SetPixels32(input); source.Apply(false);
             target = RenderTexture.GetTemporary(w,h,0,RenderTextureFormat.ARGB32);
             readback = new Texture2D(w,h,TextureFormat.RGBA32,false);
+            var shaderPath = AssetDatabase.GetAssetPath(crt.CRTMaterial.shader);
+            var materialPath = AssetDatabase.GetAssetPath(crt.CRTMaterial);
+            Rows.Add("V7_RENDER_CONTEXT;INFO;shader=" + shaderPath + "|material=" + materialPath +
+                "|hash=" + AssetDatabase.GetAssetDependencyHash(shaderPath) + "|gpu=" +
+                SystemInfo.graphicsDeviceType + "|colorSpace=" + QualitySettings.activeColorSpace);
+            crt.SetStrengthPercent(82);
+            CheckGpuDiagnostics(crt.CRTMaterial, source, target, readback, w, h);
             double baselineContrast = 0, baselineFlat = 0;
             foreach (int strength in new[] {0, 25, 50, 82, 100})
             {
@@ -222,6 +233,58 @@ internal static class ScratchCRTQA
             if (source != null) UnityEngine.Object.Destroy(source);
             crt.SetStrengthPercent(oldStrength);
         }
+    }
+
+    private static void CheckGpuDiagnostics(Material original, Texture2D source,
+        RenderTexture target, Texture2D readback, int w, int h)
+    {
+        if (!original.HasProperty("_CRTDiagnostic"))
+        {
+            Check("V7_GPU_DIAGNOSTIC_PROPERTY", false, "Shader lacks V7 probe property");
+            return;
+        }
+        Check("V7_GPU_DIAGNOSTIC_PROPERTY", true);
+        var probe = new Material(original);
+        try
+        {
+            for (int mode = 1; mode <= 3; mode++)
+            {
+                probe.SetFloat("_CRTDiagnostic", mode);
+                Graphics.Blit(source, target, probe);
+                RenderTexture.active = target;
+                readback.ReadPixels(new Rect(0,0,w,h),0,0,false);
+                readback.Apply(false);
+                var pixels = readback.GetPixels32();
+                File.WriteAllBytes(Path.Combine(folder, "diagnostic_" + mode + ".png"), readback.EncodeToPNG());
+                if (mode == 1)
+                {
+                    Color32 c = pixels[(h/2)*w+w/2];
+                    Check("V7_GPU_SIGNATURE", Math.Abs(c.r-17)<=3 && Math.Abs(c.g-103)<=3 &&
+                        Math.Abs(c.b-211)<=3, c.r + "," + c.g + "," + c.b);
+                }
+                else
+                {
+                    double even=0, odd=0, flat=0;
+                    int count=0;
+                    for (int y=480; y<600; y++)
+                    for (int x=256; x<384; x+=2)
+                    {
+                        even += PixelLuma(pixels[y*w+x]);
+                        odd += PixelLuma(pixels[y*w+x+1]);
+                        flat += PixelLuma(pixels[y*w+x+640]);
+                        count++;
+                    }
+                    even /= count; odd /= count; flat /= count;
+                    string detail = "even=" + F(even) + "|odd=" + F(odd) + "|flat=" + F(flat);
+                    if (mode == 2)
+                        Check("V7_GPU_PROTECTION_MASK", even>=200 && odd>=200 && flat<=10, detail);
+                    else
+                        Check("V7_GPU_EXACT_SOURCE", Math.Abs(even-230)<=3 &&
+                            Math.Abs(odd-30)<=3 && Math.Abs(flat-128)<=3, detail);
+                }
+            }
+        }
+        finally { UnityEngine.Object.Destroy(probe); }
     }
 
     private static double PixelLuma(Color32 c) => .2126*c.r + .7152*c.g + .0722*c.b;
