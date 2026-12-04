@@ -1,0 +1,31 @@
+{
+  "id": "C02",
+  "name": "LuckyPeek II",
+  "note": "Reference strings for future full-game localization; current scene uses Italian.",
+  "comparison": {
+    "from": 1,
+    "to": 2
+  },
+  "locales": {
+    "it": {
+      "effect": "Simboli in anteprima",
+      "description": "Scopri due simboli casuali prima ancora di grattare."
+    },
+    "en": {
+      "effect": "Previewed symbols",
+      "description": "Discover two random symbols before you even scratch."
+    },
+    "fr": {
+      "effect": "Symboles en aperçu",
+      "description": "Découvre deux symboles aléatoires avant même de gratter."
+    },
+    "es": {
+      "effect": "Símbolos en vista previa",
+      "description": "Descubre dos símbolos al azar antes de empezar a raspar."
+    },
+    "de": {
+      "effect": "Symbolvorschau",
+      "description": "Entdecke zwei zufällige Symbole, noch bevor du kratzt."
+    }
+  }
+}

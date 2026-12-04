@@ -384,6 +384,23 @@ internal static partial class ScratchGameFeelQA
         {
             ok &= title.text.Contains("TitanScratch") && effect != null && effect.text.Contains("2,5") && effect.text.Contains("+3 strisce extra");
         }
+        if (entry.id[0] == 'C' && entry.demoEligible)
+        {
+            bool ticketCopyOk = false;
+            if (title != null && description != null && effect != null)
+            switch (entry.id)
+            {
+                case "C01": ticketCopyOk = title.text == "<b>LuckyPeek I</b>" && description.text == "Scopri un simbolo casuale prima ancora di grattare." && effect.text.Contains("Simboli in anteprima") && (state == ScratchPurchaseStatus.MaxLevel ? effect.text.Contains((1).ToString()) : currentValue != null && futureValue != null && currentValue.gameObject.activeSelf && currentValue.text.Contains((0).ToString()) && futureValue.text.Contains((1).ToString())); break;
+                case "C02": ticketCopyOk = title.text == "<b>LuckyPeek II</b>" && description.text == "Scopri due simboli casuali prima ancora di grattare." && effect.text.Contains("Simboli in anteprima") && (state == ScratchPurchaseStatus.MaxLevel ? effect.text.Contains((2).ToString()) : currentValue != null && futureValue != null && currentValue.gameObject.activeSelf && currentValue.text.Contains((1).ToString()) && futureValue.text.Contains((2).ToString())); break;
+                case "C03": ticketCopyOk = title.text == "<b>FORTUNATO</b>" && description.text == "Un nuovo biglietto, vincite ancora più ricche." && effect.text.Contains("ALZA LA POSTA!") && currentValue != null && !currentValue.gameObject.activeSelf && futureValue != null && !futureValue.gameObject.activeSelf; break;
+                case "C04": ticketCopyOk = title.text == "<b>LuckyPeek III</b>" && description.text == "Scopri tre simboli casuali prima ancora di grattare." && effect.text.Contains("Simboli in anteprima") && (state == ScratchPurchaseStatus.MaxLevel ? effect.text.Contains((3).ToString()) : currentValue != null && futureValue != null && currentValue.gameObject.activeSelf && currentValue.text.Contains((2).ToString()) && futureValue.text.Contains((3).ToString())); break;
+                case "C05": ticketCopyOk = title.text == "<b>DORATO</b>" && description.text == "Combinazioni più grandi, premi da capogiro." && effect.text.Contains("PUNTA IN GRANDE!") && currentValue != null && !currentValue.gameObject.activeSelf && futureValue != null && !futureValue.gameObject.activeSelf; break;
+                case "C06": ticketCopyOk = title.text == "<b>HawkEye</b>" && description.text == "Scopri una casella a tua scelta senza grattarla. Una volta per biglietto.\nClic destro o CTRL + clic" && effect.text.Contains("UN'OCCHIATA GRATIS") && currentValue != null && !currentValue.gameObject.activeSelf && futureValue != null && !futureValue.gameObject.activeSelf; break;
+                case "C11": ticketCopyOk = title.text == "<b>ExtraPick</b>" && description.text == "Gratta una casella in più." && effect.text.Contains("Caselle grattabili") && (state == ScratchPurchaseStatus.MaxLevel ? effect.text.Contains((3 + level).ToString()) : currentValue != null && futureValue != null && currentValue.gameObject.activeSelf && currentValue.text.Contains((3 + level).ToString()) && futureValue.text.Contains((4 + level).ToString())); break;
+            }
+            TreeCheck("TICKET_MASTERY_COPY_" + entry.id, ticketCopyOk, "approved name, description and benefit in actual UI");
+            ok &= ticketCopyOk;
+        }
         TreeCheck("DETAIL_READABILITY_" + entry.id, ok, "state=" + state + "|title=" + title.fontSize + "|status=" + detail.fontSize);
         if (openLock != null && openLock.gameObject.activeSelf)
         {
@@ -749,8 +766,8 @@ internal static partial class ScratchGameFeelQA
             var branchIcon = content.Find("BranchIcon_" + b)?.GetComponent<Image>();
             bool iconOk = branchIcon != null && branchIcon.gameObject.activeInHierarchy && !branchIcon.raycastTarget && branchIcon.preserveAspect && branchIcon.sprite != null &&
                 AssetDatabase.GetAssetPath(branchIcon.sprite) == "Assets/Art/PhysicalPrint/Upgrades/BranchIcons/0" + (b + 1) + "_" + branchNames[b] + ".png";
-            bool headerOk = header != null && TextFits(header.GetComponent<TMP_Text>()) && header.GetComponent<TMP_Text>().text == (b == 0 ? "SCRATCH POWER" : branchNames[b].ToUpperInvariant()) &&
-                (b != 0 || header.GetComponent<TMP_Text>().textInfo.lineCount == 1) &&
+            bool headerOk = header != null && TextFits(header.GetComponent<TMP_Text>()) && header.GetComponent<TMP_Text>().text == (b == 0 ? "SCRATCH POWER" : b == 1 ? "TICKET MASTERY" : branchNames[b].ToUpperInvariant()) &&
+                (b > 1 || header.GetComponent<TMP_Text>().textInfo.lineCount == 1) &&
                 plate != null && Mathf.Abs(plate.rect.height - 128f) < .1f && body != null && Mathf.Abs(body.anchoredPosition.y - body.rect.height * .5f + 348f) < .1f;
             bool slotsOk = true;
             if (b < 4)

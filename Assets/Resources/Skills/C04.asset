@@ -16,8 +16,8 @@ MonoBehaviour:
   data:
     id: "C04"
     branch: "Biglietti"
-    title: "Occhio allenato"
-    description: "Porta da 2 a 3 le anteprime reali per biglietto (non cumulative)."
+    title: "LuckyPeek III"
+    description: "Scopri tre simboli casuali prima ancora di grattare."
     maxLevel: 1
     initialPrice: 136
     prerequisites: "C02:1"

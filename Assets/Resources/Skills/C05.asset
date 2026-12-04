@@ -16,8 +16,8 @@ MonoBehaviour:
   data:
     id: "C05"
     branch: "Biglietti"
-    title: "Sblocca Dorato"
-    description: "Sblocca DORATO 5×5: costo 25, premio base 110. Il numero di caselle grattabili dipende solo da C11."
+    title: "DORATO"
+    description: "Combinazioni più grandi, premi da capogiro."
     maxLevel: 1
     initialPrice: 512
     prerequisites: "C04:1"

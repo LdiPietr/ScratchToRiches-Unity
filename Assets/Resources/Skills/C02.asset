@@ -16,8 +16,8 @@ MonoBehaviour:
   data:
     id: "C02"
     branch: "Biglietti"
-    title: "Doppio occhiolino"
-    description: "Porta da 1 a 2 le caselle in anteprima; il numero NON si somma a C01."
+    title: "LuckyPeek II"
+    description: "Scopri due simboli casuali prima ancora di grattare."
     maxLevel: 1
     initialPrice: 67
     prerequisites: "C03:1"

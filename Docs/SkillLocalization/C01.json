@@ -1,0 +1,31 @@
+{
+  "id": "C01",
+  "name": "LuckyPeek I",
+  "note": "Reference strings for future full-game localization; current scene uses Italian.",
+  "comparison": {
+    "from": 0,
+    "to": 1
+  },
+  "locales": {
+    "it": {
+      "effect": "Simboli in anteprima",
+      "description": "Scopri un simbolo casuale prima ancora di grattare."
+    },
+    "en": {
+      "effect": "Previewed symbols",
+      "description": "Discover a random symbol before you even scratch."
+    },
+    "fr": {
+      "effect": "Symboles en aperçu",
+      "description": "Découvre un symbole aléatoire avant même de gratter."
+    },
+    "es": {
+      "effect": "Símbolos en vista previa",
+      "description": "Descubre un símbolo al azar antes de empezar a raspar."
+    },
+    "de": {
+      "effect": "Symbolvorschau",
+      "description": "Entdecke ein zufälliges Symbol, noch bevor du kratzt."
+    }
+  }
+}

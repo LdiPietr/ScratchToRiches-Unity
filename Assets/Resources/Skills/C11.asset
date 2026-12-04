@@ -16,8 +16,8 @@ MonoBehaviour:
   data:
     id: "C11"
     branch: "Biglietti"
-    title: "Scelta bonus"
-    description: "Aumenta permanentemente di +1 il numero di caselle grattabili per biglietto per livello: 3 iniziali, poi 4 e 5. Funziona su CLASSICO, FORTUNATO, DORATO e DIAMANTE, indipendentemente dalla griglia."
+    title: "ExtraPick"
+    description: "Gratta una casella in più."
     maxLevel: 2
     initialPrice: 75
     prerequisites: "C01:1"

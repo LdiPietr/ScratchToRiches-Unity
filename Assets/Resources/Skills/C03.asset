@@ -16,8 +16,8 @@ MonoBehaviour:
   data:
     id: "C03"
     branch: "Biglietti"
-    title: "Sblocca Fortunato"
-    description: "Sblocca FORTUNATO 4×4: costo 10, premio base 50. Il numero di caselle grattabili dipende solo da C11, non dal biglietto."
+    title: "FORTUNATO"
+    description: "Un nuovo biglietto, vincite ancora più ricche."
     maxLevel: 1
     initialPrice: 144
     prerequisites: "C01:1"

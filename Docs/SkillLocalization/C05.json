@@ -1,0 +1,27 @@
+{
+  "id": "C05",
+  "name": "DORATO",
+  "note": "Reference strings for future full-game localization; current scene uses Italian.",
+  "locales": {
+    "it": {
+      "effect": "Punta in grande!",
+      "description": "Combinazioni più grandi, premi da capogiro."
+    },
+    "en": {
+      "effect": "Go big!",
+      "description": "Bigger combinations, staggering rewards."
+    },
+    "fr": {
+      "effect": "Vois grand !",
+      "description": "De plus grandes combinaisons, des gains vertigineux."
+    },
+    "es": {
+      "effect": "¡A lo grande!",
+      "description": "Combinaciones más grandes, premios de vértigo."
+    },
+    "de": {
+      "effect": "Denk groß!",
+      "description": "Größere Kombinationen, schwindelerregende Gewinne."
+    }
+  }
+}

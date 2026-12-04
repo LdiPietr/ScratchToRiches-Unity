@@ -16,8 +16,8 @@ MonoBehaviour:
   data:
     id: "C01"
     branch: "Biglietti"
-    title: "Occhiolino fortunato"
-    description: "Mostra il simbolo reale sotto 1 casella casuale prima della prima grattata."
+    title: "LuckyPeek I"
+    description: "Scopri un simbolo casuale prima ancora di grattare."
     maxLevel: 1
     initialPrice: 26
     prerequisites: ""
