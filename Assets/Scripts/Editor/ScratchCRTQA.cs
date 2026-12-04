@@ -114,7 +114,7 @@ internal static class ScratchCRTQA
         Check("PREFERENCE_RELOAD", crt.StrengthPercent == 37);
         crt.ResetToDefault();
         Check("RESET_DEFAULT", crt.StrengthPercent == 82);
-        Check("V5_FINE_DETAIL_CONFIG", material.HasProperty("_FineDetail") && material.GetFloat("_FineDetail") >= .75f);
+        Check("V6_FINE_DETAIL_CONFIG", material.HasProperty("_FineDetail") && material.GetFloat("_FineDetail") >= .90f);
         Check("V5_SCANLINE_CONFIG", material.GetFloat("_Scanlines") >= .27f);
         Check("V5_BLOOM_HEADROOM_CONFIG", material.GetFloat("_Bloom") <= .13f && material.GetFloat("_Brightness") <= .15f);
         CheckSyntheticRaster(crt);
@@ -190,7 +190,8 @@ internal static class ScratchCRTQA
                     flat += row;
                     rowMin = Math.Min(rowMin,row); rowMax = Math.Max(rowMax,row);
                 }
-                double contrast = Math.Abs(light-dark)/count;
+                // Signed contrast: a phase-reversed raster is not retained detail.
+                double contrast = (light-dark)/count;
                 flat /= 120;
                 if (strength == 0)
                 {
