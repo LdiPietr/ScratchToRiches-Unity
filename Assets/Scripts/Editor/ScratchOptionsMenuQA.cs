@@ -82,13 +82,37 @@ internal static class ScratchOptionsMenuQA
             }
         }
         // Explicit editor command: no scene generation or asset creation in Play Mode.
-        var authored=UnityEngine.Object.FindAnyObjectByType<ScratchOptionsMenu>();
-        var authoredClose=authored==null?null:ButtonNamed(authored.transform,"CloseOptions");
-        if(authoredClose==null || authoredClose.transform.Find("MenuIcon")==null) ScratchOptionsMenuBaker.Bake();
-        if(UnityEngine.Object.FindAnyObjectByType<ScratchOptionsMenu>()==null || SceneManager.GetActiveScene().isDirty)
+        var authored=ScratchOptionsMenuBaker.FindAuthoredController(SceneManager.GetActiveScene());
+        if(!ScratchOptionsMenuBaker.ValidateAuthored(authored,out string reason))
         {
-            Debug.LogError("Options QA: scene bake unavailable or not saved."); return;
+            Debug.Log("Options QA: baking scene ("+reason+").");
+            if(!ScratchOptionsMenuBaker.TryBake())
+            {
+                Debug.LogError("Options QA: bake failed: "+ScratchOptionsMenuBaker.LastError);return;
+            }
         }
+        // Unity layout/Undo callbacks can dirty the scene just after the editor bake.
+        // Defer validation until the next editor tick, then save only if needed.
+        EditorApplication.delayCall-=LaunchAfterBake;
+        EditorApplication.delayCall+=LaunchAfterBake;
+    }
+    private static void LaunchAfterBake()
+    {
+        var scene=SceneManager.GetActiveScene();
+        if(EditorApplication.isPlayingOrWillChangePlaymode || scene.path!=ScenePath)
+        {
+            Debug.LogError("Options QA: scene changed during bake.");return;
+        }
+        var authored=ScratchOptionsMenuBaker.FindAuthoredController(scene);
+        if(!ScratchOptionsMenuBaker.ValidateAuthored(authored,out string reason))
+        {
+            Debug.LogError("Options QA: authored validation failed: "+reason);return;
+        }
+        if(scene.isDirty && !EditorSceneManager.SaveScene(scene))
+        {
+            Debug.LogError("Options QA: cannot save baked scene "+scene.path);return;
+        }
+        Debug.Log("Options QA: authored scene and references validated; entering Play Mode.");
         // QA requires a clean scene and fresh statics even when Fast Enter Play Mode is enabled.
         // Restore the user's exact previous configuration on return to Edit Mode.
         SessionState.SetBool(ReloadEnabled,EditorSettings.enterPlayModeOptionsEnabled);
