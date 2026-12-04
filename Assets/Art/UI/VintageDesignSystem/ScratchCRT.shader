@@ -11,16 +11,31 @@ Shader "Scratchaholic/CRT Overlay"
   _PixelBlock ("Maximum pixel size at 1080p", Range(1,6)) = 4
   _Bloom ("CRT bloom", Range(0,0.4)) = 0.128
   _BloomRadius ("Bloom radius at 1080p", Range(1,6)) = 3
-  _FineDetail ("Fine stroke retention", Range(0,1)) = 0.82
+  _FineDetail ("Fine stroke retention", Range(0,1)) = 0.94
  }
  SubShader {
   Cull Off ZWrite Off ZTest Always
   Pass {
    CGPROGRAM
-   #pragma vertex vert_img
+   #pragma vertex vertCRT
    #pragma fragment frag
    #pragma target 3.0
    #include "UnityCG.cginc"
+   // Keep framebuffer coordinates at full precision even on low precision GPUs.
+   struct CRTInterpolators {
+    float4 pos : SV_POSITION;
+    float2 uv : TEXCOORD0;
+    UNITY_VERTEX_OUTPUT_STEREO
+   };
+   CRTInterpolators vertCRT(appdata_img v) {
+    CRTInterpolators o;
+    UNITY_SETUP_INSTANCE_ID(v);
+    UNITY_INITIALIZE_OUTPUT(CRTInterpolators,o);
+    UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
+    o.pos=UnityObjectToClipPos(v.vertex);
+    o.uv=v.texcoord.xy;
+    return o;
+   }
    sampler2D _MainTex;
    float4 _MainTex_TexelSize;
    float _Intensity, _Scanlines, _LinePitch, _Vignette, _Phosphor, _Brightness;
@@ -36,13 +51,14 @@ Shader "Scratchaholic/CRT Overlay"
     float3 c = tex2D(_MainTex,saturate(uv)).rgb;
     return c*smoothstep(0.40,0.86,dot(c,float3(0.2126,0.7152,0.0722)));
    }
-   half4 frag(v2f_img i):SV_Target {
+   float4 frag(CRTInterpolators i):SV_Target {
     float strength=saturate(lerp(_Intensity,_ScratchCRTStrength,saturate(_ScratchCRTOverride)));
     if (strength <= 0.0001) return tex2D(_MainTex,i.uv);
     float2 size=max(abs(_MainTex_TexelSize.zw),float2(1,1));
     float2 texel=1.0/size;
-    float2 uv=i.uv;
-    float2 pixel=uv*size;
+    // All source taps land on exact texel centres, not interpolated half-pixels.
+    float2 pixel=clamp(floor(i.uv*size),0.0,size-1.0)+0.5;
+    float2 uv=pixel*texel;
     float scale=size.y/1080.0;
     // Coarse source sampling produces intentional stair-stepped edges.
     float block=max(1.0,floor(lerp(1.0,_PixelBlock,strength)*scale+0.5));
@@ -52,7 +68,7 @@ Shader "Scratchaholic/CRT Overlay"
     float3 coarse=tex2D(_MainTex,snapped).rgb;
     // Keep fine high-contrast strokes without disabling the raster on large shapes.
     // The full framebuffer has no text mask, so this is deliberately edge-adaptive.
-    float2 d=texel*max(1.0,1.5*scale);
+    float2 d=texel;
     float center=Luma(source);
     float dl=center-Luma(tex2D(_MainTex,saturate(uv-float2(d.x,0))).rgb);
     float dr=center-Luma(tex2D(_MainTex,saturate(uv+float2(d.x,0))).rgb);
@@ -60,7 +76,9 @@ Shader "Scratchaholic/CRT Overlay"
     float dt=center-Luma(tex2D(_MainTex,saturate(uv+float2(0,d.y))).rgb);
     float fine=max(ThinContrast(dl,dr),ThinContrast(db,dt));
     float edgeContrast=max(max(abs(dl),abs(dr)),max(abs(db),abs(dt)));
-    float protect=saturate(_FineDetail)*max(smoothstep(0.045,0.23,fine),0.38*smoothstep(0.07,0.30,edgeContrast));
+    // A one-pixel stroke must remain visible at every strength. Preserve
+    // moderate contrast edges too, but leave broad contours visibly rasterized.
+    float protect=saturate(_FineDetail)*max(smoothstep(0.025,0.16,fine),0.60*smoothstep(0.035,0.22,edgeContrast));
     float raster=smoothstep(0.0,0.45,strength)*(1.0-protect);
     float3 color=lerp(source,coarse,raster);
     // Localized glow sampled from actual bright framebuffer pixels.
@@ -79,7 +97,7 @@ Shader "Scratchaholic/CRT Overlay"
     float3 mask=1.0-_Phosphor*smoothstep(540.0,1080.0,size.y)*(1.0-float3(1.0-step(0.5,abs(phase)),1.0-step(0.5,abs(phase-1.0)),1.0-step(0.5,abs(phase-2.0))));
     float3 gain=beam*shade*mask*(1.0+_Brightness*detail);
     // No UV distortion: input coordinates remain aligned.
-    return half4(saturate(color*lerp(float3(1,1,1),gain,strength)),1);
+    return float4(saturate(color*lerp(float3(1,1,1),gain,strength)),1);
    }
    ENDCG
   }
