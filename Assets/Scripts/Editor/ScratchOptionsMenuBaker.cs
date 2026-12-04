@@ -23,21 +23,41 @@ internal static class ScratchOptionsMenuBaker
     private static Button[] previous, next;
     private static Slider[] volumes;
 
+    internal static string LastError { get; private set; }
+
     [MenuItem("Tools/Scratch to Riches/Bake Options Menu")]
-    internal static void Bake()
+    internal static void Bake() => TryBake();
+
+    internal static ScratchOptionsMenu FindAuthoredController(Scene scene)
     {
+        if(!scene.IsValid() || !scene.isLoaded) return null;
+        return scene.GetRootGameObjects()
+            .SelectMany(r=>r.GetComponentsInChildren<ScratchOptionsMenu>(true))
+            .FirstOrDefault(c=>c.GetComponent<ScratchGameManager>()!=null);
+    }
+
+    private static bool Fail(string reason)
+    {
+        LastError=reason;
+        Debug.LogError("OPTIONS BAKE FAIL: "+reason);
+        return false;
+    }
+
+    internal static bool TryBake()
+    {
+        LastError=null;
         if (EditorApplication.isPlayingOrWillChangePlaymode)
         {
-            Debug.LogError("Options bake: stop Play Mode first."); return;
+            return Fail("Stop Play Mode first.");
         }
         var scene = SceneManager.GetActiveScene();
         if (scene.path != ScenePath || scene.isDirty)
         {
-            Debug.LogError("Options bake: open and save ScratchToRiches.unity first."); return;
+            return Fail("Expected saved scene "+ScenePath+"; actual="+scene.path+"; dirty="+scene.isDirty);
         }
         var canvas = scene.GetRootGameObjects().SelectMany(r=>r.GetComponentsInChildren<Canvas>(true))
             .FirstOrDefault(c=>c.name=="Canvas" && c.GetComponent<ScratchGameManager>()!=null);
-        if (canvas==null) { Debug.LogError("Options bake: game Canvas missing."); return; }
+        if (canvas==null) return Fail("Game Canvas with ScratchGameManager not found in "+scene.path);
         var all = canvas.GetComponentsInChildren<Transform>(true);
         // The two authored frames are shared by gameplay/selection and skill tree.
         var frames=all.Where(t=>t.name=="MenuFrame").ToArray();
@@ -46,23 +66,33 @@ internal static class ScratchOptionsMenuBaker
         var backgroundSource=all.FirstOrDefault(t=>t.name=="VintageBackground")?.GetComponent<Image>();
         var headerSource=all.FirstOrDefault(t=>t.name=="SkillShopHeaderStrip")?.GetComponent<Image>();
         var crt=scene.GetRootGameObjects().SelectMany(r=>r.GetComponentsInChildren<ScratchCRTController>(true)).FirstOrDefault();
-        if(frames.Length!=2 || fontSource==null || backgroundSource==null || headerSource==null || crt==null ||
-            frames.Any(f=>f.GetComponent<Image>()==null) || menuIcon==null || menuIcon.sprite==null)
-        {
-            Debug.LogError("Options bake: expected 2 menu frames, vintage art, font and CRT controller."); return;
-        }
+        var missing=new System.Collections.Generic.List<string>();
+        if(frames.Length!=2) missing.Add("MenuFrame count="+frames.Length+" (expected 2)");
+        if(frames.Any(f=>f.GetComponent<Image>()==null)) missing.Add("MenuFrame Image");
+        if(menuIcon==null || menuIcon.sprite==null) missing.Add("MenuIcon Image/sprite");
+        if(fontSource==null) missing.Add("CurtainHeader TMP_Text");
+        if(backgroundSource==null) missing.Add("VintageBackground Image");
+        if(headerSource==null) missing.Add("SkillShopHeaderStrip Image");
+        if(crt==null) missing.Add("ScratchCRTController");
+        if(missing.Count>0) return Fail("Missing scene references: "+string.Join(", ",missing));
         font=fontSource.font; fontMaterial=fontSource.fontSharedMaterial;
         backdrop=backgroundSource.sprite; header=headerSource.sprite;
         buttonFrame=frames[0].GetComponent<Image>().sprite;
-        wallet=AssetDatabase.LoadAssetAtPath<Sprite>(Art+"Wallet_Frame_9Slice.png");
-        track=AssetDatabase.LoadAssetAtPath<Sprite>(Art+"Slider_Track_9Slice.png");
-        thumb=AssetDatabase.LoadAssetAtPath<Sprite>(Art+"Slider_Thumb.png");
-        if(font==null||backdrop==null||header==null||buttonFrame==null||wallet==null||track==null||thumb==null)
-        {
-            Debug.LogError("Options bake: one or more original art assets unavailable."); return;
-        }
+        wallet=LoadSprite("Wallet_Frame_9Slice.png");
+        track=LoadSprite("Slider_Track_9Slice.png");
+        thumb=LoadSprite("Slider_Thumb.png");
+        if(font==null) missing.Add("CurtainHeader font asset");
+        if(backdrop==null) missing.Add("VintageBackground sprite");
+        if(header==null) missing.Add("SkillShopHeaderStrip sprite");
+        if(buttonFrame==null) missing.Add("MenuFrame sprite");
+        if(wallet==null) missing.Add(Art+"Wallet_Frame_9Slice.png");
+        if(track==null) missing.Add(Art+"Slider_Track_9Slice.png");
+        if(thumb==null) missing.Add(Art+"Slider_Thumb.png");
+        if(missing.Count>0) return Fail("Missing art: "+string.Join(", ",missing));
 
+        Undo.IncrementCurrentGroup();
         int undo=Undo.GetCurrentGroup(); Undo.SetCurrentGroupName("Bake Scratchaholic Options");
+        string stage="create overlay";
         try
         {
             var old=canvas.transform.Find("OptionsOverlay");
@@ -135,6 +165,7 @@ internal static class ScratchOptionsMenuBaker
                 return b;
             }).ToArray();
 
+            stage="bind serialized references";
             var so=new SerializedObject(controller);
             Set(so,"overlay",root.gameObject); Set(so,"optionsPage",page.gameObject);
             Set(so,"titlePage",title.gameObject); Set(so,"exitConfirm",confirm.gameObject);
@@ -145,19 +176,67 @@ internal static class ScratchOptionsMenuBaker
             Set(so,"titleExitButton",titleExit); Set(so,"cancelExitButton",cancel); Set(so,"confirmExitButton",yes);
             SetArray(so,"labels",labels); SetArray(so,"values",values);
             SetArray(so,"volumeValues",volumeValues); SetArray(so,"volumeSliders",volumes); Set(so,"crt",crt);
-            so.ApplyModifiedProperties();
+            so.ApplyModifiedPropertiesWithoutUndo();
             root.SetAsLastSibling(); root.gameObject.SetActive(false);
+            stage="validate authored references";
+            if(!ValidateAuthored(controller,out string validationError))
+                throw new InvalidOperationException(validationError);
+            stage="save scene";
+            Undo.FlushUndoRecordObjects();
             EditorSceneManager.MarkSceneDirty(scene);
-            if(!EditorSceneManager.SaveScene(scene)) throw new InvalidOperationException("Scene save failed.");
+            if(!EditorSceneManager.SaveScene(scene)) throw new InvalidOperationException("Scene save failed: "+scene.path);
             Undo.CollapseUndoOperations(undo);
-            Selection.activeGameObject=canvas.gameObject;
             Debug.Log("OPTIONS BAKE PASS: authored overlay saved to ScratchToRiches.unity; two menu buttons, 4 selectors, 3 native sliders, 19 bilingual labels, matching hamburger close button.");
+            return true;
         }
         catch(Exception ex)
         {
             Undo.RevertAllDownToGroup(undo);
             Debug.LogException(ex);
+            return Fail(stage+": "+ex.GetType().Name+": "+ex.Message);
         }
+    }
+
+    private static Sprite LoadSprite(string name)
+    {
+        string path=Art+name;
+        var sprite=AssetDatabase.LoadAssetAtPath<Sprite>(path);
+        if(sprite!=null)return sprite;
+        if(!System.IO.File.Exists(path))return null;
+        AssetDatabase.ImportAsset(path,ImportAssetOptions.ForceUpdate|ImportAssetOptions.ForceSynchronousImport);
+        return AssetDatabase.LoadAssetAtPath<Sprite>(path) ??
+            AssetDatabase.LoadAllAssetsAtPath(path).OfType<Sprite>().FirstOrDefault();
+    }
+
+    internal static bool ValidateAuthored(ScratchOptionsMenu controller,out string error)
+    {
+        if(controller==null){error="Missing ScratchOptionsMenu on game Canvas";return false;}
+        var so=new SerializedObject(controller);
+        foreach(string field in new[]{"overlay","optionsPage","titlePage","exitConfirm","curtain","curtainGroup",
+            "closeButton","mainMenuButton","exitButton","resumeButton","titleOptionsButton","titleExitButton",
+            "cancelExitButton","confirmExitButton","crt"})
+        {
+            var p=so.FindProperty(field);
+            if(p==null||p.objectReferenceValue==null){error="Missing reference: "+field;return false;}
+        }
+        var counts=new System.Collections.Generic.Dictionary<string,int>{
+            {"openButtons",2},{"previousButtons",4},{"nextButtons",4},{"labels",19},
+            {"values",4},{"volumeValues",3},{"volumeSliders",3}
+        };
+        foreach(var entry in counts)
+        {
+            var p=so.FindProperty(entry.Key);
+            if(p==null||p.arraySize!=entry.Value){error="Invalid count: "+entry.Key;return false;}
+            for(int i=0;i<p.arraySize;i++)
+                if(p.GetArrayElementAtIndex(i).objectReferenceValue==null)
+                {error="Missing reference: "+entry.Key+"["+i+"]";return false;}
+        }
+        var root=(GameObject)so.FindProperty("overlay").objectReferenceValue;
+        var close=(Button)so.FindProperty("closeButton").objectReferenceValue;
+        if(root.transform.parent!=controller.transform || root.activeSelf ||
+            close.transform.Find("MenuIcon")==null)
+        {error="Invalid overlay hierarchy, active state or hamburger";return false;}
+        error=null;return true;
     }
 
     private static RectTransform Rect(string name,Transform parent,float x,float y,float w,float h)
