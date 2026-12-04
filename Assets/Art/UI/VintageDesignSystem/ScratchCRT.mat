@@ -34,6 +34,6 @@ Material:
     - _PixelBlock: 4
     - _Bloom: 0.128
     - _BloomRadius: 3
-    - _FineDetail: 0.82
+    - _FineDetail: 0.94
     m_Colors: []
   m_BuildTextureStacks: []
