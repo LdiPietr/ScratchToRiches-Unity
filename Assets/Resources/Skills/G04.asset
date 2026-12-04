@@ -16,7 +16,7 @@ MonoBehaviour:
   data:
     id: "G04"
     branch: "Grattatura"
-    title: "FanScratch"
+    title: "Fan Scratch"
     description: "Gratta tre strisce a ventaglio con un solo movimento."
     maxLevel: 1
     initialPrice: 152

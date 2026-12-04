@@ -1,6 +1,6 @@
 {
   "id": "G04",
-  "name": "FanScratch",
+  "name": "Fan Scratch",
   "note": "Reference strings for future full-game localization; current scene uses Italian.",
   "locales": {
     "it": {

@@ -340,7 +340,7 @@ internal static partial class ScratchGameFeelQA
             int baseRadius = cells != null ? Mathf.Clamp(cells.BrushRadius, 1, 128) : 10;
             string Width(int lv) => (100.0 * Mathf.Clamp(baseRadius + 2 * Mathf.Clamp(lv, 0, 5), 1, 128) / baseRadius).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + "%";
             bool max = state == ScratchPurchaseStatus.MaxLevel;
-            ok &= title.text.Contains("MegaScratch") && effect != null && effect.text.Contains("Ampiezza della grattata") &&
+            ok &= title.text.Contains("Mega Scratch") && effect != null && effect.text.Contains("Ampiezza della grattata") &&
                 (max ? effect.text.Contains(Width(level)) : currentValue != null && futureValue != null && currentValue.text.Contains(Width(level)) && futureValue.text.Contains(Width(level + 1)));
         }
         if (entry.id == "G02")
@@ -349,19 +349,19 @@ internal static partial class ScratchGameFeelQA
             int baseRadius = cells != null ? Mathf.Clamp(cells.BrushRadius, 1, 128) : 10;
             string Bonus(int lv) => "+" + (400.0 * Mathf.Clamp(lv, 0, 2) / baseRadius).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + "%";
             bool max = state == ScratchPurchaseStatus.MaxLevel;
-            ok &= title.text.Contains("PowerStart") && effect != null && effect.text.Contains("Bonus al primo tocco") &&
+            ok &= title.text.Contains("Power Start") && effect != null && effect.text.Contains("Bonus al primo tocco") &&
                 (max ? effect.text.Contains(Bonus(level)) : currentValue != null && futureValue != null && currentValue.text.Contains(Bonus(level)) && futureValue.text.Contains(Bonus(level + 1)));
         }
         if (entry.id == "G03")
         {
             bool max = state == ScratchPurchaseStatus.MaxLevel;
-            ok &= title.text.Contains("DoubleScratch") && effect != null && effect.text.Contains("Grattate simultanee") &&
+            ok &= title.text.Contains("Double Scratch") && effect != null && effect.text.Contains("Grattate simultanee") &&
                 (max ? effect.text.Contains((level + 1).ToString()) : currentValue != null && futureValue != null && currentValue.text.Contains((level + 1).ToString()) && futureValue.text.Contains((level + 2).ToString()));
         }
         if (entry.id == "G04")
         {
             bool max = state == ScratchPurchaseStatus.MaxLevel;
-            ok &= title.text.Contains("FanScratch") && effect != null && effect.text.Contains("Grattatura a ventaglio") &&
+            ok &= title.text.Contains("Fan Scratch") && effect != null && effect.text.Contains("Grattatura a ventaglio") &&
                 (max ? effect.text.Contains("ON") : currentValue != null && futureValue != null && currentValue.text.Contains("OFF") && futureValue.text.Contains("ON"));
         }
         if (entry.id == "G05")
@@ -370,25 +370,25 @@ internal static partial class ScratchGameFeelQA
             var cells = UnityEngine.Object.FindAnyObjectByType<ScratchCellManager>();
             int radius = Mathf.Clamp(cells != null ? cells.BrushRadius : 10, 1, 128);
             string Bonus(int lv) => "+" + (300.0 * Mathf.Clamp(lv, 0, 2) / radius).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + "%";
-            ok &= title.text.Contains("FirstStrike") && effect != null && effect.text.Contains("Bonus prima casella") &&
+            ok &= title.text.Contains("First Strike") && effect != null && effect.text.Contains("Bonus prima casella") &&
                 (max ? effect.text.Contains(Bonus(level)) : currentValue != null && futureValue != null && currentValue.text.Contains(Bonus(level)) && futureValue.text.Contains(Bonus(level + 1)));
         }
         if (entry.id == "G06")
         {
             bool max = state == ScratchPurchaseStatus.MaxLevel;
             string Surface(int lv) => (85 - Mathf.Clamp(lv, 0, 2) * 5) + "%";
-            ok &= title.text.Contains("CleanScratch") && effect != null && effect.text.Contains("Superficie da grattare") &&
+            ok &= title.text.Contains("Clean Scratch") && effect != null && effect.text.Contains("Superficie da grattare") &&
                 (max ? effect.text.Contains(Surface(level)) : currentValue != null && futureValue != null && currentValue.text.Contains(Surface(level)) && futureValue.text.Contains(Surface(level + 1)));
         }
         if (entry.id == "G07")
         {
             bool max = state == ScratchPurchaseStatus.MaxLevel;
-            ok &= title.text.Contains("ContinuousScratch") && effect != null && effect.text.Contains("Grattatura continua") &&
+            ok &= title.text.Contains("Continuous Scratch") && effect != null && effect.text.Contains("Grattatura continua") &&
                 (max ? effect.text.Contains("ON") : currentValue != null && futureValue != null && currentValue.text.Contains("OFF") && futureValue.text.Contains("ON"));
         }
         if (entry.id == "G08")
         {
-            ok &= title.text.Contains("TitanScratch") && effect != null && effect.text.Contains("2,5") && effect.text.Contains("+3 strisce extra");
+            ok &= title.text.Contains("Titan Scratch") && effect != null && effect.text.Contains("2,5") && effect.text.Contains("+3 strisce extra");
         }
         if (entry.id[0] == 'C' && entry.demoEligible)
         {
@@ -396,13 +396,13 @@ internal static partial class ScratchGameFeelQA
             if (title != null && description != null && effect != null)
             switch (entry.id)
             {
-                case "C01": ticketCopyOk = title.text == "<b>LuckyPeek I</b>" && description.text == "Scopri un simbolo casuale prima ancora di grattare." && effect.text.Contains("Simboli in anteprima") && (state == ScratchPurchaseStatus.MaxLevel ? effect.text.Contains((1).ToString()) : currentValue != null && futureValue != null && currentValue.gameObject.activeSelf && currentValue.text.Contains((0).ToString()) && futureValue.text.Contains((1).ToString())); break;
-                case "C02": ticketCopyOk = title.text == "<b>LuckyPeek II</b>" && description.text == "Scopri due simboli casuali prima ancora di grattare." && effect.text.Contains("Simboli in anteprima") && (state == ScratchPurchaseStatus.MaxLevel ? effect.text.Contains((2).ToString()) : currentValue != null && futureValue != null && currentValue.gameObject.activeSelf && currentValue.text.Contains((1).ToString()) && futureValue.text.Contains((2).ToString())); break;
+                case "C01": ticketCopyOk = title.text == "<b>Lucky Peek I</b>" && description.text == "Scopri un simbolo casuale prima ancora di grattare." && effect.text.Contains("Simboli in anteprima") && (state == ScratchPurchaseStatus.MaxLevel ? effect.text.Contains((1).ToString()) : currentValue != null && futureValue != null && currentValue.gameObject.activeSelf && currentValue.text.Contains((0).ToString()) && futureValue.text.Contains((1).ToString())); break;
+                case "C02": ticketCopyOk = title.text == "<b>Lucky Peek II</b>" && description.text == "Scopri due simboli casuali prima ancora di grattare." && effect.text.Contains("Simboli in anteprima") && (state == ScratchPurchaseStatus.MaxLevel ? effect.text.Contains((2).ToString()) : currentValue != null && futureValue != null && currentValue.gameObject.activeSelf && currentValue.text.Contains((1).ToString()) && futureValue.text.Contains((2).ToString())); break;
                 case "C03": ticketCopyOk = title.text == "<b>FORTUNATO</b>" && description.text == "Un nuovo biglietto, vincite ancora più ricche." && effect.text.Contains("ALZA LA POSTA!") && currentValue != null && !currentValue.gameObject.activeSelf && futureValue != null && !futureValue.gameObject.activeSelf; break;
-                case "C04": ticketCopyOk = title.text == "<b>LuckyPeek III</b>" && description.text == "Scopri tre simboli casuali prima ancora di grattare." && effect.text.Contains("Simboli in anteprima") && (state == ScratchPurchaseStatus.MaxLevel ? effect.text.Contains((3).ToString()) : currentValue != null && futureValue != null && currentValue.gameObject.activeSelf && currentValue.text.Contains((2).ToString()) && futureValue.text.Contains((3).ToString())); break;
+                case "C04": ticketCopyOk = title.text == "<b>Lucky Peek III</b>" && description.text == "Scopri tre simboli casuali prima ancora di grattare." && effect.text.Contains("Simboli in anteprima") && (state == ScratchPurchaseStatus.MaxLevel ? effect.text.Contains((3).ToString()) : currentValue != null && futureValue != null && currentValue.gameObject.activeSelf && currentValue.text.Contains((2).ToString()) && futureValue.text.Contains((3).ToString())); break;
                 case "C05": ticketCopyOk = title.text == "<b>DORATO</b>" && description.text == "Combinazioni più grandi, premi da capogiro." && effect.text.Contains("PUNTA IN GRANDE!") && currentValue != null && !currentValue.gameObject.activeSelf && futureValue != null && !futureValue.gameObject.activeSelf; break;
-                case "C06": ticketCopyOk = title.text == "<b>HawkEye</b>" && description.text == "Scopri una casella a tua scelta senza grattarla. Una volta per biglietto.\nClic destro o CTRL + clic" && effect.text.Contains("UN'OCCHIATA GRATIS") && currentValue != null && !currentValue.gameObject.activeSelf && futureValue != null && !futureValue.gameObject.activeSelf; break;
-                case "C11": ticketCopyOk = title.text == "<b>ExtraPick</b>" && description.text == "Gratta una casella in più." && effect.text.Contains("Caselle grattabili") && (state == ScratchPurchaseStatus.MaxLevel ? effect.text.Contains((3 + level).ToString()) : currentValue != null && futureValue != null && currentValue.gameObject.activeSelf && currentValue.text.Contains((3 + level).ToString()) && futureValue.text.Contains((4 + level).ToString())); break;
+                case "C06": ticketCopyOk = title.text == "<b>Hawk Eye</b>" && description.text == "Scopri una casella a tua scelta senza grattarla. Una volta per biglietto.\nClic destro o CTRL + clic" && effect.text.Contains("UN'OCCHIATA GRATIS") && currentValue != null && !currentValue.gameObject.activeSelf && futureValue != null && !futureValue.gameObject.activeSelf; break;
+                case "C11": ticketCopyOk = title.text == "<b>Extra Pick</b>" && description.text == "Gratta una casella in più." && effect.text.Contains("Caselle grattabili") && (state == ScratchPurchaseStatus.MaxLevel ? effect.text.Contains((3 + level).ToString()) : currentValue != null && futureValue != null && currentValue.gameObject.activeSelf && currentValue.text.Contains((3 + level).ToString()) && futureValue.text.Contains((4 + level).ToString())); break;
             }
             TreeCheck("TICKET_MASTERY_COPY_" + entry.id, ticketCopyOk, "approved name, description and benefit in actual UI");
             ok &= ticketCopyOk;
@@ -441,9 +441,9 @@ internal static partial class ScratchGameFeelQA
             string expectedTitle = null, expectedDescription = null, before = null, after = null;
             switch (entry.id)
             {
-                case "F01": expectedTitle = "LuckyCharm I"; expectedDescription = "Un piccolo aiutino.\n<size=85%>Un simbolo casuale è favorito a ogni biglietto.</size>"; before = "+0%"; after = "+15%"; break;
-                case "F02": expectedTitle = "LuckyCharm II"; expectedDescription = "La fortuna ci ha preso gusto."; before = "+15%"; after = "+35%"; break;
-                case "F03": expectedTitle = "LuckyCharm III"; expectedDescription = "Non c'è due senza tre.\n<size=85%>Non garantisce combinazioni.</size>"; before = "+35%"; after = "+60%"; break;
+                case "F01": expectedTitle = "Lucky Charm I"; expectedDescription = "Un piccolo aiutino.\n<size=85%>Un simbolo casuale è favorito a ogni biglietto.</size>"; before = "+0%"; after = "+15%"; break;
+                case "F02": expectedTitle = "Lucky Charm II"; expectedDescription = "La fortuna ci ha preso gusto."; before = "+15%"; after = "+35%"; break;
+                case "F03": expectedTitle = "Lucky Charm III"; expectedDescription = "Non c'è due senza tre.\n<size=85%>Non garantisce combinazioni.</size>"; before = "+35%"; after = "+60%"; break;
                 case "F04": expectedTitle = "Jolly"; expectedDescription = "Un jolly nella manica.\n<size=85%>Anteprima gratuita nei primi 8 DORATO.\nPoi 10% di probabilità per biglietto.\nVale solo se grattato.</size>"; break;
             }
             bool luckCopyOk = expectedTitle != null && title != null && title.text == "<b>" + expectedTitle + "</b>" &&
@@ -492,15 +492,33 @@ internal static partial class ScratchGameFeelQA
     private static bool cashPurchaseSweepPassed;
     private static bool IsCompactDemoCard(ScratchSkillCatalogV2.Entry entry) => entry.demoEligible && (entry.id[0] == 'G' || entry.id[0] == 'C' || entry.id[0] == 'E' || entry.id[0] == 'F');
 
+    // The title is authored in the scene; this only describes the expected layout.
+    private static string ExpectedCompactTitle(ScratchSkillCatalogV2.Entry entry)
+    {
+        switch (entry.id)
+        {
+            case "G01": case "G03": case "G04": case "G06": case "G07": case "G08":
+            case "C01": case "C02": case "C04":
+            case "E02": case "E03":
+            case "F01": case "F02": case "F03":
+                int separator = entry.title.IndexOf(' ');
+                return separator < 0 ? entry.title : entry.title.Substring(0, separator) + "\n" + entry.title.Substring(separator + 1);
+            default: return entry.title;
+        }
+    }
+
     private static bool AuditCompactCard(ScratchHoldToBuy node, ScratchSkillCatalogV2.Entry entry, int level, string word)
     {
         var label = node.GetComponentInChildren<TMP_Text>(true);
         var state = node.transform.Find("CompactState")?.GetComponent<TMP_Text>();
         var icon = node.transform.Find("Icon")?.GetComponent<Image>();
         bool opticalTicketArt = entry.id == "C03" || entry.id == "C05" || entry.id == "C06" || entry.id == "E01" || entry.id == "F01" || entry.id == "F02" || entry.id == "F03";
-        bool ok = label != null && label.text == (entry.id == "G07" ? "Continuous\nScratch" : entry.title) && TextFits(label) && label.textInfo.lineCount == (entry.id == "G07" ? 2 : 1) && !label.enableAutoSizing && Mathf.Abs(label.fontSize - 17f) < .01f &&
-            Vector2.Distance(label.rectTransform.anchoredPosition, new Vector2(93f, entry.id == "G07" ? -3f : -11f)) < .01f &&
-            Mathf.Abs(label.rectTransform.rect.width - 120f) < .01f &&
+        string expectedTitle = ExpectedCompactTitle(entry);
+        bool twoLines = expectedTitle.Contains("\n");
+        bool ok = label != null && label.text == expectedTitle && TextFits(label) && label.textInfo.lineCount == (twoLines ? 2 : 1) && !label.enableAutoSizing && Mathf.Abs(label.fontSize - 17f) < .01f &&
+            Vector2.Distance(label.rectTransform.anchoredPosition, new Vector2(93f, twoLines ? -3f : -11f)) < .01f &&
+            Mathf.Abs(label.rectTransform.rect.width - 120f) < .01f && Mathf.Abs(label.rectTransform.rect.height - (twoLines ? 40f : 29f)) < .01f &&
+            Mathf.Abs(label.lineSpacing - (twoLines ? -5f : 0f)) < .01f &&
             state != null && state.text == "<b>" + word + "</b>" && TextFits(state) && state.textInfo.lineCount == 1 && state.fontSize >= 12f &&
             icon != null && Vector2.Distance(icon.rectTransform.sizeDelta, Vector2.one * (opticalTicketArt ? 84f : 76f)) < .01f &&
             Vector2.Distance(icon.rectTransform.anchoredPosition, opticalTicketArt ? new Vector2(5f, -11f) : new Vector2(9f, -15f)) < .01f &&
@@ -513,23 +531,14 @@ internal static partial class ScratchGameFeelQA
                 ((Color32)pip.color).Equals(i < level ? new Color32(234,194,92,255) : new Color32(100,125,111,255));
         }
         ok &= node.transform.Find("CompactLevel" + entry.maxLevel) == null;
-        if (entry.id == "E02" && label != null)
+        if (label != null)
         {
             var cardRect = node.transform as RectTransform;
             label.ForceMeshUpdate();
             Vector3 right = cardRect.InverseTransformPoint(label.rectTransform.TransformPoint(label.textBounds.max));
-            bool grace = Mathf.Abs(label.rectTransform.localScale.x - .88f) < .01f && cardRect.rect.xMax - right.x >= 8f;
-            TreeCheck("CASH_FLOW_GOLDEN_COPPIA_GRACE", grace, "minimum 8 px right margin on actual glyph bounds");
-            ok &= grace;
-        }
-        if ((entry.id == "F01" || entry.id == "F02" || entry.id == "F03") && label != null)
-        {
-            var cardRect = node.transform as RectTransform;
-            label.ForceMeshUpdate();
-            Vector3 right = cardRect.InverseTransformPoint(label.rectTransform.TransformPoint(label.textBounds.max));
-            float expectedScale = entry.id == "F01" ? .88f : entry.id == "F02" ? .84f : .82f;
-            bool grace = Mathf.Abs(label.rectTransform.localScale.x - expectedScale) < .01f && cardRect.rect.xMax - right.x >= 8f;
-            TreeCheck("LADY_LUCK_TITLE_GRACE_" + entry.id, grace, "minimum 8 px right margin on actual glyph bounds");
+            float rightMargin = cardRect.rect.xMax - right.x;
+            bool grace = Vector3.Distance(label.rectTransform.localScale, Vector3.one) < .01f && rightMargin >= 8f;
+            TreeCheck("COMPACT_TITLE_GRACE_" + entry.id, grace, "uncompressed text; right margin=" + rightMargin.ToString("F2", System.Globalization.CultureInfo.InvariantCulture));
             ok &= grace;
         }
         TreeCheck((entry.id[0] == 'C' ? "COMPACT_TICKET_MASTERY_" : entry.id[0] == 'E' ? "COMPACT_CASH_FLOW_" : entry.id[0] == 'F' ? "COMPACT_LADY_LUCK_" : "COMPACT_GRATTATURA_") + entry.id, ok, "title, icon geometry, rectangular levels, state; no price or explanation");
@@ -753,7 +762,7 @@ internal static partial class ScratchGameFeelQA
         {
             if (!entry.demoEligible || !entry.id.StartsWith("G", StringComparison.Ordinal)) continue;
             var icon = nodes.TryGetValue(entry.id, out var card) ? card.transform.Find("Icon")?.GetComponent<Image>() : null;
-            string expected = "Assets/Art/PhysicalPrint/Upgrades/Grattata/" + entry.id + "_" + entry.title + ".png";
+            string expected = "Assets/Art/PhysicalPrint/Upgrades/Grattata/" + entry.id + "_" + entry.title.Replace(" ", "") + ".png";
             string actual = icon != null && icon.sprite != null ? AssetDatabase.GetAssetPath(icon.sprite) : "(missing)";
             scratchSpriteCount++;
             var imported = AssetDatabase.LoadAssetAtPath<Sprite>(expected);
@@ -910,12 +919,9 @@ internal static partial class ScratchGameFeelQA
             if (entry.demoEligible)
             {
                 var requiredIds = new HashSet<string>();
-                // The approved G07 title is intentionally authored on two lines.
-                // Keep its exact spelling and line break in both audit paths.
-                bool titleMatches = label != null && (entry.id == "G07"
-                    ? label.text == "Continuous\nScratch"
-                    : IsCompactDemoCard(entry)
-                        ? label.text == entry.title : label.text.Contains(entry.title));
+                // The exact authored title may contain a deliberate word break.
+                bool titleMatches = label != null && (IsCompactDemoCard(entry)
+                    ? label.text == ExpectedCompactTitle(entry) : label.text.Contains(entry.title));
                 referencesOk = titleMatches;
                 foreach (string raw in (entry.prerequisites ?? "").Split(';'))
                 {

@@ -16,7 +16,7 @@ MonoBehaviour:
   data:
     id: "G02"
     branch: "Grattatura"
-    title: "PowerStart"
+    title: "Power Start"
     description: "Rimuovi più patina al primo tocco di ogni casella."
     maxLevel: 2
     initialPrice: 35

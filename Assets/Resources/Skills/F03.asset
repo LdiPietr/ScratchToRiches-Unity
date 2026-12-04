@@ -16,7 +16,7 @@ MonoBehaviour:
   data:
     id: "F03"
     branch: "Fortuna"
-    title: "LuckyCharm III"
+    title: "Lucky Charm III"
     description: "Non c'è due senza tre."
     maxLevel: 1
     initialPrice: 232

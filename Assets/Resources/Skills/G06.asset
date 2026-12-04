@@ -16,7 +16,7 @@ MonoBehaviour:
   data:
     id: "G06"
     branch: "Grattatura"
-    title: "CleanScratch"
+    title: "Clean Scratch"
     description: "Completa le caselle grattando meno superficie."
     maxLevel: 2
     initialPrice: 112

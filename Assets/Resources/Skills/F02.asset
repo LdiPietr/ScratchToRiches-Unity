@@ -16,7 +16,7 @@ MonoBehaviour:
   data:
     id: "F02"
     branch: "Fortuna"
-    title: "LuckyCharm II"
+    title: "Lucky Charm II"
     description: "La fortuna ci ha preso gusto."
     maxLevel: 1
     initialPrice: 144

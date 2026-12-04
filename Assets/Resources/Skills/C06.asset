@@ -16,7 +16,7 @@ MonoBehaviour:
   data:
     id: "C06"
     branch: "Biglietti"
-    title: "HawkEye"
+    title: "Hawk Eye"
     description: "Scopri una casella a tua scelta senza grattarla. Una volta per biglietto.\nClic destro o CTRL + clic"
     maxLevel: 1
     initialPrice: 288

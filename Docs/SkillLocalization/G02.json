@@ -1,6 +1,6 @@
 {
   "id": "G02",
-  "name": "PowerStart",
+  "name": "Power Start",
   "note": "Reference strings for future full-game localization; current scene uses Italian.",
   "locales": {
     "it": {

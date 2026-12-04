@@ -16,7 +16,7 @@ MonoBehaviour:
   data:
     id: "C02"
     branch: "Biglietti"
-    title: "LuckyPeek II"
+    title: "Lucky Peek II"
     description: "Scopri due simboli casuali prima ancora di grattare."
     maxLevel: 1
     initialPrice: 67

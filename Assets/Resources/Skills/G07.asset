@@ -16,7 +16,7 @@ MonoBehaviour:
   data:
     id: "G07"
     branch: "Grattatura"
-    title: "ContinuousScratch"
+    title: "Continuous Scratch"
     description: "Gratta più caselle selezionate senza interrompere il movimento."
     maxLevel: 1
     initialPrice: 232

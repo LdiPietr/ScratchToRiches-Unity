@@ -16,7 +16,7 @@ MonoBehaviour:
   data:
     id: "G05"
     branch: "Grattatura"
-    title: "FirstStrike"
+    title: "First Strike"
     description: "Gratta un'area più ampia sulla prima casella di ogni biglietto."
     maxLevel: 2
     initialPrice: 104

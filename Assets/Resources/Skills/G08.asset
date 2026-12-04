@@ -16,7 +16,7 @@ MonoBehaviour:
   data:
     id: "G08"
     branch: "Grattatura"
-    title: "TitanScratch"
+    title: "Titan Scratch"
     description: "Scatena una grattata titanica. Una carica immediata, poi una ogni 5 caselle completate. SHIFT + gratta per usarla."
     maxLevel: 1
     initialPrice: 416

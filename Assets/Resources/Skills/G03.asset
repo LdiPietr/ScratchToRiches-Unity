@@ -16,7 +16,7 @@ MonoBehaviour:
   data:
     id: "G03"
     branch: "Grattatura"
-    title: "DoubleScratch"
+    title: "Double Scratch"
     description: "Gratta più strisce con un solo movimento."
     maxLevel: 2
     initialPrice: 72

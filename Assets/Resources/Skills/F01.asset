@@ -16,7 +16,7 @@ MonoBehaviour:
   data:
     id: "F01"
     branch: "Fortuna"
-    title: "LuckyCharm I"
+    title: "Lucky Charm I"
     description: "Un piccolo aiutino."
     maxLevel: 1
     initialPrice: 120

@@ -16,7 +16,7 @@ MonoBehaviour:
   data:
     id: "G01"
     branch: "Grattatura"
-    title: "MegaScratch"
+    title: "Mega Scratch"
     description: "Rimuovi più patina a ogni passata."
     maxLevel: 5
     initialPrice: 16

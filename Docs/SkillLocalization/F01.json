@@ -1,6 +1,6 @@
 {
   "id": "F01",
-  "name": "LuckyCharm I",
+  "name": "Lucky Charm I",
   "note": "Reference strings for future full-game localization; current scene uses Italian.",
   "locales": {
     "it": {

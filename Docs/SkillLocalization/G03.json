@@ -1,6 +1,6 @@
 {
   "id": "G03",
-  "name": "DoubleScratch",
+  "name": "Double Scratch",
   "note": "Reference strings for future full-game localization; current scene uses Italian.",
   "locales": {
     "it": {
