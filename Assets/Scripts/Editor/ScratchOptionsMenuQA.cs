@@ -6,6 +6,7 @@ using System.IO;
 using System.Linq;
 using TMPro;
 using UnityEditor;
+using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
@@ -15,6 +16,9 @@ using UnityEngine.UI;
 internal static class ScratchOptionsMenuQA
 {
     private const string Pending="STR.OptionsQA.Pending", Started="STR.OptionsQA.Started";
+    private const string RestoreReload="STR.OptionsQA.RestoreReload", ReloadEnabled="STR.OptionsQA.ReloadEnabled",
+        ReloadOptions="STR.OptionsQA.ReloadOptions";
+    private const string ScenePath="Assets/Scenes/ScratchToRiches.unity";
     private static bool running, previousBackground;
     private static double deadline;
     private static string folder;
@@ -29,6 +33,7 @@ internal static class ScratchOptionsMenuQA
             {
                 ScratchGameFeelPrefs.End();
                 SessionState.SetBool(Pending,false); SessionState.SetBool(Started,false);
+                RestorePlayModeSettings();
             }
         };
     }
@@ -36,14 +41,45 @@ internal static class ScratchOptionsMenuQA
     [MenuItem("Tools/Scratch to Riches/QA Options Menu - bake and screenshots")]
     public static void Start()
     {
-        if(EditorApplication.isPlayingOrWillChangePlaymode || ScratchGameFeelPrefs.Active ||
-           ScratchAutoplayWindow.AnyTestRunning || ScratchManualTelemetry.IsRecording || ScratchTransitionQA.Busy ||
-           SceneManager.GetActiveScene().path!="Assets/Scenes/ScratchToRiches.unity" || SceneManager.GetActiveScene().isDirty ||
-           (EditorSettings.enterPlayModeOptionsEnabled &&
-            (EditorSettings.enterPlayModeOptions & EnterPlayModeOptions.DisableSceneReload)!=0))
+        if(EditorApplication.isPlayingOrWillChangePlaymode)
         {
-            Debug.LogError("Options QA: open saved ScratchToRiches scene, enable scene reload and stop other tests.");
-            return;
+            Debug.LogError("Options QA: stop Play Mode, then launch the command again."); return;
+        }
+        if(ScratchAutoplayWindow.AnyTestRunning || ScratchManualTelemetry.IsRecording)
+        {
+            Debug.LogError("Options QA: autoplay or manual recording is active. Stop it first."); return;
+        }
+        // Interrupted tests may leave a SessionState flag behind in Edit Mode.
+        // Never clear a possibly active profile without explicit confirmation.
+        if(ScratchGameFeelPrefs.Active || SessionState.GetBool(Pending,false) ||
+           SessionState.GetBool("STR.CRTQA.Pending",false))
+        {
+            if(!EditorUtility.DisplayDialog("Options QA",
+                "A previous QA profile is still marked active in Edit Mode. If all tests have stopped, reset only the temporary QA flags and continue? Real saves are not changed.",
+                "Reset temporary QA","Cancel"))
+            {
+                Debug.LogWarning("Options QA: temporary QA profile is still active."); return;
+            }
+            ScratchGameFeelPrefs.End();
+            SessionState.SetBool(Pending,false); SessionState.SetBool(Started,false);
+            SessionState.SetBool("STR.CRTQA.Pending",false); SessionState.SetBool("STR.CRTQA.Started",false);
+            SessionState.SetBool("STR.GameFeelQA.Launched",false); SessionState.SetBool("STR.GameFeelQA.SkillTree",false);
+            RestorePlayModeSettings();
+        }
+        if(SceneManager.GetActiveScene().path!=ScenePath || SceneManager.GetActiveScene().isDirty ||
+           SceneManager.sceneCount!=1)
+        {
+            // Standard Unity confirmation preserves unsaved user work; never silently discard it.
+            if(!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
+            {
+                Debug.LogWarning("Options QA: scene preparation cancelled."); return;
+            }
+            if(SceneManager.GetActiveScene().path!=ScenePath || SceneManager.sceneCount!=1)
+                EditorSceneManager.OpenScene(ScenePath,OpenSceneMode.Single);
+            if(SceneManager.GetActiveScene().isDirty)
+            {
+                Debug.LogError("Options QA: ScratchToRiches still has unsaved changes. Save it before baking."); return;
+            }
         }
         // Explicit editor command: no scene generation or asset creation in Play Mode.
         var authored=UnityEngine.Object.FindAnyObjectByType<ScratchOptionsMenu>();
@@ -53,9 +89,33 @@ internal static class ScratchOptionsMenuQA
         {
             Debug.LogError("Options QA: scene bake unavailable or not saved."); return;
         }
-        ScratchGameFeelPrefs.Begin();
-        SessionState.SetBool(Pending,true); SessionState.SetBool(Started,false);
-        EditorApplication.EnterPlaymode();
+        // QA requires a clean scene and fresh statics even when Fast Enter Play Mode is enabled.
+        // Restore the user's exact previous configuration on return to Edit Mode.
+        SessionState.SetBool(ReloadEnabled,EditorSettings.enterPlayModeOptionsEnabled);
+        SessionState.SetInt(ReloadOptions,(int)EditorSettings.enterPlayModeOptions);
+        SessionState.SetBool(RestoreReload,true);
+        EditorSettings.enterPlayModeOptions=EnterPlayModeOptions.None;
+        EditorSettings.enterPlayModeOptionsEnabled=false;
+        try
+        {
+            ScratchGameFeelPrefs.Begin();
+            SessionState.SetBool(Pending,true); SessionState.SetBool(Started,false);
+            EditorApplication.EnterPlaymode();
+        }
+        catch
+        {
+            ScratchGameFeelPrefs.End();
+            SessionState.SetBool(Pending,false); SessionState.SetBool(Started,false);
+            RestorePlayModeSettings();
+            throw;
+        }
+    }
+    private static void RestorePlayModeSettings()
+    {
+        if(!SessionState.GetBool(RestoreReload,false))return;
+        EditorSettings.enterPlayModeOptions=(EnterPlayModeOptions)SessionState.GetInt(ReloadOptions,0);
+        EditorSettings.enterPlayModeOptionsEnabled=SessionState.GetBool(ReloadEnabled,false);
+        SessionState.SetBool(RestoreReload,false);
     }
     private static void Tick()
     {
