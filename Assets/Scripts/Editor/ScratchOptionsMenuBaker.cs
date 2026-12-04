@@ -129,7 +129,7 @@ internal static class ScratchOptionsMenuBaker
             group.blocksRaycasts=true; group.interactable=true;
             var page=Stretch("OptionsPage",curtain);
             Box("Header",page,0,0,1920,128,Color.white,header,Image.Type.Tiled);
-            var brand=Box("OptionsV3_Logo",page,52,10,620,96,Color.white,logo);
+            var brand=Box("OptionsV4_Logo",page,52,10,620,96,Color.white,logo);
             brand.GetComponent<Image>().preserveAspect=true;
             labels[0]=Label("OptionsTitle",page,420,133,1080,78,"OPZIONI",42);
             Box("TitleRuleLeft",page,450,172,270,2,Bronze);
@@ -260,8 +260,8 @@ internal static class ScratchOptionsMenuBaker
         var root=(GameObject)so.FindProperty("overlay").objectReferenceValue;
         var close=(Button)so.FindProperty("closeButton").objectReferenceValue;
         var page=(GameObject)so.FindProperty("optionsPage").objectReferenceValue;
-        if(page.transform.Find("OptionsV3_Logo")==null)
-        {error="Options V3 visual revision not baked";return false;}
+        if(page.transform.Find("OptionsV4_Logo")==null)
+        {error="Options V4 visual revision not baked";return false;}
         if(root.transform.parent!=controller.transform || root.activeSelf ||
             close.transform.Find("MenuIcon")==null)
         {error="Invalid overlay hierarchy, active state or hamburger";return false;}
@@ -332,13 +332,20 @@ internal static class ScratchOptionsMenuBaker
         var plate=index==1?new Color(.15f,.28f,.31f):index==5?
             new Color(.17f,.30f,.22f):new Color(.31f,.26f,.16f);
         var r=Box(name,p,x,238,572,740,Color.white,panelFrame,Image.Type.Sliced);
+        // Keep the original frame and add a restrained inset brass keyline.
+        var edge=new Color(.64f,.52f,.31f);
+        Box("V4_ColumnEdgeTop",r,24,5,524,2,edge);
+        Box("V4_ColumnEdgeBottom",r,24,733,524,2,edge);
+        Box("V4_ColumnEdgeLeft",r,5,24,2,692,edge);
+        Box("V4_ColumnEdgeRight",r,565,24,2,692,edge);
         Box("SectionHeader",r,9,9,554,102,plate,sectionPlate,Image.Type.Sliced);
-        // A shared centered lockup, with identical icon/text spacing in all three panels.
-        // Reserve equal-width title cells for both Italian and English.
+        // Author the badge and label once; fit their combined bounds to the
+        // panel centre using the actual glyph width, not an arbitrary text cell.
         var lockup=Rect("SectionLockup",r,112,19,348,80);
         DrawSectionIcon(lockup,index,accent);
         labels[index]=Label("SectionTitle",lockup,84,0,264,80,title,36,accent);
         labels[index].alignment=TextAlignmentOptions.MidlineLeft;
+        ScratchOptionsMenu.CenterSectionTitle(labels[index]);
         Box("AccentRule",r,30,110,512,3,accent);
         Box("Divider1",r,34,310,504,2,Bronze);
         Box("Divider2",r,34,507,504,2,Bronze);
@@ -386,13 +393,13 @@ internal static class ScratchOptionsMenuBaker
     }
     private static Button ArrowButton(string name,Transform p,float x,float y,bool left)
     {
-        var r=Rect(name,p,x,y,76,74);
-        // Flat inset controls share one frame; only the side hit areas receive events.
+        var r=Rect(name,p,x,y,76,58);
+        // Inset the interactive background inside the shared frame's gold border.
         var im=AddImage(r,new Color(.16f,.24f,.20f,1f),null,true);
         var button=r.gameObject.AddComponent<Button>(); ConfigureButton(button,im);
-        var arrow=Box("Chevron",r,22,21,32,32,Cream,chevron);
+        var arrow=Box("Chevron",r,18,9,40,40,Cream,chevron);
         arrow.GetComponent<Image>().preserveAspect=true;
-        arrow.pivot=new Vector2(.5f,.5f); arrow.anchoredPosition=new Vector2(38,-37);
+        arrow.pivot=new Vector2(.5f,.5f); arrow.anchoredPosition=new Vector2(38,-29);
         arrow.localEulerAngles=new Vector3(0,0,left?-90:90);
         return button;
     }
@@ -400,13 +407,18 @@ internal static class ScratchOptionsMenuBaker
     {
         labels[labelIndex]=Label("Label_"+row,p,40,y,492,48,title,30);
         var frame=Box("SelectorFrame_"+row,p,42,y+59,488,74,Color.white,wallet,Image.Type.Sliced);
-        Box("SelectorInset",frame,5,5,478,64,Ink);
-        previous[row]=ArrowButton("Previous_"+row,frame,5,0,true);
-        next[row]=ArrowButton("Next_"+row,frame,407,0,false);
-        // Keep dividers and outer frame visible above the side backgrounds.
-        Box("LeftDivider",frame,81,8,2,58,Gold);
-        Box("RightDivider",frame,405,8,2,58,Gold);
-        values[row]=Label("Value_"+row,frame,84,0,320,74,value,32);
+        Box("SelectorInset",frame,8,8,472,58,Ink);
+        previous[row]=ArrowButton("Previous_"+row,frame,8,8,true);
+        next[row]=ArrowButton("Next_"+row,frame,404,8,false);
+        Box("LeftDivider",frame,84,10,2,54,Gold);
+        Box("RightDivider",frame,402,10,2,54,Gold);
+        values[row]=Label("Value_"+row,frame,86,0,316,74,value,32);
+        // Reuse the exact original sprite for a topmost uninterrupted border.
+        // A sliced image without its centre does not hide any control or value.
+        var rim=Box("V4_ContinuousRim",frame,0,0,488,74,Color.white,wallet,Image.Type.Sliced);
+        var rimImage=rim.GetComponent<Image>();
+        rimImage.fillCenter=false;
+        rimImage.raycastTarget=false;
     }
     private static void Volume(Transform p,int row,float y,int labelIndex,string title)
     {
