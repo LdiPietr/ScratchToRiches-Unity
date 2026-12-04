@@ -405,6 +405,24 @@ internal static partial class ScratchGameFeelQA
             TreeCheck("TICKET_MASTERY_COPY_" + entry.id, ticketCopyOk, "approved name, description and benefit in actual UI");
             ok &= ticketCopyOk;
         }
+        if (entry.id[0] == 'E' && entry.demoEligible)
+        {
+            string expectedTitle = null, expectedDescription = null, expectedEffect = null;
+            switch (entry.id)
+            {
+                case "E01": expectedTitle = "Money Rain"; expectedDescription = "Ogni vincita vale di più."; expectedEffect = "Bonus premio base"; break;
+                case "E02": expectedTitle = "Golden Coppia"; expectedDescription = "Una coppia che vale oro."; expectedEffect = "Bonus coppia"; break;
+                case "E03": expectedTitle = "Golden Tris"; expectedDescription = "Tre is magic number"; expectedEffect = "Bonus tris"; break;
+                case "E04": expectedTitle = "Jackpot"; expectedDescription = "Il banco piange."; expectedEffect = "Bonus poker e cinquina"; break;
+                case "E05": expectedTitle = "Cash Back"; expectedDescription = "Non rimani mai a mani vuote."; expectedEffect = "Monete + 20% del costo dal liv. 1"; break;
+                case "E06": expectedTitle = "Hot Streak"; expectedDescription = "Più vinci di fila, più incassi."; expectedEffect = "+5% per vincita consecutiva"; break;
+            }
+            bool cashCopyOk = expectedTitle != null && title.text == "<b>" + expectedTitle + "</b>" &&
+                description != null && description.text == expectedDescription && effect != null && effect.text.Contains(expectedEffect);
+            if (entry.id == "E06") cashCopyOk &= effect != null && effect.text.Contains("+20%") && effect.text.Contains("reset alla perdita");
+            TreeCheck("CASH_FLOW_COPY_" + entry.id, cashCopyOk, "approved name, description and benefit in actual UI");
+            ok &= cashCopyOk;
+        }
         TreeCheck("DETAIL_READABILITY_" + entry.id, ok, "state=" + state + "|title=" + title.fontSize + "|status=" + detail.fontSize);
         if (openLock != null && openLock.gameObject.activeSelf)
         {
@@ -829,7 +847,7 @@ internal static partial class ScratchGameFeelQA
             var branchIcon = content.Find("BranchIcon_" + b)?.GetComponent<Image>();
             bool iconOk = branchIcon != null && branchIcon.gameObject.activeInHierarchy && !branchIcon.raycastTarget && branchIcon.preserveAspect && branchIcon.sprite != null &&
                 AssetDatabase.GetAssetPath(branchIcon.sprite) == "Assets/Art/PhysicalPrint/Upgrades/BranchIcons/0" + (b + 1) + "_" + branchNames[b] + ".png";
-            bool headerOk = header != null && TextFits(header.GetComponent<TMP_Text>()) && header.GetComponent<TMP_Text>().text == (b == 0 ? "SCRATCH POWER" : b == 1 ? "TICKET MASTERY" : branchNames[b].ToUpperInvariant()) &&
+            bool headerOk = header != null && TextFits(header.GetComponent<TMP_Text>()) && header.GetComponent<TMP_Text>().text == (b == 0 ? "SCRATCH POWER" : b == 1 ? "TICKET MASTERY" : b == 2 ? "CASH FLOW" : branchNames[b].ToUpperInvariant()) &&
                 (b > 1 || header.GetComponent<TMP_Text>().textInfo.lineCount == 1) &&
                 plate != null && Mathf.Abs(plate.rect.height - 128f) < .1f && body != null && Mathf.Abs(body.anchoredPosition.y - body.rect.height * .5f + 348f) < .1f;
             bool slotsOk = true;

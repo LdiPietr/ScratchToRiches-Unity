@@ -16,8 +16,8 @@ MonoBehaviour:
   data:
     id: "E01"
     branch: "Economia"
-    title: "Pioggia di monete"
-    description: "Premio base +2 monete per livello su ogni combinazione vincente."
+    title: "Money Rain"
+    description: "Ogni vincita vale di più."
     maxLevel: 5
     initialPrice: 19
     prerequisites: ""

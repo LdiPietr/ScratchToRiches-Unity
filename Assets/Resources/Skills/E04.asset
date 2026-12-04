@@ -16,8 +16,8 @@ MonoBehaviour:
   data:
     id: "E04"
     branch: "Economia"
-    title: "Poker da sogno"
-    description: "Poker e cinquina +20% del premio lordo per livello."
+    title: "Jackpot"
+    description: "Il banco piange."
     maxLevel: 2
     initialPrice: 224
     prerequisites: "E03:1"

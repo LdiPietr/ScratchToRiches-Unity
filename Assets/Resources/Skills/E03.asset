@@ -16,8 +16,8 @@ MonoBehaviour:
   data:
     id: "E03"
     branch: "Economia"
-    title: "Tris fortunato"
-    description: "Tris +15% del premio lordo per livello."
+    title: "Golden Tris"
+    description: "Tre is magic number"
     maxLevel: 3
     initialPrice: 136
     prerequisites: "E02:1"
