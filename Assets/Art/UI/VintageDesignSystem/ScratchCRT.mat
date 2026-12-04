@@ -25,11 +25,11 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
-    - _Intensity: 0.55
-    - _Scanlines: 0.1
+    - _Intensity: 0.82
+    - _Scanlines: 0.24
     - _LinePitch: 3
-    - _Vignette: 0.12
-    - _Phosphor: 0.018
-    - _Brightness: 0.055
+    - _Vignette: 0.22
+    - _Phosphor: 0.035
+    - _Brightness: 0.035
     m_Colors: []
   m_BuildTextureStacks: []

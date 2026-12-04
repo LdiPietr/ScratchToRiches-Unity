@@ -3,12 +3,12 @@ Shader "Scratchaholic/CRT Overlay"
     Properties
     {
         [PerRendererData] _MainTex ("Sprite Texture", 2D) = "white" {}
-        _Intensity ("CRT intensity", Range(0,1)) = 0.55
-        _Scanlines ("Scanline depth", Range(0,0.4)) = 0.10
+        _Intensity ("CRT intensity", Range(0,1)) = 0.82
+        _Scanlines ("Scanline depth", Range(0,0.4)) = 0.24
         _LinePitch ("Scanline pitch (pixels)", Range(2,6)) = 3
-        _Vignette ("Tube edge shading", Range(0,0.5)) = 0.12
-        _Phosphor ("RGB phosphor mask", Range(0,0.15)) = 0.018
-        _Brightness ("Brightness compensation", Range(0,0.15)) = 0.055
+        _Vignette ("Tube edge shading", Range(0,0.5)) = 0.22
+        _Phosphor ("RGB phosphor mask", Range(0,0.15)) = 0.035
+        _Brightness ("Brightness compensation", Range(0,0.15)) = 0.035
     }
     SubShader
     {
@@ -28,6 +28,8 @@ Shader "Scratchaholic/CRT Overlay"
             #pragma target 2.0
             #include "UnityCG.cginc"
             float _Intensity, _Scanlines, _LinePitch, _Vignette, _Phosphor, _Brightness;
+            // Global controls are not material properties: no shared asset mutation.
+            float _ScratchCRTStrength, _ScratchCRTOverride;
             struct appdata { float4 vertex : POSITION; };
             struct v2f { float4 vertex : SV_POSITION; float4 screen : TEXCOORD0; };
             v2f vert(appdata v)
@@ -61,7 +63,8 @@ Shader "Scratchaholic/CRT Overlay"
                 float gain = 1.0 + _Brightness * detail;
                 float3 warm = float3(1.0, 0.998, 0.99);
                 float3 factor = beam * shade * phosphor * gain * warm;
-                return half4(0.5 * lerp(float3(1,1,1), factor, saturate(_Intensity)), 1);
+                float strength = saturate(lerp(_Intensity, _ScratchCRTStrength, saturate(_ScratchCRTOverride)));
+                return half4(0.5 * lerp(float3(1,1,1), factor, strength), 1);
             }
             ENDCG
         }
