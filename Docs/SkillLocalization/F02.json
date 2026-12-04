@@ -1,0 +1,17 @@
+{
+  "id": "F02",
+  "name": "LuckyCharm II",
+  "note": "Reference strings for future full-game localization; current scene uses Italian.",
+  "locales": {
+    "it": {
+      "effect": "Peso simbolo favorito: 1,15 → 1,35",
+      "description": "La fortuna ci ha preso gusto.",
+      "detail": "Aumenta il peso del simbolo favorito."
+    },
+    "en": {
+      "effect": "Favored symbol weight: 1.15 → 1.35",
+      "description": "Luck is on your side.",
+      "detail": "Increases the favored symbol's weight."
+    }
+  }
+}

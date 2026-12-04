@@ -16,8 +16,8 @@ MonoBehaviour:
   data:
     id: "F03"
     branch: "Fortuna"
-    title: "Tris favorito"
-    description: "Aumenta il peso del favorito da 1,35 a 1,60, senza garantire combinazioni."
+    title: "LuckyCharm III"
+    description: "Non c'è due senza tre."
     maxLevel: 1
     initialPrice: 232
     prerequisites: "F02:1;C05:1"
@@ -26,7 +26,7 @@ MonoBehaviour:
     demoEligible: 1
     source: "Pianificato F3, specificato"
     test: "Atteso pair/triple e preview veri, mai premi forzati"
-    note: ""
+    note: "Aumenta il peso del favorito da 1,35 a 1,60, senza garantire combinazioni."
     chapter: 5
     requiredFortunato: 0
     requiredGold: 14
