@@ -320,7 +320,10 @@ internal static partial class ScratchGameFeelQA
                 ? Mathf.Abs((imageRect.width / imageRect.height) / (spriteRect.width / spriteRect.height) - 1f)
                 : float.PositiveInfinity;
             bool aspectOk = validSize && (selectedIcon.preserveAspect || relativeAspectError <= .01f);
-            bool sameArt = sameSprite && aspectOk;
+            bool opticalTicketArt = entry.id == "C03" || entry.id == "C05" || entry.id == "C06";
+            bool opticalLayout = selectedIcon != null && Vector2.Distance(selectedIcon.rectTransform.sizeDelta, Vector2.one * (opticalTicketArt ? 92f : 84f)) < .01f &&
+                (!opticalTicketArt || (effect != null && Mathf.Abs(effect.fontSize - 34f) < .01f));
+            bool sameArt = sameSprite && aspectOk && opticalLayout;
             TreeCheck((entry.id[0] == 'C' ? "DETAIL_TICKET_MASTERY_SPRITE_" : "DETAIL_GRATTATURA_SPRITE_") + entry.id, sameArt,
                 "sameSprite=" + sameSprite + "|preserveAspect=" + (selectedIcon != null && selectedIcon.preserveAspect) +
                 "|image=" + Num(imageRect.width) + "x" + Num(imageRect.height) +
@@ -437,13 +440,19 @@ internal static partial class ScratchGameFeelQA
         var label = node.GetComponentInChildren<TMP_Text>(true);
         var state = node.transform.Find("CompactState")?.GetComponent<TMP_Text>();
         var icon = node.transform.Find("Icon")?.GetComponent<Image>();
-        bool ok = label != null && label.text == (entry.id == "G07" ? "Continuous\nScratch" : entry.title) && TextFits(label) && label.textInfo.lineCount == (entry.id == "G07" ? 2 : 1) && label.fontSize >= (entry.id == "G07" ? 17f : 11f) &&
+        bool opticalTicketArt = entry.id == "C03" || entry.id == "C05" || entry.id == "C06";
+        bool ok = label != null && label.text == (entry.id == "G07" ? "Continuous\nScratch" : entry.title) && TextFits(label) && label.textInfo.lineCount == (entry.id == "G07" ? 2 : 1) && !label.enableAutoSizing && Mathf.Abs(label.fontSize - 17f) < .01f &&
+            Vector2.Distance(label.rectTransform.anchoredPosition, new Vector2(93f, entry.id == "G07" ? -3f : -11f)) < .01f &&
+            Mathf.Abs(label.rectTransform.rect.width - 120f) < .01f &&
             state != null && state.text == "<b>" + word + "</b>" && TextFits(state) && state.textInfo.lineCount == 1 && state.fontSize >= 12f &&
-            icon != null && icon.rectTransform.rect.width >= 75f && icon.rectTransform.rect.height >= 75f;
+            icon != null && Vector2.Distance(icon.rectTransform.sizeDelta, Vector2.one * (opticalTicketArt ? 84f : 76f)) < .01f &&
+            Vector2.Distance(icon.rectTransform.anchoredPosition, opticalTicketArt ? new Vector2(5f, -11f) : new Vector2(9f, -15f)) < .01f &&
+            Vector2.Distance(state.rectTransform.anchoredPosition, new Vector2(93f, -65f)) < .01f;
         for (int i = 0; i < entry.maxLevel; i++)
         {
             var pip = node.transform.Find("CompactLevel" + i)?.GetComponent<Image>();
             ok &= pip != null && pip.gameObject.activeSelf && !pip.raycastTarget && pip.rectTransform.rect.height >= 14f &&
+                Vector2.Distance(pip.rectTransform.anchoredPosition, new Vector2(93f + 23f * i, -45f)) < .01f &&
                 ((Color32)pip.color).Equals(i < level ? new Color32(234,194,92,255) : new Color32(100,125,111,255));
         }
         ok &= node.transform.Find("CompactLevel" + entry.maxLevel) == null;

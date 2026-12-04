@@ -54,8 +54,10 @@ public sealed partial class ScratchSkillTreeUI
         var skillIcon = panel.Find("SelectedSkillIcon")?.GetComponent<Image>();
         var nextLevel = panel.Find("SkillNextLevel")?.GetComponent<TMP_Text>();
         var cost = panel.Find("SkillCost")?.GetComponent<TMP_Text>();
+        bool opticalTicketArt = entry != null && (entry.id == "C03" || entry.id == "C05" || entry.id == "C06");
         if (skillIcon != null)
         {
+            skillIcon.rectTransform.sizeDelta = Vector2.one * (opticalTicketArt ? 92f : 84f);
             skillIcon.enabled = entry != null;
             if (entry != null && byId.TryGetValue(entry.id, out var selectedNode))
                 skillIcon.sprite = selectedNode.transform.Find("Icon")?.GetComponent<Image>()?.sprite;
@@ -107,8 +109,9 @@ public sealed partial class ScratchSkillTreeUI
         {
             nextLevel.rectTransform.anchoredPosition = new Vector2(675, full ? 18 : compare ? 29 : 65);
             nextLevel.rectTransform.sizeDelta = new Vector2(398, full ? 168 : compare ? 24 : 96);
-            nextLevel.fontSizeMin = compare ? 18 : 20;
-            nextLevel.fontSizeMax = full ? 26 : compare ? 20 : 44;
+            // Keep the three approved ticket slogans at one typographic weight.
+            nextLevel.fontSizeMin = opticalTicketArt ? 34 : compare ? 18 : 20;
+            nextLevel.fontSizeMax = opticalTicketArt ? 34 : full ? 26 : compare ? 20 : 44;
             if (compare)
                 nextLevel.text = "<color=#D3E0D5>" + unit + "</color>";
             else if (done && fanToggle)
