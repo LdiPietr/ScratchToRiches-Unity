@@ -19,7 +19,7 @@ internal static class ScratchOptionsMenuBaker
     private static TMP_FontAsset font;
     private static Material fontMaterial;
     private static Sprite backdrop, header, buttonFrame, wallet, track, thumb;
-    private static Sprite logo, panelFrame, sectionPlate, chevron, primaryAction, secondaryAction;
+    private static Sprite logo, panelFrame, sectionPlate, chevron, primaryAction, secondaryAction, resultFrame;
     private const string Classic="Assets/Art/UI/S02_Classic/";
     private static TMP_Text[] labels, values, volumeValues;
     private static Button[] previous, next;
@@ -91,6 +91,8 @@ internal static class ScratchOptionsMenuBaker
         primaryAction=AssetDatabase.LoadAssetAtPath<Sprite>(Classic+"Panels/Reward_Primary_Normal.png");
         secondaryAction=AssetDatabase.LoadAssetAtPath<Sprite>(Classic+"Panels/Reward_Secondary_Normal.png");
         chevron=LoadSprite("Dropdown_Chevron.png");
+        resultFrame=AssetDatabase.LoadAssetAtPath<Sprite>(Classic+"Panels/ResultPopupFrame.png");
+        if(resultFrame==null)missing.Add("ResultPopupFrame sprite");
         if(logo==null)missing.Add("SkillShopLogo sprite");
         if(sectionPlate==null)missing.Add("BranchHeaderPlate_0 sprite");
         if(panelFrame==null)missing.Add("SkillDetailsNeutralFrame sprite");
@@ -127,7 +129,7 @@ internal static class ScratchOptionsMenuBaker
             group.blocksRaycasts=true; group.interactable=true;
             var page=Stretch("OptionsPage",curtain);
             Box("Header",page,0,0,1920,128,Color.white,header,Image.Type.Tiled);
-            var brand=Box("OptionsV2_Logo",page,52,10,620,96,Color.white,logo);
+            var brand=Box("OptionsV3_Logo",page,52,10,620,96,Color.white,logo);
             brand.GetComponent<Image>().preserveAspect=true;
             labels[0]=Label("OptionsTitle",page,420,133,1080,78,"OPZIONI",42);
             Box("TitleRuleLeft",page,450,172,270,2,Bronze);
@@ -149,12 +151,13 @@ internal static class ScratchOptionsMenuBaker
             var general=Panel("GeneralSection",page,1294,"GENERALE",9);
             Selector(screen,0,137,2,"RISOLUZIONE","1920 x 1080");
             Selector(screen,1,334,3,"CRT","RETRO");
-            Selector(screen,2,531,4,"SCHERMO INTERO","SI");
+            Selector(screen,2,531,4,"SCHERMO INTERO","SÌ");
             Volume(audio,0,137,6,"VOLUME GENERALE");
             Volume(audio,1,334,7,"VOLUME MUSICA");
             Volume(audio,2,531,8,"VOLUME SFX");
             Selector(general,3,137,10,"LINGUA","ITALIANO");
             var main=ActionButton("MainMenu",general,42,365,488,88,"MENU PRINCIPALE",32,primaryAction,out labels[11]);
+            labels[11].color=Ink;
             var exit=ActionButton("Exit",general,42,562,488,88,"ESCI",32,secondaryAction,out labels[12]);
 
             // A reversible interim title page; the production main menu is a separate task.
@@ -169,11 +172,13 @@ internal static class ScratchOptionsMenuBaker
 
             var confirm=Stretch("ExitConfirmation",curtain);
             AddImage(confirm,new Color(0,0,0,.82f),null,true);
-            var dialog=Box("ConfirmPanel",confirm,540,350,840,380,Gold);
-            Box("Inset",dialog,4,4,832,372,Ink);
-            labels[16]=Label("Question",dialog,40,44,760,116,"USCIRE DAL GIOCO?",44,Gold);
-            var cancel=MakeButton("Cancel",dialog,55,225,340,100,"ANNULLA",34,out labels[17]);
-            var yes=MakeButton("ConfirmExit",dialog,445,225,340,100,"ESCI",34,out labels[18]);
+            var dialog=Box("ConfirmPanel",confirm,540,350,840,380,Color.white,resultFrame,
+                resultFrame.border.sqrMagnitude>0?Image.Type.Sliced:Image.Type.Simple);
+            Box("ConfirmDivider",dialog,80,183,680,3,Gold);
+            labels[16]=Label("Question",dialog,60,48,720,112,"USCIRE DAL GIOCO?",44,Gold);
+            var cancel=ActionButton("Cancel",dialog,60,225,330,92,"ANNULLA",32,secondaryAction,out labels[17]);
+            var yes=ActionButton("ConfirmExit",dialog,450,225,330,92,"ESCI",32,primaryAction,out labels[18]);
+            labels[18].color=Ink;
             confirm.gameObject.SetActive(false);
 
             var open=frames.Select(t=>{
@@ -255,8 +260,8 @@ internal static class ScratchOptionsMenuBaker
         var root=(GameObject)so.FindProperty("overlay").objectReferenceValue;
         var close=(Button)so.FindProperty("closeButton").objectReferenceValue;
         var page=(GameObject)so.FindProperty("optionsPage").objectReferenceValue;
-        if(page.transform.Find("OptionsV2_Logo")==null)
-        {error="Options V2 visual revision not baked";return false;}
+        if(page.transform.Find("OptionsV3_Logo")==null)
+        {error="Options V3 visual revision not baked";return false;}
         if(root.transform.parent!=controller.transform || root.activeSelf ||
             close.transform.Find("MenuIcon")==null)
         {error="Invalid overlay hierarchy, active state or hamburger";return false;}
@@ -328,9 +333,12 @@ internal static class ScratchOptionsMenuBaker
             new Color(.17f,.30f,.22f):new Color(.31f,.26f,.16f);
         var r=Box(name,p,x,238,572,740,Color.white,panelFrame,Image.Type.Sliced);
         Box("SectionHeader",r,9,9,554,102,plate,sectionPlate,Image.Type.Sliced);
-        // Flat cream pictograms deliberately follow the HUD hamburger, not the illustrated perk art.
-        DrawSectionIcon(r,index,accent);
-        labels[index]=Label("SectionTitle",r,100,19,450,80,title,36,accent);
+        // A shared centered lockup, with identical icon/text spacing in all three panels.
+        // Reserve equal-width title cells for both Italian and English.
+        var lockup=Rect("SectionLockup",r,112,19,348,80);
+        DrawSectionIcon(lockup,index,accent);
+        labels[index]=Label("SectionTitle",lockup,84,0,264,80,title,36,accent);
+        labels[index].alignment=TextAlignmentOptions.MidlineLeft;
         Box("AccentRule",r,30,110,512,3,accent);
         Box("Divider1",r,34,310,504,2,Bronze);
         Box("Divider2",r,34,507,504,2,Bronze);
@@ -338,48 +346,67 @@ internal static class ScratchOptionsMenuBaker
     }
     private static void DrawSectionIcon(Transform p,int index,Color accent)
     {
-        var icon=Rect("SectionIcon",p,42,29,60,54);
+        // Scene-authored enamel badges: dark inset, brass edge, engraved two-tone marks.
+        var icon=Rect("SectionIcon",p,4,6,68,68);
+        Box("Badge",icon,0,0,68,68,Color.white,wallet,Image.Type.Sliced);
+        Box("BadgeInset",icon,7,7,54,54,Ink);
+        var glint=Color.Lerp(accent,Cream,.45f);
         if(index==1)
         {
-            Box("MonitorFrame",icon,2,2,56,39,accent);
-            Box("Screen",icon,7,7,46,29,Ink);
-            Box("Stand",icon,27,41,6,9,accent);
-            Box("Base",icon,16,50,28,4,accent);
+            Box("Cabinet",icon,12,16,44,35,accent);
+            Box("Glass",icon,16,20,28,25,Ink);
+            Box("GlassGlint",icon,19,23,22,2,glint);
+            for(int i=0;i<3;i++)Box("Scan"+i,icon,19,29+5*i,22,1,accent);
+            Box("Dial1",icon,48,22,5,5,Gold);
+            Box("Dial2",icon,48,32,5,5,Gold);
+            Box("FeetL",icon,16,51,8,4,Gold);
+            Box("FeetR",icon,44,51,8,4,Gold);
         }
         else if(index==5)
         {
-            float[] heights={18,32,49,32,18};
-            for(int i=0;i<5;i++)Box("Wave"+i,icon,3+i*11,(54-heights[i])/2,7,heights[i],accent);
+            Box("RadioCase",icon,12,17,44,35,accent);
+            Box("Grille",icon,16,21,24,27,Ink);
+            for(int i=0;i<5;i++)Box("Grille"+i,icon,19,24+i*4,18,2,glint);
+            Box("Dial",icon,44,23,8,8,Gold);
+            Box("DialInset",icon,46,25,4,4,Ink);
+            Box("Tuning",icon,44,38,8,5,Gold);
+            Box("Antenna",icon,19,12,29,3,Gold).localEulerAngles=new Vector3(0,0,12);
         }
         else
         {
             for(int i=0;i<3;i++)
             {
-                float y=9+i*18;
-                Box("Rail"+i,icon,3,y,54,4,accent);
-                Box("Knob"+i,icon,12+(i%2)*26,y-5,10,14,accent);
+                float y=19+i*15;
+                Box("Rail"+i,icon,13,y,42,4,accent);
+                float x=17+(i%2)*22;
+                Box("Knob"+i,icon,x,y-4,9,12,Gold);
+                Box("KnobGlint"+i,icon,x+1,y-3,2,10,glint);
             }
         }
     }
     private static Button ArrowButton(string name,Transform p,float x,float y,bool left)
     {
-        var r=Rect(name,p,x,y,66,74);
-        var im=AddImage(r,Color.white,buttonFrame,true,Image.Type.Sliced);
+        var r=Rect(name,p,x,y,76,74);
+        // Flat inset controls share one frame; only the side hit areas receive events.
+        var im=AddImage(r,new Color(.16f,.24f,.20f,1f),null,true);
         var button=r.gameObject.AddComponent<Button>(); ConfigureButton(button,im);
-        var arrow=Box("Chevron",r,17,21,32,32,Cream,chevron);
+        var arrow=Box("Chevron",r,22,21,32,32,Cream,chevron);
         arrow.GetComponent<Image>().preserveAspect=true;
-        // The source is a down-chevron. Rotate about its centre.
-        arrow.pivot=new Vector2(.5f,.5f); arrow.anchoredPosition=new Vector2(33,-37);
+        arrow.pivot=new Vector2(.5f,.5f); arrow.anchoredPosition=new Vector2(38,-37);
         arrow.localEulerAngles=new Vector3(0,0,left?-90:90);
         return button;
     }
     private static void Selector(Transform p,int row,float y,int labelIndex,string title,string value)
     {
         labels[labelIndex]=Label("Label_"+row,p,40,y,492,48,title,30);
-        previous[row]=ArrowButton("Previous_"+row,p,42,y+59,true);
-        next[row]=ArrowButton("Next_"+row,p,464,y+59,false);
-        Box("ValueFrame_"+row,p,118,y+59,336,74,Color.white,wallet,Image.Type.Sliced);
-        values[row]=Label("Value_"+row,p,122,y+59,328,74,value,32);
+        var frame=Box("SelectorFrame_"+row,p,42,y+59,488,74,Color.white,wallet,Image.Type.Sliced);
+        Box("SelectorInset",frame,5,5,478,64,Ink);
+        previous[row]=ArrowButton("Previous_"+row,frame,5,0,true);
+        next[row]=ArrowButton("Next_"+row,frame,407,0,false);
+        // Keep dividers and outer frame visible above the side backgrounds.
+        Box("LeftDivider",frame,81,8,2,58,Gold);
+        Box("RightDivider",frame,405,8,2,58,Gold);
+        values[row]=Label("Value_"+row,frame,84,0,320,74,value,32);
     }
     private static void Volume(Transform p,int row,float y,int labelIndex,string title)
     {
@@ -410,7 +437,7 @@ internal static class ScratchOptionsMenuBaker
         var nav=slider.navigation; nav.mode=Navigation.Mode.None; slider.navigation=nav;
         volumes[row]=slider;
         // Static tick marks below the track make the 0-100 range visually readable.
-        for(int i=0;i<=10;i++)Box("Tick_"+i,r,17+i*44.4f,43,2,i%5==0?7:4,Bronze);
+        for(int i=0;i<=10;i++)Box("Tick_"+i,r,17+i*44.4f,54,i%5==0?4:3,i%5==0?12:7,i%5==0?Gold:new Color(.65f,.56f,.38f));
     }
     private static void Set(SerializedObject so,string field,UnityEngine.Object value)
     {
