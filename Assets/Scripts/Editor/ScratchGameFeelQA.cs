@@ -83,7 +83,7 @@ internal static partial class ScratchGameFeelQA
 
     private static void Tick()
     {
-        if (leaving) return;
+        if (leaving || SessionState.GetBool("STR.CRTQA.Pending", false)) return;
         if (validating)
         {
             try
