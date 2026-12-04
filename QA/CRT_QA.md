@@ -1,0 +1,5 @@
+# CRT QA / Balatro reference
+
+Run in Unity: Tools > Scratch to Riches > QA CRT - screenshot e report. Keep Game View visible at the desired resolution. The test enters and exits Play Mode using the existing isolated QA preference profile. It captures selection, skill tree, and live gameplay at 0/25/50/82/100%. Output is Application.persistentDataPath/CRTQA/<run>/ with PNGs and crt_checks.csv.
+
+The numerical image metrics are descriptive: animated frames are not identical source images. Do not interpret them as pure shader measurements or a Balatro similarity score. Compare the same resolution and CRT setting in a licensed copy of Balatro manually. Reference: https://dev.to/4rh1t3ct0r/how-i-reimplemented-love2d-in-rust-to-play-balatro-in-a-terminal-2ag2 and https://github.com/rosbean/balatro-dualscreen/blob/main/lua/dualscreen/render.lua . These are third-party technical references, not official source specifications. Current overlay lacks framebuffer sampling, bloom and spatial blur. No Balatro assets or proprietary shader code are included.
