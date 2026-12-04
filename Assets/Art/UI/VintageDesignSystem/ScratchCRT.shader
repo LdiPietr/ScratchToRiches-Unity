@@ -12,6 +12,7 @@ Shader "Scratchaholic/CRT Overlay"
   _Bloom ("CRT bloom", Range(0,0.4)) = 0.128
   _BloomRadius ("Bloom radius at 1080p", Range(1,6)) = 3
   _FineDetail ("Fine stroke retention", Range(0,1)) = 0.94
+  [HideInInspector] _CRTDiagnostic ("QA diagnostic mode", Float) = 0
  }
  SubShader {
   Cull Off ZWrite Off ZTest Always
@@ -36,10 +37,10 @@ Shader "Scratchaholic/CRT Overlay"
     o.uv=v.texcoord.xy;
     return o;
    }
-   sampler2D _MainTex;
+   sampler2D_float _MainTex;
    float4 _MainTex_TexelSize;
    float _Intensity, _Scanlines, _LinePitch, _Vignette, _Phosphor, _Brightness;
-   float _PixelBlock, _Bloom, _BloomRadius, _FineDetail;
+   float _PixelBlock, _Bloom, _BloomRadius, _FineDetail, _CRTDiagnostic;
    const float3 LumaWeights = float3(0.2126,0.7152,0.0722);
    float Luma(float3 c) { return dot(c,LumaWeights); }
    float ThinContrast(float a, float b) {
@@ -47,11 +48,16 @@ Shader "Scratchaholic/CRT Overlay"
     return max(0.0,max(min(a,b),min(-a,-b)));
    }
    float _ScratchCRTStrength, _ScratchCRTOverride;
+   float3 SampleExact(float2 uv) {
+    return tex2Dlod(_MainTex,float4(saturate(uv),0,0)).rgb;
+   }
    float3 Bright(float2 uv) {
     float3 c = tex2D(_MainTex,saturate(uv)).rgb;
     return c*smoothstep(0.40,0.86,dot(c,float3(0.2126,0.7152,0.0722)));
    }
    float4 frag(CRTInterpolators i):SV_Target {
+    // GPU signature: proves the imported V7 fragment actually ran.
+    if (_CRTDiagnostic > 0.5 && _CRTDiagnostic < 1.5) return float4(17.0/255.0,103.0/255.0,211.0/255.0,1);
     float strength=saturate(lerp(_Intensity,_ScratchCRTStrength,saturate(_ScratchCRTOverride)));
     if (strength <= 0.0001) return tex2D(_MainTex,i.uv);
     float2 size=max(abs(_MainTex_TexelSize.zw),float2(1,1));
@@ -64,21 +70,23 @@ Shader "Scratchaholic/CRT Overlay"
     float block=max(1.0,floor(lerp(1.0,_PixelBlock,strength)*scale+0.5));
     float2 snapped=(floor(pixel/block)*block+floor(block*0.5)+0.5)*texel;
     snapped=clamp(snapped,texel*0.5,1.0-texel*0.5);
-    float3 source=tex2D(_MainTex,uv).rgb;
-    float3 coarse=tex2D(_MainTex,snapped).rgb;
+    float3 source=SampleExact(uv);
+    if (_CRTDiagnostic > 2.5) return float4(source,1);
+    float3 coarse=SampleExact(snapped);
     // Keep fine high-contrast strokes without disabling the raster on large shapes.
     // The full framebuffer has no text mask, so this is deliberately edge-adaptive.
     float2 d=texel;
     float center=Luma(source);
-    float dl=center-Luma(tex2D(_MainTex,saturate(uv-float2(d.x,0))).rgb);
-    float dr=center-Luma(tex2D(_MainTex,saturate(uv+float2(d.x,0))).rgb);
-    float db=center-Luma(tex2D(_MainTex,saturate(uv-float2(0,d.y))).rgb);
-    float dt=center-Luma(tex2D(_MainTex,saturate(uv+float2(0,d.y))).rgb);
+    float dl=center-Luma(SampleExact(uv-float2(d.x,0)));
+    float dr=center-Luma(SampleExact(uv+float2(d.x,0)));
+    float db=center-Luma(SampleExact(uv-float2(0,d.y)));
+    float dt=center-Luma(SampleExact(uv+float2(0,d.y)));
     float fine=max(ThinContrast(dl,dr),ThinContrast(db,dt));
     float edgeContrast=max(max(abs(dl),abs(dr)),max(abs(db),abs(dt)));
     // A one-pixel stroke must remain visible at every strength. Preserve
     // moderate contrast edges too, but leave broad contours visibly rasterized.
     float protect=saturate(_FineDetail)*max(smoothstep(0.025,0.16,fine),0.60*smoothstep(0.035,0.22,edgeContrast));
+    if (_CRTDiagnostic > 1.5) return float4(protect,protect,protect,1);
     float raster=smoothstep(0.0,0.45,strength)*(1.0-protect);
     float3 color=lerp(source,coarse,raster);
     // Localized glow sampled from actual bright framebuffer pixels.
