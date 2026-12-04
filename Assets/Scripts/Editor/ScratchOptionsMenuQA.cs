@@ -1,0 +1,218 @@
+#if UNITY_EDITOR
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using TMPro;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+
+[InitializeOnLoad]
+internal static class ScratchOptionsMenuQA
+{
+    private const string Pending="STR.OptionsQA.Pending", Started="STR.OptionsQA.Started";
+    private static bool running, previousBackground;
+    private static double deadline;
+    private static string folder;
+    private static int passed,failed;
+    private static readonly List<string> Rows=new List<string>();
+    static ScratchOptionsMenuQA()
+    {
+        EditorApplication.update+=Tick;
+        EditorApplication.playModeStateChanged+=change=>{
+            if(change==PlayModeStateChange.ExitingPlayMode && running) Finish("Interrupted",false);
+            if(change==PlayModeStateChange.EnteredEditMode && SessionState.GetBool(Pending,false))
+            {
+                ScratchGameFeelPrefs.End();
+                SessionState.SetBool(Pending,false); SessionState.SetBool(Started,false);
+            }
+        };
+    }
+
+    [MenuItem("Tools/Scratch to Riches/QA Options Menu - bake and screenshots")]
+    public static void Start()
+    {
+        if(EditorApplication.isPlayingOrWillChangePlaymode || ScratchGameFeelPrefs.Active ||
+           ScratchAutoplayWindow.AnyTestRunning || ScratchManualTelemetry.IsRecording || ScratchTransitionQA.Busy ||
+           SceneManager.GetActiveScene().path!="Assets/Scenes/ScratchToRiches.unity" || SceneManager.GetActiveScene().isDirty ||
+           (EditorSettings.enterPlayModeOptionsEnabled &&
+            (EditorSettings.enterPlayModeOptions & EnterPlayModeOptions.DisableSceneReload)!=0))
+        {
+            Debug.LogError("Options QA: open saved ScratchToRiches scene, enable scene reload and stop other tests.");
+            return;
+        }
+        // Explicit editor command: no scene generation or asset creation in Play Mode.
+        if(UnityEngine.Object.FindAnyObjectByType<ScratchOptionsMenu>()==null) ScratchOptionsMenuBaker.Bake();
+        if(UnityEngine.Object.FindAnyObjectByType<ScratchOptionsMenu>()==null || SceneManager.GetActiveScene().isDirty)
+        {
+            Debug.LogError("Options QA: scene bake unavailable or not saved."); return;
+        }
+        ScratchGameFeelPrefs.Begin();
+        SessionState.SetBool(Pending,true); SessionState.SetBool(Started,false);
+        EditorApplication.EnterPlaymode();
+    }
+    private static void Tick()
+    {
+        if(!SessionState.GetBool(Pending,false)||!EditorApplication.isPlaying) return;
+        if(running) { if(EditorApplication.timeSinceStartup>deadline)Finish("Timeout"); return; }
+        if(SessionState.GetBool(Started,false))return;
+        SessionState.SetBool(Started,true);
+        folder=Path.Combine(Application.persistentDataPath,"OptionsQA",
+            DateTime.Now.ToString("yyyyMMdd_HHmmss")+"_"+Guid.NewGuid().ToString("N").Substring(0,6));
+        Directory.CreateDirectory(folder);
+        Rows.Clear(); Rows.Add("check;status;detail"); passed=failed=0;
+        previousBackground=Application.runInBackground; Application.runInBackground=true;
+        running=true; deadline=EditorApplication.timeSinceStartup+90;
+        var menu=UnityEngine.Object.FindAnyObjectByType<ScratchOptionsMenu>();
+        if(menu==null){Finish("Missing options controller");return;}
+        menu.StartCoroutine(Run(menu));
+    }
+    private static void Check(string name,bool ok,string detail="")
+    {
+        if(ok)passed++;else failed++;
+        Rows.Add(name+";"+(ok?"PASS":"FAIL")+";"+detail.Replace(';',',').Replace('\n',' '));
+    }
+    private static IEnumerator WaitFor(Func<bool> condition)
+    {
+        float until=Time.realtimeSinceStartup+8f;
+        while(running&&!condition()&&Time.realtimeSinceStartup<until)yield return null;
+    }
+    private static IEnumerator Settle(float seconds=.5f)
+    {
+        float until=Time.realtimeSinceStartup+seconds;
+        while(running&&Time.realtimeSinceStartup<until)yield return null;
+    }
+    private static IEnumerator Capture(string name)
+    {
+        yield return new WaitForEndOfFrame();
+        var tex=ScreenCapture.CaptureScreenshotAsTexture();
+        Check("CAPTURE_"+name,tex!=null,tex==null?"":tex.width+"x"+tex.height);
+        if(tex!=null)
+        {
+            File.WriteAllBytes(Path.Combine(folder,name+".png"),tex.EncodeToPNG());
+            UnityEngine.Object.Destroy(tex);
+        }
+    }
+    private static Button ButtonNamed(Transform root,string name)
+        => root.GetComponentsInChildren<Button>(true).FirstOrDefault(b=>b.name==name);
+    private static string TextOf(Transform root,string name)
+        => root.GetComponentsInChildren<TMP_Text>(true).FirstOrDefault(t=>t.name==name)?.text;
+    private static bool RaycastBlocked(Transform root)
+    {
+        if(EventSystem.current==null)return false;
+        var data=new PointerEventData(EventSystem.current){position=new Vector2(Screen.width*.5f,Screen.height*.5f)};
+        var results=new List<RaycastResult>(); EventSystem.current.RaycastAll(data,results);
+        return results.Count>0 && results[0].gameObject.transform.IsChildOf(root);
+    }
+    private static IEnumerator OpenFrom(Button button,ScratchOptionsMenu menu,Transform root,string stage)
+    {
+        Check(stage+"_MENU_BUTTON",button!=null&&button.gameObject.activeInHierarchy&&button.interactable);
+        if(button==null||!button.gameObject.activeInHierarchy)yield break;
+        button.onClick.Invoke();
+        yield return Settle();
+        Check(stage+"_OPEN",ScratchOptionsMenu.IsOpen&&root.gameObject.activeInHierarchy);
+        Check(stage+"_PAUSE",Mathf.Approximately(Time.timeScale,0));
+        Check(stage+"_RAYCAST",RaycastBlocked(root));
+        yield return Capture(stage);
+    }
+    private static IEnumerator Close(ScratchOptionsMenu menu,Transform root,string stage)
+    {
+        menu.Close(); yield return Settle();
+        Check(stage+"_CLOSE",!ScratchOptionsMenu.IsOpen&&!root.gameObject.activeSelf&&Mathf.Approximately(Time.timeScale,1f));
+    }
+    private static IEnumerator Run(ScratchOptionsMenu menu)
+    {
+        yield return null;
+        var root=menu.transform.Find("OptionsOverlay");
+        var flow=menu.GetComponent<ScratchFlowPresentation>();
+        var game=menu.GetComponent<ScratchGameManager>();
+        var crt=UnityEngine.Object.FindAnyObjectByType<ScratchCRTController>();
+        Check("AUTHORED_ROOT",root!=null&&!root.gameObject.activeSelf);
+        if(root==null||flow==null||game==null||crt==null){Finish("Missing references");yield break;}
+        var frames=menu.GetComponentsInChildren<Button>(true).Where(b=>b.name=="MenuFrame").ToArray();
+        var header=frames.FirstOrDefault(b=>b.transform.parent.name=="VintageHeader");
+        var shop=frames.FirstOrDefault(b=>b!=header);
+        Check("TWO_MENU_FRAMES",frames.Length==2&&header!=null&&shop!=null);
+        Check("NATIVE_SLIDERS",root.GetComponentsInChildren<Slider>(true).Length==3);
+        yield return WaitFor(()=>flow.CanShowTicketChoices);
+        Check("SELECTION_READY",flow.CanShowTicketChoices);
+        if(!flow.CanShowTicketChoices||header==null){Finish("Selection unavailable");yield break;}
+        yield return OpenFrom(header,menu,root,"selection_options_it");
+        if(!ScratchOptionsMenu.IsOpen){Finish("Options did not open");yield break;}
+        Check("CRT_DEFAULT",crt.StrengthPercent==82);
+        var nextCrt=ButtonNamed(root,"Next_1");
+        if(nextCrt==null){Finish("Missing CRT selector");yield break;}
+        nextCrt.onClick.Invoke(); Check("CRT_OFF",crt.StrengthPercent==0);
+        nextCrt.onClick.Invoke(); Check("CRT_SOFT",crt.StrengthPercent==50);
+        nextCrt.onClick.Invoke(); Check("CRT_RETRO",crt.StrengthPercent==82);
+        var nextRes=ButtonNamed(root,"Next_0");
+        var oldResolution=TextOf(root,"Value_0");
+        nextRes?.onClick.Invoke();
+        Check("RESOLUTION_SELECTOR",nextRes!=null&&TextOf(root,"Value_0")!=oldResolution);
+        var nextFull=ButtonNamed(root,"Next_2");
+        var oldFull=TextOf(root,"Value_2");
+        nextFull?.onClick.Invoke(); Check("FULLSCREEN_SELECTOR",nextFull!=null&&TextOf(root,"Value_2")!=oldFull);
+        var nextLang=ButtonNamed(root,"Next_3");
+        nextLang?.onClick.Invoke();
+        Check("LANGUAGE_EN",menu.LanguageIndex==1&&TextOf(root,"OptionsTitle")=="OPTIONS");
+        var sliders=root.GetComponentsInChildren<Slider>(true).OrderBy(s=>s.name).ToArray();
+        if(sliders.Length==3)
+        {
+            for(int i=0;i<3;i++)
+            {
+                int value=72-i*19;
+                sliders[i].value=value;
+                Check("VOLUME_"+i,menu.GetVolume(i)==value&&TextOf(root,"VolumeValue_"+i)==value+"%");
+            }
+        }
+        Check("QA_PREFS",ScratchGameFeelPrefs.GetInt("STR_Options_Volume0",-1)==72&&
+            ScratchGameFeelPrefs.GetInt("STR_Options_Language",-1)==1);
+        yield return Capture("selection_options_en");
+        ButtonNamed(root,"Exit")?.onClick.Invoke();
+        var confirmation=root.GetComponentsInChildren<Transform>(true).FirstOrDefault(t=>t.name=="ExitConfirmation");
+        Check("EXIT_CONFIRMATION",confirmation!=null&&confirmation.gameObject.activeInHierarchy);
+        yield return Capture("exit_confirmation");
+        ButtonNamed(root,"Cancel")?.onClick.Invoke();
+        Check("EXIT_CANCEL",confirmation!=null&&!confirmation.gameObject.activeSelf);
+        ButtonNamed(root,"MainMenu")?.onClick.Invoke();
+        Check("MAIN_MENU_PREVIEW",menu.ShowingTitle);
+        yield return Capture("main_menu_preview");
+        ButtonNamed(root,"TitleOptions")?.onClick.Invoke();
+        nextLang?.onClick.Invoke(); Check("LANGUAGE_IT",menu.LanguageIndex==0&&TextOf(root,"OptionsTitle")=="OPZIONI");
+        yield return Close(menu,root,"selection");
+        flow.OpenShop(); yield return WaitFor(()=>flow.ShopVisible);
+        Check("SHOP_READY",flow.ShopVisible);
+        if(flow.ShopVisible && shop!=null)
+        {
+            yield return OpenFrom(shop,menu,root,"skill_tree_options");
+            yield return Close(menu,root,"skill_tree");
+            flow.ContinueAfterUpgrades(); yield return WaitFor(()=>flow.CanShowTicketChoices);
+        }
+        bool chosen=game.ChooseNextTicket(ScratchGameManager.TicketKind.Standard);
+        yield return WaitFor(()=>flow.CanScratch);
+        Check("GAMEPLAY_READY",chosen&&flow.CanScratch);
+        if(flow.CanScratch)
+        {
+            yield return OpenFrom(header,menu,root,"gameplay_options");
+            yield return Close(menu,root,"gameplay");
+            Check("GAMEPLAY_RESUME",flow.CanScratch);
+        }
+        Finish("");
+    }
+    private static void Finish(string reason,bool exit=true)
+    {
+        if(!running)return; running=false;
+        Application.runInBackground=previousBackground;
+        if(!string.IsNullOrEmpty(reason))Check("RUN",false,reason);
+        Rows.Add("FINAL;"+(failed==0?"PASS":"FAIL")+";passed="+passed+"|failed="+failed);
+        File.WriteAllLines(Path.Combine(folder,"options_checks.csv"),Rows);
+        if(failed==0)Debug.Log("OPTIONS QA PASS: "+folder);
+        else Debug.LogError("OPTIONS QA FAIL: "+folder);
+        if(exit)EditorApplication.ExitPlaymode();
+    }
+}
+#endif
