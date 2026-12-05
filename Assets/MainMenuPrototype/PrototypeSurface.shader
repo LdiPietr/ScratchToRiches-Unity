@@ -26,7 +26,7 @@ Shader "Scratchaholic/Prototype CRT Surface"
             float4 _ScratchIntroLighting, _ScratchIntroLamp, _ScratchIntroTarget, _ScratchIntroFx, _ScratchIntroBeam;
             float4 _ScratchIntroAtmosphere, _ScratchIntroVolume, _ScratchIntroCRT, _ScratchIntroCinema, _ScratchIntroAir;
             float4 _ScratchIntroAtmospherePolish, _ScratchIntroScreenRegion;
-            float4 _ScratchIntroSmokeSource, _ScratchIntroPlume;
+            float4 _ScratchIntroSmokeSource, _ScratchIntroPlume, _ScratchIntroRoomSmoke;
             struct appdata { float4 vertex:POSITION; float3 normal:NORMAL; float2 uv:TEXCOORD0; };
             struct v2f { float4 pos:SV_POSITION; float2 uv:TEXCOORD0; float3 world:TEXCOORD1; float3 normal:TEXCOORD2; };
             v2f vert(appdata v) {
@@ -82,11 +82,26 @@ Shader "Scratchaholic/Prototype CRT Surface"
                 float h=p.y-source.y;
                 float3 q=p-source.xyz;
                 float3 c=plumeCentre(max(0,h),clock,current,plume);
-                float width=.10+plume.z*max(0,h)*.8;
+                float width=.10+plume.z*max(0,h)*1.45;
                 float2 radial=(q.xz-c.xz)/max(.1,width);
                 float dispersed=exp(-dot(radial,radial)*.85);
                 float n=noise(float2(q.x*1.5+q.z*.9,h*1.4-clock*plume.x));
-                return dispersed*(.25+.75*n)*smoothstep(.65,1.8,h)*(1-smoothstep(3.4,5.5,h))*source.w;
+                return dispersed*(.25+.75*n)*smoothstep(.40,1.4,h)*(1-smoothstep(3.9,5.5,h))*source.w;
+            }
+            // Old smoke already suspended throughout the room, not emitted by the television.
+            // Slowly advected, anisotropic layers: soft billows, broad foreground clouds and ceiling accumulation.
+            float roomSmoke(float3 p, float clock, float upperAmount)
+            {
+                float2 q=p.xz*float2(.21,.17)+float2(-clock*.026,clock*.014);
+                float bend=noise(q+float2(8.7,3.2));
+                float a=noise(float2(q.x+p.y*.23+bend*.7,q.y+p.y*.39));
+                float b=noise(float2(p.x*.42+p.z*.13-clock*.035,p.y*.82+p.z*.15+clock*.018));
+                float billow=smoothstep(.22,.84,a*.72+b*.28);
+                float heightMask=smoothstep(.35,1.7,p.y)*(1-smoothstep(6.7,9.5,p.y));
+                float upper=smoothstep(2.5,4.7,p.y)*(1-smoothstep(7.5,9.5,p.y));
+                float roomEdge=exp(-pow(p.x*.082,2));
+                float nearCloud=1-smoothstep(-8.5,-1.5,p.z);
+                return roomEdge*(.09+.33*billow+.24*nearCloud*billow+.37*upper*upperAmount*(.35+.65*a))*heightMask;
             }
             float dustMotes(float2 p, float clock, float sizeScale, float population)
             {
@@ -105,12 +120,12 @@ Shader "Scratchaholic/Prototype CRT Surface"
             }
             fixed4 frag(v2f i):SV_Target {
                 float2 uv=i.uv; float2 p=uv-.5;
-                if(_Mode>11.5) {
+                if(_Mode>11.5 && _Mode<12.5) {
                     float glow=_ScratchIntroLighting.x*_ScratchIntroVolume.w;
                     float flicker=.88+.12*sin(_ScratchIntroFx.x*3.4);
                     return fixed4(_Color.rgb*glow*flicker,1);
                 }
-                if(_Mode>10.5) {
+                if(_Mode>10.5 && _Mode<11.5) {
                     float4 source=_ScratchIntroSmokeSource;
                     float4 plume=_ScratchIntroPlume;
                     float4 air=_ScratchIntroAir;
@@ -121,10 +136,10 @@ Shader "Scratchaholic/Prototype CRT Surface"
                     float light=_ScratchIntroLighting.x;
                     float cone=volumeScatter(p3,_ScratchIntroLamp,_ScratchIntroTarget,max(.005,_ScratchIntroBeam.x),max(.5,_ScratchIntroBeam.z),_ScratchIntroAtmosphere.w,air.z,_ScratchIntroFx.x);
                     float edge=smoothstep(0,.08,uv.x)*smoothstep(0,.08,1-uv.x)*smoothstep(0,.08,1-uv.y);
-                    float a=nearSmoke*source.w*plume.w*light*(.13+cone*.85)*(1-smoothstep(1.4,2.45,h))*edge;
+                    float a=nearSmoke*source.w*plume.w*light*(.11+cone*.80)*(1-smoothstep(.85,1.9,h))*edge;
                     return fixed4(_Color.rgb,saturate(a));
                 }
-                if(_Mode>9.5) {
+                if(_Mode>9.5 && _Mode<10.5) {
                     float4 cinema=_ScratchIntroCinema;
                     float v=smoothstep(.23,.72,length(p*float2(1.0,1.05)))*cinema.x;
                     float grain=(hash(floor(i.pos.xy*.7)+floor(cinema.w*24.0)*float2(11.0,17.0))-.5)*cinema.y;
@@ -205,28 +220,36 @@ Shader "Scratchaholic/Prototype CRT Surface"
                 if((_Mode>5.5 && _Mode<6.5) || _Mode>8.5) {
                     // Integrate light scattering in two disjoint world-space slabs.
                     // Scene depth testing occludes the rear slab behind the cabinet.
-                    float4 atmosphere=_ScratchIntroActive>.5 ? _ScratchIntroAtmosphere : float4(.38,.70,.32,.68);
-                    float4 air=_ScratchIntroActive>.5 ? _ScratchIntroAir : float4(.18,.075,.62,1.35);
-                    float4 depths=_ScratchIntroActive>.5 ? _ScratchIntroVolume : float4(-5.8,-1.45,.85,.48);
+                    float4 atmosphere=_ScratchIntroActive>.5 ? _ScratchIntroAtmosphere : float4(.52,.60,.32,.68);
+                    float4 air=_ScratchIntroActive>.5 ? _ScratchIntroAir : float4(.10,.045,.62,1.25);
+                    float4 depths=_ScratchIntroActive>.5 ? _ScratchIntroVolume : float4(-7.5,-2.4,.85,.72);
+                    float4 room=_ScratchIntroActive>.5 ? _ScratchIntroRoomSmoke : float4(-20,1.15,.85,1);
                     float4 polish=_ScratchIntroActive>.5 ? _ScratchIntroAtmospherePolish : float4(.075,.8,1.4,.12);
                     float4 screenRegion=_ScratchIntroActive>.5 ? _ScratchIntroScreenRegion : float4(-.37,2.03,1.47,1.08);
-                    float nearZ=_Mode>8.5 ? depths.x : depths.y;
-                    float farZ=_Mode>8.5 ? depths.y : depths.z;
+                    bool nearRoom=_Mode>12.5;
+                    float nearZ=nearRoom ? room.x : (_Mode>8.5 ? depths.x : depths.y);
+                    float farZ=nearRoom ? depths.x : (_Mode>8.5 ? depths.y : depths.z);
                     float3 camera=_WorldSpaceCameraPos;
                     float3 ray=i.world-camera;
                     if(ray.z<=.001 || camera.z>=farZ) return fixed4(0,0,0,0);
                     nearZ=max(nearZ,camera.z+.03);
                     if(farZ<=nearZ) return fixed4(0,0,0,0);
-                    float dz=(farZ-nearZ)/12.0;
+                    const int steps=12;
+                    float dz=(farZ-nearZ)/steps;
                     float sum=0;
                     float veil=0;
                     float smokeVolume=0;
-                    [loop] for(int j=0;j<12;j++) {
+                    float oldSmoke=0;
+                    float oldSmokeLit=0;
+                    [loop] for(int j=0;j<steps;j++) {
                         float z=nearZ+(j+.5)*dz;
                         float3 samplePos=camera+ray*((z-camera.z)/ray.z);
                         float scatter=volumeScatter(samplePos,lampData,targetData,softness,feather,atmosphere.w,air.z,fx.x);
                         sum+=scatter*dz;
                         smokeVolume+=upperSmoke(samplePos,fx.x,air.xy)*scatter*dz;
+                        float suspended=roomSmoke(samplePos,fx.x,room.z)*dz;
+                        oldSmoke+=suspended;
+                        oldSmokeLit+=suspended*scatter;
                         float3 offset=(samplePos-float3(-.2,3.1,-.5))*float3(.22,.26,.30);
                         float falloff=exp(-dot(offset,offset)*2.1);
                         veil+=falloff*(.48+.52*noise(samplePos.xy*.65+samplePos.z*.4+fx.x*.013))*dz;
@@ -254,11 +277,17 @@ Shader "Scratchaholic/Prototype CRT Surface"
                         float3 softRegion=(mid-float3(-.6,3.2,-2.8))*float3(.26,.30,.45);
                         foreground=exp(-dot(softRegion,softRegion))*sum*.055*polish.w;
                     }
-                    float baseAlpha=(shaft+haze+litSmoke+foreground)*lighting.x*boundsFade;
-                    float dustAlpha=dust*lighting.x*boundsFade;
-                    float a=saturate(baseAlpha+dustAlpha);
-                    float3 tint=lerp(_Color.rgb,float3(.90,.85,.72),saturate(dustAlpha/max(.001,a)));
-                    return fixed4(tint,a);
+                    // Extinction and scattering are distinct: accumulated smoke dims the background,
+                    // while the oscillating lamp picks out lighter clouds inside it.
+                    float roomAlpha=(1-exp(-oldSmoke*room.y*.16))*lighting.x*boundsFade;
+                    float roomLit=saturate(oldSmokeLit/max(.001,oldSmoke)*2.1);
+                    float3 smokeTint=lerp(float3(.16,.15,.14),float3(.56,.51,.43),roomLit);
+                    float baseAlpha=saturate((shaft+haze+litSmoke+foreground)*lighting.x*boundsFade);
+                    float dustAlpha=saturate(dust*lighting.x*boundsFade);
+                    float a=1-(1-roomAlpha)*(1-baseAlpha)*(1-dustAlpha);
+                    float3 premul=smokeTint*roomAlpha+_Color.rgb*baseAlpha*(1-roomAlpha);
+                    premul=premul*(1-dustAlpha)+float3(.90,.85,.72)*dustAlpha;
+                    return fixed4(premul/max(.001,a),a);
                 }
                 if(_Mode<7.5) {
                     float expand=smoothstep(.17,.90,fx.y);
