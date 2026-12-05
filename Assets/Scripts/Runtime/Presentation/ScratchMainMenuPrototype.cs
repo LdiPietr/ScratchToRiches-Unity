@@ -29,21 +29,21 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
     [Min(0f)] public float blackSeconds = 1f;
     [Min(.05f)] public float lightFadeSeconds = 6.2f;
     [Min(0f)] public float revealHoldSeconds = 1.2f;
-    [Range(0f, 3f)] public float lightIntensity = 1.15f;
-    [Range(0f, .5f)] public float ambientIntensity = .008f;
-    [Header("Psychological noir lighting")]
-    public Color lampTint = new Color(.98f, .76f, .50f, 1f);
-    [Range(0f, .3f)] public float lampInstability = .10f;
+    [Range(0f, 3f)] public float lightIntensity = 1.35f;
+    [Range(0f, .5f)] public float ambientIntensity = .022f;
+    [Header("Classic warm noir lighting")]
+    public Color lampTint = new Color(1f, .85f, .67f, 1f);
+    [Range(0f, .3f)] public float lampInstability = .035f;
     [Range(.05f, 1f)] public float lampBreathingFrequency = .18f;
-    [Range(0f, .3f)] public float lampDropDepth = .18f;
-    [Range(.01f, .2f)] public float shadowFloor = .03f;
-    [Range(0f, 2f)] public float smokeHighlight = 1.20f;
-    [Range(0f, 1f)] public float foregroundSideLight = .52f;
-    [Range(.05f, .35f)] public float smokeExtinction = .135f;
-    [Range(0f, 1f)] public float keyEdgeHighlight = .38f;
+    [Range(0f, .3f)] public float lampDropDepth = 0f;
+    [Range(.01f, .2f)] public float shadowFloor = .065f;
+    [Range(0f, 2f)] public float smokeHighlight = 1.35f;
+    [Range(0f, 1f)] public float foregroundSideLight = .55f;
+    [Range(.05f, .35f)] public float smokeExtinction = .095f;
+    [Range(0f, 1f)] public float keyEdgeHighlight = .26f;
     public Vector3 lampPosition = new Vector3(.45f, 5.65f, -2.35f);
     public Vector3 lampTarget = new Vector3(.05f, 2.20f, -.32f);
-    [Range(10f, 100f)] public float lampAngle = 33f;
+    [Range(10f, 100f)] public float lampAngle = 43f;
     [Min(.05f)] public float lampIgnitionSeconds = 3.2f;
     [Min(.1f)] public float lampSwingSeconds = 5.8f;
     [Range(0f, 4f)] public float lampSweepAmplitudeX = .04f;
@@ -51,7 +51,7 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
     [Range(.1f, 1f)] public float lampSweepFrequency = .18f;
     [Range(0f, 2f)] public float lampSweepDamping = .65f;
     [Range(0f, 1f)] public float lampPhysicalSwing = .015f;
-    [Range(.01f, .20f)] public float lampEdgeSoftness = .065f;
+    [Range(.01f, .20f)] public float lampEdgeSoftness = .095f;
     [Min(.1f)] public float beamLength = 12f;
     [Min(.1f)] public float beamWidth = 12f;
     public float beamDepth = .85f;
@@ -75,9 +75,9 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
     public Vector2 airCurrent = new Vector2(.10f, .045f);
     public float hazeFrontDepth = -2.4f;
     public float hazeNearDepth = -7.5f;
-    [Range(0f, 1f)] public float diffuseFill = .028f;
+    [Range(0f, 1f)] public float diffuseFill = .075f;
     [Range(.5f, 4f)] public float beamFeather = 2.4f;
-    [Range(0f, 3f)] public float beamIntensity = .42f;
+    [Range(0f, 3f)] public float beamIntensity = .78f;
     public AnimationCurve lightCurve = AnimationCurve.EaseInOut(0f, 0f, 1f, 1f);
     [Header("02 - Camera approach")]
     [Min(1f)] public float approachDistance = 36f;
@@ -126,7 +126,7 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
     [Range(0f, 1f)] public float zoomCrossfade = .65f;
     [Range(0f, 1f)] public float crtFlashIntensity = .64f;
     [Header("Cinematic finish")]
-    [Range(0f, .5f)] public float vignetteStrength = .24f;
+    [Range(0f, .5f)] public float vignetteStrength = .15f;
     [Range(0f, .1f)] public float filmGrain = .013f;
     public float screenWidth = 2.94f, screenHeight = 2.16f;
     public Phase Current { get; private set; }
@@ -254,7 +254,7 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
     private void SetLight(float amount)
     {
         lightLevel = Mathf.Clamp01(amount);
-        // Slow, irregular voltage sag. No fast strobe, no full blackout, no searchlight.
+        // Subtle tungsten variation; voltage drops disabled by default in classic noir.
         float clock = Mathf.Max(0f, qaClock - blackSeconds);
         float breathing = .5f + .5f * Mathf.Sin(clock * lampBreathingFrequency * 2f * Mathf.PI + .35f);
         float irregular = Mathf.PerlinNoise(clock * .48f, 8.31f);
@@ -767,7 +767,7 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
         }
         Check("LIGHT_ON_BEFORE_APPROACH", lightLevel >= .99f &&
             Vector3.Distance(initialPosition, view.transform.position) < .05f);
-        Check("LOW_KEY_LIGHT_CONFIGURED", ambientIntensity <= .015f && diffuseFill <= .05f && beamIntensity <= .5f);
+        Check("LOW_KEY_LIGHT_CONFIGURED", ambientIntensity <= .03f && diffuseFill <= .10f && beamIntensity <= 1f);
         report.Add("LAMP offsets: " + minLampOffset.ToString("F3") + " / " + maxLampOffset.ToString("F3"));
         Check("LAMP_SETTLED_DIRECTION", Vector3.Distance(activeLampTarget, lampTarget) < .10f && Mathf.Abs(activeLampAngle - lampAngle) < 1f);
         yield return Shot(folder, "02_reveal");
@@ -803,8 +803,8 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
         Check("OFF_SCREEN", screen.sharedMaterial == screenOff && !titleGroup.activeSelf);
         Check("CURSOR_VISIBLE", Cursor.visible);
         yield return WaitQA(powerFadeSeconds + .7f);
-        Check("CHIAROSCURO_CONFIGURED", ambientIntensity <= .015f && lightIntensity >= 1.1f && smokeHighlight > .5f && foregroundSideLight > .1f && smokeExtinction < .21f);
-        Check("LAMP_BOUNDED_INSTABILITY", minLampModulation >= .60f && maxLampModulation <= 1f && (lampInstability + lampDropDepth < .001f || maxLampModulation - minLampModulation > .015f));
+        Check("CHIAROSCURO_CONFIGURED", ambientIntensity <= .03f && lightIntensity >= 1.1f && smokeHighlight > .5f && foregroundSideLight > .1f && smokeExtinction < .21f);
+        Check("LAMP_STABLE_NOIR", lampDropDepth <= .01f && minLampModulation >= .94f && maxLampModulation <= 1f && maxLampModulation - minLampModulation <= .05f);
         report.Add("LAMP modulation min/max: " + minLampModulation.ToString("F3") + " / " + maxLampModulation.ToString("F3"));
         Check("STANDING_BREATH", breathingFrequency <= .001f || breathingOffset.sqrMagnitude < .000001f || maxBreathingOffset > .001f);
         yield return Shot(folder, "03_power");
