@@ -2678,16 +2678,20 @@ MonoBehaviour:
   blackSeconds: 1
   lightFadeSeconds: 6.2
   revealHoldSeconds: 1.2
-  lightIntensity: 0.9
+  lightIntensity: 1.3
   ambientIntensity: 0.009
   lampTint: {r: 0.78, g: 0.9, b: 0.86, a: 1}
   lampInstability: 0.13
   lampBreathingFrequency: 0.23
-  lampDropDepth: 0.12
+  lampDropDepth: 0.24
   shadowFloor: 0.035
-  lampPosition: {x: -1.35, y: 5.7, z: -1.4}
-  lampTarget: {x: -0.65, y: 2.15, z: -0.32}
-  lampAngle: 35
+  smokeHighlight: 1.2
+  foregroundSideLight: 0.52
+  smokeExtinction: 0.135
+  keyEdgeHighlight: 0.38
+  lampPosition: {x: -1.65, y: 5.7, z: -2.85}
+  lampTarget: {x: -0.75, y: 2.15, z: -0.32}
+  lampAngle: 37
   lampIgnitionSeconds: 3.8
   lampSwingSeconds: 5.8
   lampSweepAmplitudeX: 0.16
@@ -2720,7 +2724,7 @@ MonoBehaviour:
   hazeNearDepth: -7.5
   diffuseFill: 0.035
   beamFeather: 2.4
-  beamIntensity: 0.38
+  beamIntensity: 0.48
   approachDistance: 36
   startOffset: {x: -3.2, y: 1.2}
   cameraFov: 40
