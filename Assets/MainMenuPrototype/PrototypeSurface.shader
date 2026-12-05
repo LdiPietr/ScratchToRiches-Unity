@@ -22,7 +22,7 @@ Shader "Scratchaholic/Prototype CRT Surface"
             fixed4 _Color;
             float _Mode, _SurfaceDetail;
             float _ScratchIntroActive;
-            float4 _ScratchIntroLighting, _ScratchIntroLamp, _ScratchIntroTarget, _ScratchIntroFx;
+            float4 _ScratchIntroLighting, _ScratchIntroLamp, _ScratchIntroTarget, _ScratchIntroFx, _ScratchIntroBeam;
             struct appdata { float4 vertex:POSITION; float3 normal:NORMAL; float2 uv:TEXCOORD0; };
             struct v2f { float4 pos:SV_POSITION; float2 uv:TEXCOORD0; float3 world:TEXCOORD1; float3 normal:TEXCOORD2; };
             v2f vert(appdata v) {
@@ -38,9 +38,11 @@ Shader "Scratchaholic/Prototype CRT Surface"
                 float4 lampData = _ScratchIntroActive > .5 ? _ScratchIntroLamp : float4(-2.3,5.9,-2.5,.055);
                 float4 targetData = _ScratchIntroActive > .5 ? _ScratchIntroTarget : float4(0,1.75,-.32,.895);
                 float4 fx = _ScratchIntroActive > .5 ? _ScratchIntroFx : float4(0,1,1,1);
+                float softness = _ScratchIntroActive > .5 ? max(.005,_ScratchIntroBeam.x) : .045;
+                float3 l=normalize(lampData.xyz-i.world);
+                float3 lampAxis=normalize(targetData.xyz-lampData.xyz);
+                float cone=smoothstep(targetData.w-softness,targetData.w+softness*.35,dot(-l,lampAxis));
                 if(_Mode<.5) {
-                    float3 l=normalize(lampData.xyz-i.world);
-                    float cone=smoothstep(targetData.w-.12,targetData.w+.035,dot(-l,normalize(targetData.xyz-lampData.xyz)));
                     float3 n=normalize(i.normal);
                     float3 v=normalize(_WorldSpaceCameraPos-i.world);
                     float ndl=saturate(dot(n,l));
@@ -54,7 +56,7 @@ Shader "Scratchaholic/Prototype CRT Surface"
                     float reflection=exp(-pow((uv.x-.26)*3.3,2)-pow((uv.y-.78)*5,2))*.10;
                     float edge=pow(saturate(length(p)*1.6),3);
                     float sheen=exp(-pow((uv.x+.22*uv.y-.42)*8,2))*exp(-pow((uv.y-.78)*3,2))*.026;
-                    return fixed4((_Color.rgb*(1-edge*.5)+(reflection+sheen)*lighting.y)*lighting.x,1);
+                    return fixed4((_Color.rgb*(1-edge*.5)*(lampData.w+cone*.85)+(reflection+sheen)*lighting.y*cone)*lighting.x,1);
                 }
                 if(_Mode<2.5) {
                     float vignette=saturate(1-1.6*dot(p,p));
@@ -65,10 +67,10 @@ Shader "Scratchaholic/Prototype CRT Surface"
                     float sweep=exp(-pow((uv.y-frac(_Time.y*.7))*26,2))*.055*unstable;
                     grain+=sweep;
                     float reflection=exp(-pow((uv.x-.26)*3.3,2)-pow((uv.y-.78)*5,2))*.10;
-                    float3 off=(float3(.023,.035,.034)+reflection*lighting.y)*lighting.x;
+                    float3 off=(float3(.023,.035,.034)*(lampData.w+cone*.85)+reflection*lighting.y*cone)*lighting.x;
                     return fixed4(lerp(off,_Color.rgb*vignette+grain,fx.y),1);
                 }
-                if(_Mode<3.5) return fixed4(_Color.rgb*lighting.x,_Color.a);
+                if(_Mode<3.5) return fixed4(_Color.rgb*lighting.x*(lampData.w+cone*.85),_Color.a);
                 if(_Mode<4.5) {
                     float a=step(.73,frac(uv.y*128))*.19;
                     clip(a-.01); return fixed4(0,0,0,a);
@@ -84,17 +86,17 @@ Shader "Scratchaholic/Prototype CRT Surface"
                     float n=noise(flow*float2(5.8,2.4)+warp*2.7)*.67+noise(flow*float2(13,6)+warp*3)*.33;
                     float filaments=pow(saturate(1-abs(n-.55)*3.5),4);
                     float mist=smoothstep(.34,.85,n)*.12;
-                    float3 direction=normalize(i.world-lampData.xyz);
-                    float cone=smoothstep(targetData.w-.14,targetData.w+.03,dot(direction,normalize(targetData.xyz-lampData.xyz)));
                     float a=saturate(edge*(filaments*.17+mist)*lighting.x*lighting.z*(.12+cone*.88));
                     return fixed4(_Color.rgb,a);
                 }
                 if(_Mode<6.5) {
-                    float width=lerp(.49,.075,uv.y);
-                    float soft=pow(saturate(1-abs(p.x)/width),2.1);
-                    float rays=noise(float2(p.x/max(.05,width)*11,uv.y*.8-fx.x*.017))*.33+.67;
-                    float a=saturate(soft*sin(uv.y*3.14159)*rays*.24*lighting.x*lighting.w);
-                    clip(a-.008); return fixed4(_Color.rgb,a);
+                    float width=lerp(.49,.018,uv.y);
+                    float radial=abs(p.x)/max(.018,width);
+                    float soft=1-smoothstep(.15,.98,radial);
+                    float longitudinal=smoothstep(0,.23,uv.y)*(1-smoothstep(.91,1,uv.y));
+                    float rays=noise(float2(p.x/max(.018,width)*11,uv.y*.8-fx.x*.017))*.33+.67;
+                    float a=saturate(soft*longitudinal*rays*.24*lighting.x*lighting.w);
+                    return fixed4(_Color.rgb,a);
                 }
                 if(_Mode<7.5) {
                     float expand=smoothstep(.17,.90,fx.y);
