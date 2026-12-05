@@ -21,7 +21,7 @@ Shader "Scratchaholic/Prototype CRT Surface"
             fixed4 _Color;
             float _Mode;
             float _ScratchIntroActive;
-            float4 _ScratchIntroLighting, _ScratchIntroLamp, _ScratchIntroTarget;
+            float4 _ScratchIntroLighting, _ScratchIntroLamp, _ScratchIntroTarget, _ScratchIntroFx;
             struct appdata { float4 vertex:POSITION; float3 normal:NORMAL; float2 uv:TEXCOORD0; };
             struct v2f { float4 pos:SV_POSITION; float2 uv:TEXCOORD0; float3 world:TEXCOORD1; float3 normal:TEXCOORD2; };
             v2f vert(appdata v) {
@@ -36,6 +36,7 @@ Shader "Scratchaholic/Prototype CRT Surface"
                 float4 lighting = _ScratchIntroActive > .5 ? _ScratchIntroLighting : float4(1,1.35,1.45,1.65);
                 float4 lampData = _ScratchIntroActive > .5 ? _ScratchIntroLamp : float4(-2.3,5.9,-2.5,.055);
                 float4 targetData = _ScratchIntroActive > .5 ? _ScratchIntroTarget : float4(0,1.75,-.32,.895);
+                float4 fx = _ScratchIntroActive > .5 ? _ScratchIntroFx : float4(0,1,1,1);
                 if(_Mode<.5) {
                     float3 l=normalize(lampData.xyz-i.world);
                     float cone=smoothstep(targetData.w-.12,targetData.w+.035,dot(-l,normalize(targetData.xyz-lampData.xyz)));
@@ -49,7 +50,9 @@ Shader "Scratchaholic/Prototype CRT Surface"
                 if(_Mode<2.5) {
                     float vignette=saturate(1-1.6*dot(p,p));
                     float grain=hash(floor(uv*float2(512,384)))*.018;
-                    return fixed4(_Color.rgb*vignette+grain,1);
+                    float reflection=exp(-pow((uv.x-.26)*3.3,2)-pow((uv.y-.78)*5,2))*.10;
+                    float3 off=(float3(.023,.035,.034)+reflection*lighting.y)*lighting.x;
+                    return fixed4(lerp(off,_Color.rgb*vignette+grain,fx.y),1);
                 }
                 if(_Mode<3.5) return fixed4(_Color.rgb*lighting.x,_Color.a);
                 if(_Mode<4.5) {
@@ -58,13 +61,20 @@ Shader "Scratchaholic/Prototype CRT Surface"
                 }
                 if(_Mode<5.5) {
                     float edge=pow(saturate(1-4*dot(p,p)),2);
-                    float n=noise(uv*5+float2(_Time.y*.025,0))*.65+noise(uv*12)*.35;
-                    float a=saturate(edge*pow(n,1.6)*.32*lighting.x*lighting.z);
+                    float2 flow=uv+float2(fx.x*.045,-fx.x*.025);
+                    float2 warp=float2(noise(flow*3.5+17),noise(flow*4.2-9))-.5;
+                    float n=noise(flow*5.5+warp*2)*.62+noise(flow*12+warp*3)*.38;
+                    float wisps=smoothstep(.22,.86,n);
+                    float a=saturate(edge*wisps*.40*lighting.x*lighting.z);
                     clip(a-.008); return fixed4(_Color.rgb,a);
                 }
-                float width=lerp(.48,.05,uv.y);
-                float a=saturate(pow(saturate(1-abs(p.x)/width),2)*sin(uv.y*3.14159)*.19*lighting.x*lighting.w);
-                clip(a-.008); return fixed4(_Color.rgb,a);
+                if(_Mode<6.5) {
+                    float width=lerp(.48,.08,uv.y);
+                    float a=saturate(pow(saturate(1-abs(p.x)/width),1.6)*sin(uv.y*3.14159)*.19*lighting.x*lighting.w);
+                    clip(a-.008); return fixed4(_Color.rgb,a);
+                }
+                if(_Mode<7.5) { float a=fx.z; clip(a-.002); return fixed4(_Color.rgb,a); }
+                return fixed4(lerp(float3(.17,.12,.045),_Color.rgb,fx.w)*lighting.x,1);
             }
             ENDCG
         }
