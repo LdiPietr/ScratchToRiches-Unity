@@ -2678,27 +2678,27 @@ MonoBehaviour:
   blackSeconds: 1
   lightFadeSeconds: 6.2
   revealHoldSeconds: 1.2
-  lightIntensity: 1.3
-  ambientIntensity: 0.009
-  lampTint: {r: 0.78, g: 0.9, b: 0.86, a: 1}
-  lampInstability: 0.13
-  lampBreathingFrequency: 0.23
-  lampDropDepth: 0.24
-  shadowFloor: 0.035
+  lightIntensity: 1.15
+  ambientIntensity: 0.008
+  lampTint: {r: 0.98, g: 0.76, b: 0.5, a: 1}
+  lampInstability: 0.1
+  lampBreathingFrequency: 0.18
+  lampDropDepth: 0.18
+  shadowFloor: 0.03
   smokeHighlight: 1.2
   foregroundSideLight: 0.52
   smokeExtinction: 0.135
   keyEdgeHighlight: 0.38
-  lampPosition: {x: -1.65, y: 5.7, z: -2.85}
-  lampTarget: {x: -0.75, y: 2.15, z: -0.32}
-  lampAngle: 37
-  lampIgnitionSeconds: 3.8
+  lampPosition: {x: 0.45, y: 5.65, z: -2.35}
+  lampTarget: {x: 0.05, y: 2.2, z: -0.32}
+  lampAngle: 33
+  lampIgnitionSeconds: 3.2
   lampSwingSeconds: 5.8
-  lampSweepAmplitudeX: 0.16
-  lampSweepAmplitudeY: 0.035
-  lampSweepFrequency: 0.24
-  lampSweepDamping: 0.46
-  lampPhysicalSwing: 0.035
+  lampSweepAmplitudeX: 0.04
+  lampSweepAmplitudeY: 0.01
+  lampSweepFrequency: 0.18
+  lampSweepDamping: 0.65
+  lampPhysicalSwing: 0.015
   lampEdgeSoftness: 0.065
   beamLength: 12
   beamWidth: 12
@@ -2722,9 +2722,9 @@ MonoBehaviour:
   airCurrent: {x: 0.1, y: 0.045}
   hazeFrontDepth: -2.4
   hazeNearDepth: -7.5
-  diffuseFill: 0.035
+  diffuseFill: 0.028
   beamFeather: 2.4
-  beamIntensity: 0.48
+  beamIntensity: 0.42
   approachDistance: 36
   startOffset: {x: -3.2, y: 1.2}
   cameraFov: 40
