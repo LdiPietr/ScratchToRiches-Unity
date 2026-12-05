@@ -42,7 +42,7 @@ internal static class ScratchNoirPropBaker
         var back = MaterialAsset("Rear Bakelite", shader, 0, new Color(.13f,.119f,.104f));
         var metal = MaterialAsset("Brushed aluminium", shader, 28, new Color(.36f,.333f,.257f));
         var black = MaterialAsset("Rubber and shadow channels", shader, 0, new Color(.059f,.054f,.044f));
-        var grille = MaterialAsset("Perforated speaker mesh", shader, 23, new Color(.171f,.158f,.131f));
+        var grille = MaterialAsset("Perforated speaker mesh", shader, 25, new Color(.171f,.158f,.131f));
         var cabinetWood = MaterialAsset("Dark walnut CRT veneer",shader,21,new Color(.214f,.137f,.079f));
         var faceplate = MaterialAsset("Smoked brushed CRT fascia",shader,25,new Color(.239f,.221f,.182f));
         var trimMetal=MaterialAsset("CRT muted nickel trim",shader,28,new Color(.36f,.345f,.313f));
@@ -249,7 +249,10 @@ internal static class ScratchNoirPropBaker
             new Slice(1.12f,4.10f,2.69f,.22f),new Slice(1.36f,3.32f,2.17f,.36f))), cabinetWood);
         shell.localPosition = new Vector3(0,1.94f,0);
         shell.localScale = Vector3.one;
-        Assign(face, MeshAsset("Radiused CRT front moulding", Profile(
+        const float controlX=1.605f;
+        const float controlMid=1.94f;
+        const float slotY=2.657f;
+        Assign(face, MeshAsset("Radiused CRT front moulding", CabinetFascia(controlX,controlMid-face.localPosition.y,
             new Slice(-.221f,4.17f,2.76f,.112f), new Slice(-.194f,4.23f,2.82f,.12f),
             new Slice(-.145f,4.27f,2.86f,.13f), new Slice(.08f,4.27f,2.88f,.14f),
             new Slice(.15f,4.23f,2.84f,.14f))), faceplate);
@@ -267,24 +270,31 @@ internal static class ScratchNoirPropBaker
         // Single inset control bay with deliberate separation from the glass and outer trim.
         var legacyInset = tv.Find("Controls inset");
         if (legacyInset != null) legacyInset.gameObject.SetActive(false);
-        const float controlX=1.64f;
-        Make("Inset vertical control bay",details,new Vector3(controlX,1.95f,-.921f),Quaternion.identity,
-            MeshAsset("CRT inset control faceplate",SoftBlock(.58f,2.31f,.055f,.062f)),black);
+
+        Make("Recess floor behind the controls",details,new Vector3(controlX,controlMid,-.853f),Quaternion.identity,
+            MeshAsset("CRT inset control faceplate",SoftBlock(.542f,2.248f,.031f,.050f)),black);
         var led=tv.Find("Power LED");
         if(led!=null)
         {
-            led.localPosition=new Vector3(controlX+.195f,1.08f,-.969f);
+            led.localPosition=new Vector3(controlX+.169f,1.036f,-.920f);
             led.localScale=new Vector3(.040f,.024f,.046f);
         }
         var power=tv.Find("Clickable power button");
         if(power==null) throw new InvalidOperationException("Missing physical power control.");
-        power.localPosition=new Vector3(controlX,.952f,-.978f);
-        power.localScale=new Vector3(.29f,.19f,.105f);
+        power.localPosition=new Vector3(controlX,.945f,-.950f);
+        power.localScale=new Vector3(.263f,.142f,.098f);
 
-        Make("Grille frame",details,new Vector3(controlX,2.625f,-.956f),Quaternion.identity,
-            MeshAsset("CRT grille frame",SoftBlock(.464f,.62f,.047f,.038f)),plastic);
-        Make("Recessed speaker slots",details,new Vector3(controlX,2.625f,-.982f),Quaternion.identity,
-            MeshAsset("CRT curved speaker panel",SoftBlock(.414f,.566f,.018f,.031f)),grille);
+        // Real slit geometry recessed into the panel, not a flat printed grille.
+        Make("Speaker slot shadow bed",details,new Vector3(controlX,slotY,-.877f),Quaternion.identity,
+            MeshAsset("CRT grille frame",SoftBlock(.454f,.625f,.029f,.034f)),black);
+        var louvre=MeshAsset("CRT horizontal moulded louvre",SoftBlock(.414f,.022f,.027f,.009f));
+        for(int i=0;i<12;i++)
+            Make("Horizontal speaker louvre",details,new Vector3(controlX,slotY-.257f+i*.0467f,-.899f),
+                Quaternion.identity,louvre,grille);
+        var speakerSide=MeshAsset("CRT speaker end rails",SoftBlock(.020f,.572f,.027f,.008f));
+        foreach(float side in new[]{-1f,1f})
+            Make("Speaker louvre rail",details,new Vector3(controlX+side*.211f,slotY,-.899f),
+                Quaternion.identity,speakerSide,grille);
         var dial=MeshAsset("Detented CRT dial",Profile(new Slice(-.082f,.197f,.197f,.0985f),
             new Slice(-.067f,.218f,.218f,.109f),new Slice(-.022f,.231f,.231f,.1155f),
             new Slice(.032f,.246f,.246f,.123f)));
@@ -295,22 +305,29 @@ internal static class ScratchNoirPropBaker
             float y=i==0?1.98f:1.53f;
             float radius=i==0?.163f:.126f;
             float size=i==0?1f:.74f;
-            var knob=Make("Tuning dial",details,new Vector3(controlX,y,-.968f),Quaternion.identity,dial,knurled);
+            var knob=Make("Tuning dial",details,new Vector3(controlX,y,-.919f),Quaternion.identity,dial,knurled);
             knob.localScale=new Vector3(size,size,size);
-            Make("Tuning index",details,new Vector3(controlX+.010f*size,y+.041f*size,-.971f-.082f*size),
+            Make("Tuning index",details,new Vector3(controlX+.010f*size,y+.041f*size,-.922f-.082f*size),
                 Quaternion.Euler(0,0,-13),dialMark,metal);
             for(int j=0;j<7;++j)
             {
                 float angle=(-63+21*j)*Mathf.Deg2Rad;
-                Make("Scale graduation",details,new Vector3(controlX+Mathf.Sin(angle)*radius,y+Mathf.Cos(angle)*radius,-.953f),
+                Make("Scale graduation",details,new Vector3(controlX+Mathf.Sin(angle)*radius,y+Mathf.Cos(angle)*radius,-.895f),
                     Quaternion.Euler(0,0,-angle*Mathf.Rad2Deg),dialTick,ink);
             }
             string legend=i==0?"CH":"VOL";
-            Make(legend+" legend",details,new Vector3(controlX,y-radius-.025f,-.953f),Quaternion.identity,
+            Make(legend+" legend",details,new Vector3(controlX,y-radius-.025f,-.895f),Quaternion.identity,
                 MeshAsset("CRT legend "+legend,Legend(legend)),ink);
         }
         Make("Satin lower trim",details,new Vector3(-.37f,.710f,-.921f),Quaternion.identity,
-            MeshAsset("Satin CRT badge",SoftBlock(.35f,.036f,.012f,.014f)),metal);
+            MeshAsset("Satin CRT badge",SoftBlock(.372f,.047f,.012f,.014f)),metal);
+        Make("Solid state badge lettering",details,new Vector3(-.37f,.709f,-.931f),Quaternion.identity,
+            MeshAsset("CRT solid state stamp",Legend("SOLID STATE",.0044f)),black);
+        var sideSlot=MeshAsset("CRT rear side cooling slit",SoftBlock(.018f,.033f,.345f,.008f));
+        foreach(float side in new[]{-1f,1f})
+            for(int i=0;i<8;i++)
+                Make("Rear side cooling slit",details,new Vector3(side*2.114f,1.88f+i*.102f,.488f),
+                    Quaternion.identity,sideSlot,black);
         Make("Back cover",details,new Vector3(0,1.94f,1.342f),Quaternion.identity,
             MeshAsset("CRT rear insert",SoftBlock(3.22f,2.10f,.12f,.25f)),back);
         var ventMesh=MeshAsset("Rear moulding vent",SoftBlock(1.32f,.026f,.024f,.012f));
@@ -346,9 +363,9 @@ internal static class ScratchNoirPropBaker
         return group;
     }
 
-    private static Mesh Legend(string text)
+    private static Mesh Legend(string text,float unit=.008f)
     {
-        const float unit=.008f;
+
         var vertices=new List<Vector3>(); var indices=new List<int>();
         for(int i=0;i<text.Length;++i)
         {
@@ -359,6 +376,12 @@ internal static class ScratchNoirPropBaker
                 'V' => "101101101101010",
                 'O' => "111101101101111",
                 'L' => "100100100100111",
+                'S' => "111100111001111",
+                'I' => "111010010010111",
+                'D' => "110101101101110",
+                'T' => "111010010010010",
+                'A' => "010101111101101",
+                'E' => "111100110100111",
                 _ => "000000000000000"
             };
             for(int j=0;j<glyph.Length;++j)
@@ -410,7 +433,17 @@ internal static class ScratchNoirPropBaker
         var existing=AssetDatabase.LoadAssetAtPath<Mesh>(path);
         mesh.name=name;
         if(existing==null) {AssetDatabase.CreateAsset(mesh,path);return mesh;}
-        EditorUtility.CopySerialized(mesh,existing);
+        // Write the live geometry buffers as well as serializing the asset. CopySerialized
+        // alone can leave a previously rendered mesh using its old GPU buffers in the Editor.
+        existing.Clear();
+        existing.indexFormat=mesh.indexFormat;
+        existing.vertices=mesh.vertices;
+        if(mesh.uv.Length==mesh.vertexCount) existing.uv=mesh.uv;
+        if(mesh.normals.Length==mesh.vertexCount) existing.normals=mesh.normals;
+        if(mesh.tangents.Length==mesh.vertexCount) existing.tangents=mesh.tangents;
+        existing.subMeshCount=mesh.subMeshCount;
+        for(int i=0;i<mesh.subMeshCount;i++) existing.SetTriangles(mesh.GetTriangles(i),i,false);
+        existing.RecalculateBounds();
         UnityEngine.Object.DestroyImmediate(mesh);
         EditorUtility.SetDirty(existing);
         return existing;
@@ -443,7 +476,46 @@ internal static class ScratchNoirPropBaker
         return mesh;
     }
 
-    private static Mesh Profile(params Slice[] slices)
+    private static Mesh CabinetFascia(float centerX,float centerY,params Slice[] slices)
+    {
+        // Remove the front cap and route the actual opening into the shell. The rear
+        // cap stays opaque, and the inset panels sit behind the front silhouette.
+        var body=ProfileMesh(false,false,slices);
+        var v=new List<Vector3>(); var uv=new List<Vector2>(); var t=new List<int>();
+        var opening=new[]{
+            slices[0],new Slice(slices[0].Depth,.632f,2.336f,.069f),
+            new Slice(slices[0].Depth+.014f,.608f,2.312f,.060f),
+            new Slice(slices[0].Depth+.054f,.552f,2.255f,.047f)
+        };
+        for(int s=0;s<opening.Length;++s)
+        for(int i=0;i<Ring;++i)
+        {
+            Slice profile=opening[s];
+            Vector2 pointOnRing=Point(profile,i);
+            if(s>0) pointOnRing+=new Vector2(centerX,centerY);
+            v.Add(new Vector3(pointOnRing.x,pointOnRing.y,profile.Depth));
+            uv.Add(new Vector2(pointOnRing.x/4.27f+.5f,pointOnRing.y/2.86f+.5f));
+            if(s==0) continue;
+            int a=(s-1)*Ring+i,b=(s-1)*Ring+(i+1)%Ring;
+            int c=s*Ring+i,d=s*Ring+(i+1)%Ring;
+            t.Add(a); t.Add(c); t.Add(d); t.Add(a); t.Add(d); t.Add(b);
+        }
+        var pocket=new Mesh();
+        pocket.SetVertices(v); pocket.SetUVs(0,uv); pocket.SetTriangles(t,0);
+        pocket.RecalculateNormals();
+        var integrated=new Mesh();
+        integrated.CombineMeshes(new[]{
+            new CombineInstance{mesh=body,transform=Matrix4x4.identity},
+            new CombineInstance{mesh=pocket,transform=Matrix4x4.identity}},true,false);
+        integrated.RecalculateBounds();
+        UnityEngine.Object.DestroyImmediate(body);
+        UnityEngine.Object.DestroyImmediate(pocket);
+        return integrated;
+    }
+
+    private static Mesh Profile(params Slice[] slices) => ProfileMesh(true,true,slices);
+
+    private static Mesh ProfileMesh(bool capFront,bool capBack,params Slice[] slices)
     {
         var v=new List<Vector3>(); var uv=new List<Vector2>(); var t=new List<int>();
         for(int s=0;s<slices.Length;++s)
@@ -462,8 +534,8 @@ internal static class ScratchNoirPropBaker
                 }
             }
         }
-        AddCap(slices[0],false,v,uv,t);
-        AddCap(slices[slices.Length-1],true,v,uv,t);
+        if(capFront) AddCap(slices[0],false,v,uv,t);
+        if(capBack) AddCap(slices[slices.Length-1],true,v,uv,t);
         var mesh=new Mesh(); mesh.SetVertices(v); mesh.SetUVs(0,uv); mesh.SetTriangles(t,0);
         mesh.RecalculateNormals(); mesh.RecalculateBounds();
         return mesh;
