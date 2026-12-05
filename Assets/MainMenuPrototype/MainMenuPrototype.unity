@@ -2673,22 +2673,28 @@ MonoBehaviour:
   cigarPlume: {fileID: 1253}
   lightShaft: {fileID: 1184}
   foregroundHaze: {fileID: 1214}
+  nearRoomHaze: {fileID: 1258}
   cinematicOverlay: {fileID: 1219}
   blackSeconds: 1
   lightFadeSeconds: 6.2
   revealHoldSeconds: 1.2
   lightIntensity: 1.35
   ambientIntensity: 0.028
-  lampPosition: {x: -2.3, y: 5.9, z: -2.5}
+  lampPosition: {x: -0.55, y: 5.9, z: -2.5}
   lampTarget: {x: -0.55, y: 1.85, z: -0.32}
   lampAngle: 46
-  lampStartTarget: {x: -3.8, y: 4.1, z: -0.32}
-  lampStartAngle: 16
+  lampIgnitionSeconds: 1.05
+  lampSwingSeconds: 5.8
+  lampSweepAmplitudeX: 1.85
+  lampSweepAmplitudeY: 0.2
+  lampSweepFrequency: 0.46
+  lampSweepDamping: 0.28
+  lampPhysicalSwing: 0.28
   lampEdgeSoftness: 0.095
   beamLength: 12
   beamWidth: 12
   beamDepth: 0.85
-  hazeDensity: 0.38
+  hazeDensity: 0.52
   dustIntensity: 0.6
   dustSpeed: 0.32
   shaftTurbulence: 0.68
@@ -2696,42 +2702,123 @@ MonoBehaviour:
   dustPopulation: 0.075
   dustScreenClear: 0.8
   atmosphereEdgeFeather: 1.4
-  foregroundMist: 0.12
+  foregroundMist: 0.28
+  roomSmokeDensity: 1.15
+  upperSmokeAccumulation: 0.85
+  nearRoomDepth: -20
+  nearRoomWidth: 48
+  nearRoomHeight: 28
   beamIrregularity: 0.62
-  smokeInBeam: 0.48
-  airCurrent: {x: 0.18, y: 0.075}
-  hazeFrontDepth: -1.45
-  hazeNearDepth: -5.8
+  smokeInBeam: 0.72
+  airCurrent: {x: 0.1, y: 0.045}
+  hazeFrontDepth: -2.4
+  hazeNearDepth: -7.5
   diffuseFill: 0.09
   beamFeather: 2.4
   beamIntensity: 0.95
   approachDistance: 36
   startOffset: {x: -3.2, y: 1.2}
   cameraFov: 40
-  approachSeconds: 10.2
-  approachStartDelay: 0.75
-  approachStartEase: 1.5
+  approachSeconds: 9.6
+  approachStartDelay: 0.35
   framingPadding: 1.12
-  apparentSpeedCompensation: 0.4
+  approachCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 0.1
+      value: 0.025
+      inSlope: 0.65
+      outSlope: 0.65
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 0.2
+      value: 0.165
+      inSlope: 2
+      outSlope: 2
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 0.35
+      value: 0.55
+      inSlope: 2.4
+      outSlope: 2.4
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 0.5
+      value: 0.865
+      inSlope: 0.9
+      outSlope: 0.9
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 0.7
+      value: 0.96
+      inSlope: 0.25
+      outSlope: 0.25
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 0.88
+      value: 0.992
+      inSlope: 0.1
+      outSlope: 0.1
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
   walkingArc: {x: 0.72, y: -0.16}
-  walkingFrequency: 0.78
-  walkingRampIn: 0.28
+  walkingFrequency: 0.82
+  walkingRampIn: 0.22
   walkingSway: {x: 0.085, y: 0.042}
   walkingRotation: {x: 0.23, y: 0.32, z: 0.22}
   walkingIrregularity: 0.42
   headDrift: 0.35
-  stepHesitation: 0.12
-  weightTransfer: 0.24
+  stepHesitation: 0.08
+  weightTransfer: 0.22
   breathingFrequency: 0.22
   breathingOffset: {x: 0.012, y: 0.022}
   breathingRotation: {x: 0.1, y: 0.06, z: 0.04}
   breathingBlendSeconds: 1.15
   smokeDensity: 0.82
   smokeSpeed: 0.9
-  smokeSourceStrength: 0.75
-  smokeRiseSpeed: 0.42
-  smokeCurl: 0.28
-  smokeSpread: 0.22
+  smokeSourceStrength: 0.55
+  smokeRiseSpeed: 0.36
+  smokeCurl: 0.34
+  smokeSpread: 0.34
   bootSeconds: 1.4
   zoomSeconds: 2.8
   titleFadeSeconds: 0.85
@@ -2906,6 +2993,7 @@ Transform:
   - {fileID: 1184}
   - {fileID: 1214}
   - {fileID: 1253}
+  - {fileID: 1258}
   m_Father: {fileID: 1016}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1023
@@ -4456,7 +4544,7 @@ Transform:
   serializedVersion: 2
   m_GameObject: {fileID: 1213}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 4.25, z: -1.45}
+  m_LocalPosition: {x: 0, y: 4.25, z: -2.4}
   m_LocalScale: {x: 12, y: 12, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -5334,6 +5422,117 @@ MeshRenderer:
   m_RendererPriority: 0
   m_Materials:
   - {fileID: 1227}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+--- !u!21 &1256
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Dense suspended room smoke
+  m_Shader: {fileID: 4800000, guid: 75c0e18e02a549ccaa1ea6f664030a38, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: 3003
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs: []
+    m_Ints: []
+    m_Floats:
+    - _Mode: 13
+    - _ZWrite: 0
+    m_Colors:
+    - _Color: {r: 0.55, g: 0.51, b: 0.46, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
+--- !u!1 &1257
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1258}
+  - component: {fileID: 1259}
+  - component: {fileID: 1260}
+  m_Layer: 0
+  m_Name: Near room smoke volume
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1258
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 2
+  m_GameObject: {fileID: 1257}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 4.25, z: -7.5}
+  m_LocalScale: {x: 48, y: 28, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1022}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!33 &1259
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1257}
+  m_Mesh: {fileID: 10210, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!23 &1260
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1257}
+  m_Enabled: 1
+  m_CastShadows: 0
+  m_ReceiveShadows: 0
+  m_DynamicOccludee: 1
+  m_MotionVectors: 1
+  m_LightProbeUsage: 0
+  m_ReflectionProbeUsage: 0
+  m_RayTracingMode: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 1256}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
