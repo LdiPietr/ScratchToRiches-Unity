@@ -39,10 +39,12 @@ internal static class ScratchNoirPropBaker
         var walnut = MaterialAsset("Walnut - along grain", shader, 21, new Color(.26f,.148f,.072f));
         var legWood = MaterialAsset("Walnut - vertical grain", shader, 22, new Color(.23f,.128f,.059f));
         var plastic = MaterialAsset("Moulded graphite", shader, 25, new Color(.235f,.216f,.183f));
-        var back = MaterialAsset("Rear Bakelite", shader, 0, new Color(.15f,.14f,.12f));
+        var back = MaterialAsset("Rear Bakelite", shader, 0, new Color(.13f,.119f,.104f));
         var metal = MaterialAsset("Brushed aluminium", shader, 0, new Color(.36f,.333f,.257f));
         var black = MaterialAsset("Rubber and shadow channels", shader, 0, new Color(.059f,.054f,.044f));
-        var grille = MaterialAsset("Perforated speaker mesh", shader, 23, new Color(.202f,.18f,.144f));
+        var grille = MaterialAsset("Perforated speaker mesh", shader, 23, new Color(.171f,.158f,.131f));
+        var cabinetWood = MaterialAsset("Dark walnut CRT veneer",shader,21,new Color(.214f,.137f,.079f));
+        var faceplate = MaterialAsset("Smoked brushed CRT fascia",shader,25,new Color(.27f,.248f,.197f));
         var ground = MaterialAsset("Floor with baked prop contact",shader,24,new Color(.045f,.047f,.042f));
         var ink = MaterialAsset("Warm grey control markings",shader,0,new Color(.43f,.39f,.31f));
         const float footX=2.35f,footZ=.91f,tableZ=.25f;
@@ -61,9 +63,9 @@ internal static class ScratchNoirPropBaker
             new Slice(-.11f,5.21f,2.24f,.20f), new Slice(-.075f,5.37f,2.39f,.21f),
             new Slice(.035f,5.40f,2.42f,.22f), new Slice(.074f,5.37f,2.39f,.22f),
             new Slice(.10f,5.31f,2.34f,.21f))), walnut);
-        tabletop.localScale = Vector3.one;
+        tabletop.localScale = new Vector3(1f,1.27f,1f);
         tabletop.localRotation = horizontal;
-        tabletop.localPosition = new Vector3(0,.40f,.25f); // top remains at y=.50 for existing props
+        tabletop.localPosition = new Vector3(0,.40f,.015f); // top remains at y=.50 for existing props
 
         foreach (var support in new[]{"Left support","Right support"})
             if (room.Find(support) is Transform old) old.gameObject.SetActive(false);
@@ -94,6 +96,20 @@ internal static class ScratchNoirPropBaker
             Make("Splayed tapered leg", table, foot, angle, leg, legWood);
         }
 
+        // Stage the cigar in front of the glass, with the hot end pointing inward and camera-side.
+        var ashtray = room.Find("Ashtray and cigar");
+        ScratchMainMenuPrototype director = null;
+        foreach (var root in scene.GetRootGameObjects())
+            if ((director = root.GetComponentInChildren<ScratchMainMenuPrototype>(true)) != null) break;
+        if (ashtray == null || director == null)
+            throw new InvalidOperationException("Missing authored cigar or intro controller.");
+        ashtray.localPosition = new Vector3(-1.75f,.5f,-1.16f);
+        ashtray.localRotation = Quaternion.Euler(0,-145f,0);
+        director.airCurrent = new Vector2(.175f,-.062f);
+        director.lampTarget = new Vector3(-.10f,2.20f,-.65f);
+        director.lampAngle = 35.2f;
+        director.smokeSourceStrength = .98f;
+
         // Keep the existing screen, its anchors and the physical power control. Replace the old
         // low-resolution rounded cubes around it with matching radiused mouldings.
         var bezel = tv.Find("Recessed bezel");
@@ -111,68 +127,83 @@ internal static class ScratchNoirPropBaker
             seal.GetComponent<MeshRenderer>().sharedMaterial);
         seal.localScale = Vector3.one;
         Assign(shell, MeshAsset("Tapered CRT rear moulding", Profile(
-            new Slice(-.54f,3.98f,2.72f,.24f),new Slice(-.40f,4.01f,2.73f,.24f),
-            new Slice(.10f,3.83f,2.57f,.32f),new Slice(.60f,3.42f,2.30f,.44f),
-            new Slice(.93f,2.96f,1.99f,.43f),new Slice(1.05f,2.85f,1.93f,.42f))), back);
+            new Slice(-.60f,4.30f,2.88f,.13f),new Slice(-.49f,4.33f,2.90f,.14f),
+            new Slice(.10f,4.28f,2.88f,.15f),new Slice(.72f,4.27f,2.86f,.16f),
+            new Slice(1.12f,4.10f,2.69f,.22f),new Slice(1.36f,3.32f,2.17f,.36f))), cabinetWood);
         shell.localPosition = new Vector3(0,1.94f,0);
         shell.localScale = Vector3.one;
         Assign(face, MeshAsset("Radiused CRT front moulding", Profile(
-            new Slice(-.221f,3.98f,2.73f,.26f), new Slice(-.189f,4.035f,2.801f,.25f),
-            new Slice(-.136f,4.10f,2.865f,.26f), new Slice(.08f,4.10f,2.88f,.30f),
-            new Slice(.15f,4.03f,2.80f,.30f))), plastic);
+            new Slice(-.221f,4.17f,2.76f,.112f), new Slice(-.194f,4.23f,2.82f,.12f),
+            new Slice(-.145f,4.27f,2.86f,.13f), new Slice(.08f,4.27f,2.88f,.14f),
+            new Slice(.15f,4.23f,2.84f,.14f))), faceplate);
         face.localScale = Vector3.one;
 
         var lip = tv.Find("Lower lip");
         if (lip != null)
         {
-            lip.localPosition = new Vector3(0,.585f,-.79f);
-            lip.localScale = new Vector3(3.92f,.11f,.24f);
+            lip.localPosition = new Vector3(0,.539f,-.70f);
+            lip.localScale = new Vector3(4.08f,.080f,.20f);
         }
         foreach (var vent in tv.GetComponentsInChildren<Transform>(true))
             if (vent.parent == tv && vent.name.StartsWith("Speaker vent ",StringComparison.Ordinal))
                 vent.gameObject.SetActive(false);
-        var led = tv.Find("Power LED");
-        if (led != null) led.localScale = new Vector3(.075f,.036f,.07f);
+        // Single inset control bay with deliberate separation from the glass and outer trim.
+        var legacyInset = tv.Find("Controls inset");
+        if (legacyInset != null) legacyInset.gameObject.SetActive(false);
+        const float controlX=1.64f;
+        Make("Inset vertical control bay",details,new Vector3(controlX,1.95f,-.921f),Quaternion.identity,
+            MeshAsset("CRT inset control faceplate",SoftBlock(.58f,2.31f,.055f,.062f)),black);
+        var led=tv.Find("Power LED");
+        if(led!=null)
+        {
+            led.localPosition=new Vector3(controlX+.195f,1.08f,-.969f);
+            led.localScale=new Vector3(.040f,.024f,.046f);
+        }
+        var power=tv.Find("Clickable power button");
+        if(power==null) throw new InvalidOperationException("Missing physical power control.");
+        power.localPosition=new Vector3(controlX,.952f,-.978f);
+        power.localScale=new Vector3(.29f,.19f,.105f);
 
-        Make("Grille frame", details, new Vector3(1.50f,2.40f,-.976f), Quaternion.identity,
-            MeshAsset("CRT grille frame", SoftBlock(.568f,1.086f,.067f,.059f)), black);
-        Make("Speaker perforations", details, new Vector3(1.50f,2.40f,-1.014f), Quaternion.identity,
-            MeshAsset("CRT curved speaker panel", SoftBlock(.512f,1.015f,.033f,.046f)), grille);
-        var dial = MeshAsset("Detented CRT dial", Profile(new Slice(-.104f,.176f,.176f,.088f),
-            new Slice(-.09f,.204f,.204f,.102f), new Slice(-.028f,.226f,.226f,.113f),
-            new Slice(.045f,.242f,.242f,.121f)));
-        var dialMark = MeshAsset("Inset dial index", SoftBlock(.022f,.048f,.014f,.009f));
-        var dialTick = MeshAsset("CRT tuning scale tick",SoftBlock(.008f,.018f,.006f,.003f));
+        Make("Grille frame",details,new Vector3(controlX,2.625f,-.956f),Quaternion.identity,
+            MeshAsset("CRT grille frame",SoftBlock(.464f,.62f,.047f,.038f)),plastic);
+        Make("Recessed speaker slots",details,new Vector3(controlX,2.625f,-.982f),Quaternion.identity,
+            MeshAsset("CRT curved speaker panel",SoftBlock(.414f,.566f,.018f,.031f)),grille);
+        var dial=MeshAsset("Detented CRT dial",Profile(new Slice(-.082f,.197f,.197f,.0985f),
+            new Slice(-.067f,.218f,.218f,.109f),new Slice(-.022f,.231f,.231f,.1155f),
+            new Slice(.032f,.246f,.246f,.123f)));
+        var dialMark=MeshAsset("Inset dial index",SoftBlock(.017f,.037f,.010f,.006f));
+        var dialTick=MeshAsset("CRT tuning scale tick",SoftBlock(.006f,.014f,.004f,.002f));
         for(int i=0;i<2;++i)
         {
-            float x=i==0?1.34f:1.67f;
-            float radius=i==0?.168f:.128f;
-            float size=i==0?1f:.79f;
-            var knob=Make("Tuning dial",details,new Vector3(x,1.58f,-1.019f),Quaternion.identity,dial,plastic);
+            float y=i==0?1.98f:1.53f;
+            float radius=i==0?.163f:.126f;
+            float size=i==0?1f:.74f;
+            var knob=Make("Tuning dial",details,new Vector3(controlX,y,-.968f),Quaternion.identity,dial,plastic);
             knob.localScale=new Vector3(size,size,size);
-            Make("Tuning index",details,new Vector3(x+.017f*size,1.58f+.050f*size,-1.019f-.107f*size),
-                Quaternion.Euler(0,0,-18),dialMark,metal);
-            for (int j=0;j<5;++j)
+            Make("Tuning index",details,new Vector3(controlX+.010f*size,y+.041f*size,-.971f-.082f*size),
+                Quaternion.Euler(0,0,-13),dialMark,metal);
+            for(int j=0;j<7;++j)
             {
-                float angle=(-54+27*j)*Mathf.Deg2Rad;
-                Make("Scale graduation",details,new Vector3(x+Mathf.Sin(angle)*radius,1.58f+Mathf.Cos(angle)*radius,-.965f),
+                float angle=(-63+21*j)*Mathf.Deg2Rad;
+                Make("Scale graduation",details,new Vector3(controlX+Mathf.Sin(angle)*radius,y+Mathf.Cos(angle)*radius,-.953f),
                     Quaternion.Euler(0,0,-angle*Mathf.Rad2Deg),dialTick,ink);
             }
             string legend=i==0?"CH":"VOL";
-            Make(legend+" legend",details,new Vector3(x,1.58f-radius-.024f,-.968f),Quaternion.identity,
+            Make(legend+" legend",details,new Vector3(controlX,y-radius-.025f,-.953f),Quaternion.identity,
                 MeshAsset("CRT legend "+legend,Legend(legend)),ink);
         }
-        Make("Small satin lower trim",details,new Vector3(-.72f,.752f,-.965f),Quaternion.identity,
-            MeshAsset("Satin CRT badge",SoftBlock(.49f,.077f,.033f,.023f)),metal);
+        Make("Satin lower trim",details,new Vector3(-.37f,.710f,-.921f),Quaternion.identity,
+            MeshAsset("Satin CRT badge",SoftBlock(.35f,.036f,.012f,.014f)),metal);
+        Make("Back cover",details,new Vector3(0,1.94f,1.342f),Quaternion.identity,
+            MeshAsset("CRT rear insert",SoftBlock(3.22f,2.10f,.12f,.25f)),back);
         var ventMesh=MeshAsset("Rear moulding vent",SoftBlock(1.32f,.026f,.024f,.012f));
-        for (int i=0;i<5;i++)
-            Make("Rear air slot",details,new Vector3(0,2.09f+.099f*i,1.052f),Quaternion.identity,ventMesh,black);
-
+        for(int i=0;i<5;i++)
+            Make("Rear air slot",details,new Vector3(0,2.09f+.099f*i,1.404f),Quaternion.identity,ventMesh,black);
         // Serialized scene and mesh assets are the runtime source of truth.
         EditorSceneManager.MarkSceneDirty(scene);
         EditorSceneManager.SaveScene(scene);
         AssetDatabase.SaveAssets();
-        Debug.Log("Scratchaholic hero props baked: shaped CRT, perforated grille, tuning dials, walnut top and four splayed legs.");
+        Debug.Log("Scratchaholic hero props baked: vintage CRT fascia, walnut coffee table and foreground cigar staging.");
     }
 
     private static Transform ReplaceGeneratedGroup(Transform parent,string name)

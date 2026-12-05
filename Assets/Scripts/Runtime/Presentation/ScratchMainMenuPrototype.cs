@@ -309,7 +309,7 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
         if (cigarPlume != null)
         {
             // Fixed authored proxy, aligned to the actual ember; no runtime mesh generation.
-            cigarPlume.position = source + new Vector3(.35f, 1.25f, -.06f);
+            cigarPlume.position = source + new Vector3(.35f, 1.31f, -.18f);
             bool visible = smokeOpacity > .001f && smokeSource != null;
             if (cigarPlume.gameObject.activeSelf != visible) cigarPlume.gameObject.SetActive(visible);
         }
@@ -811,7 +811,19 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
         Check("UPPER_HAZE_CONFIGURED", upperSmokeAccumulation > .1f && smokeInBeam > .1f);
         Check("SMOKE_SOURCE_PRESENT", smokeSource != null && cigarEmber != null && cigarPlume != null &&
             Vector3.Distance(smokeSource.position, cigarEmber.position) < .06f);
-        Check("SMOKE_SOURCE_OUTSIDE_TV", smokeSource != null && Mathf.Abs(smokeSource.position.x - tvCentre.position.x) > 2.05f && smokeSource.position.y < screenCentre.position.y - .8f);
+        Check("SMOKE_BEGINS_IN_FRONT_OF_GLASS", smokeSource != null &&
+            smokeSource.position.z < screenCentre.position.z - .18f &&
+            smokeSource.position.y < screenCentre.position.y - screenHeight * .5f &&
+            Mathf.Abs(smokeSource.position.x - screenCentre.position.x) < screenWidth * .5f);
+        if (smokeSource != null)
+        {
+            Vector3 ember = smokeSource.position;
+            Vector3 axis = (lampTarget - lampPosition).normalized;
+            float cutoff = Mathf.Cos(lampAngle * Mathf.Deg2Rad * .5f);
+            Vector3 mid = ember + new Vector3(airCurrent.x, smokeRiseSpeed, airCurrent.y) * 4.5f;
+            Check("LAMP_INTERSECTS_CIGAR_PLUME", Vector3.Dot((ember - lampPosition).normalized,axis) < cutoff &&
+                Vector3.Dot((mid-lampPosition).normalized,axis) > cutoff && mid.z < screenCentre.position.z);
+        }
         float smokeStart = smokeClock;
         yield return WaitQA(.5f);
         Check("SMOKE_ANIMATION_CLOCK", smokeSpeed <= 0f || smokeClock > smokeStart);

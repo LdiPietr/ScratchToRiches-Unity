@@ -147,13 +147,17 @@ Shader "Scratchaholic/Prototype CRT Surface"
                     float4 plume=_ScratchIntroPlume;
                     float4 air=_ScratchIntroAir;
                     float3 p3=i.world;
-                    p3.z=source.z;
+                    p3.z=source.z+clamp((i.world.y-source.y)/max(.05,plume.x),0,8)*air.y;
                     float h=p3.y-source.y;
                     float nearSmoke=sourceSmoke(p3,_ScratchIntroFx.x,air.xy,source,plume);
                     float light=_ScratchIntroLighting.x;
                     float cone=volumeScatter(p3,_ScratchIntroLamp,_ScratchIntroTarget,max(.005,_ScratchIntroBeam.x),max(.5,_ScratchIntroBeam.z),_ScratchIntroAtmosphere.w,air.z,_ScratchIntroFx.x);
                     float edge=smoothstep(0,.08,uv.x)*smoothstep(0,.08,1-uv.x)*smoothstep(0,.08,1-uv.y);
-                    float a=nearSmoke*source.w*plume.w*light*(.11+cone*.80)*(1-smoothstep(.85,1.9,h))*edge;
+                    float3 toPlume=normalize(p3-_ScratchIntroLamp.xyz);
+                    float3 shaftAxis=normalize(_ScratchIntroTarget.xyz-_ScratchIntroLamp.xyz);
+                    float cut=smoothstep(_ScratchIntroTarget.w-.011,_ScratchIntroTarget.w+.010,dot(toPlume,shaftAxis));
+                    float powered=lerp(1,.22,smoothstep(.12,.90,_ScratchIntroFx.y));
+                    float a=nearSmoke*source.w*plume.w*light*(.080+cone*cut*3.75)*powered*(1-smoothstep(1.64,2.54,h))*edge;
                     return fixed4(_Color.rgb*_ScratchIntroNoir.rgb,saturate(a));
                 }
                 if(_Mode>9.5 && _Mode<10.5) {
@@ -208,13 +212,11 @@ Shader "Scratchaholic/Prototype CRT Surface"
                         spec*=.83;
                     }
                     if(_Mode>=22.5 && _Mode<23.5) {
-                        float2 cell=(uv-float2(.04,.04))*float2(13,25);
-                        cell.x+=fmod(floor(cell.y),2.0)*.5;
-                        float d=length(frac(cell)-.5);
-                        float weave=smoothstep(.23,.36,d);
-                        float edge=saturate(min(min(uv.x,1-uv.x),min(uv.y,1-uv.y))*22);
-                        baseTone*=lerp(.43,.11+.89*weave,edge);
-                        spec*=.12+.55*weave;
+                        float row=abs(frac(uv.y*15.0)-.5);
+                        float slot=(1-smoothstep(.12,.22,row))*smoothstep(.074,.10,min(uv.x,1-uv.x));
+                        slot*=smoothstep(.06,.085,min(uv.y,1-uv.y));
+                        baseTone*=lerp(1,.17,slot);
+                        spec*=1-.83*slot;
                     }
                     if(_Mode>=23.5 && _Mode<24.5) {
                         // Baked contact response on the floor only; no scene light or moving shadow.
