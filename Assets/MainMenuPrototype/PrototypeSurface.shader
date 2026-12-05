@@ -132,7 +132,10 @@ Shader "Scratchaholic/Prototype CRT Surface"
                 n *= dot(n,view)<0 ? -1 : 1;
                 float alignment = saturate(dot(n,normalize(lampDir+view)));
                 float sky = pow(saturate(1-dot(n,view)),2.0)*.042;
-                return (pow(alignment,24)*.082+pow(alignment,80)*.066+sky)*cone;
+                float3 reflected=reflect(-view,n);
+                float oval=exp(-pow((reflected.x-lampDir.x)*3.2,2)-pow((reflected.y-lampDir.y)*3.8,2));
+                float shoulder=pow(saturate(1-dot(n,view)),2.0)*.058;
+                return (pow(alignment,24)*.079+pow(alignment,80)*.058+oval*.047+sky+shoulder)*cone;
             }
 
             fixed4 frag(v2f i):SV_Target {
@@ -185,7 +188,7 @@ Shader "Scratchaholic/Prototype CRT Surface"
                 float3 l=normalize(lampData.xyz-i.world);
                 float3 lampAxis=normalize(targetData.xyz-lampData.xyz);
                 float cone=smoothstep(targetData.w-softness,targetData.w+softness*.35,dot(-l,lampAxis));
-                if(_Mode<.5 || (_Mode>=20.5 && _Mode<28.5)) {
+                if(_Mode<.5 || (_Mode>=20.5 && _Mode<30.5)) {
                     float3 n=normalize(i.normal);
                     float3 v=normalize(_WorldSpaceCameraPos-i.world);
                     float ndl=saturate(dot(n,l));
@@ -255,13 +258,31 @@ Shader "Scratchaholic/Prototype CRT Surface"
                         if(i.world.z<3.26 && _Mode<26.5) shade*=.64;
                         return fixed4(baseTone*shade*float3(1,.95,.85)*lighting.x,1);
                     }
-                    if(_Mode>=27.5)
+                    if(_Mode>=27.5 && _Mode<28.5)
                     {
                         float brush=noise(float2(i.world.x*21.0+i.world.z*8.0,i.world.y*270.0))-.5;
                         float glint=pow(saturate(dot(n,normalize(l+v))),10);
                         spec=spec*.50+glint*cone*(.052+.035*brush);
                         rim*=1.24;
                         baseTone*=.87+.22*brush;
+                    }
+                    if(_Mode>=28.5 && _Mode<29.5)
+                    {
+                        float3 local=mul(unity_WorldToObject,float4(i.world,1)).xyz;
+                        float azimuth=atan2(local.y,local.x);
+                        float ridge=.50+.50*cos(azimuth*32.0);
+                        float sideWall=smoothstep(.096,.117,length(local.xy))*smoothstep(-.075,-.036,local.z);
+                        baseTone*=1-.24*ridge*sideWall;
+                        spec*=1+.76*ridge*sideWall;
+                    }
+                    if(_Mode>=29.5)
+                    {
+                        float3 eye=normalize(l+v);
+                        float reflected=pow(saturate(dot(n,eye)),17);
+                        float glaze=noise(i.world.xz*32.0)-.5;
+                        baseTone*=.87+.20*glaze;
+                        spec+=cone*(reflected*.125+.009)*lighting.y;
+                        rim*=1.33;
                     }
                     // Warm reflection off the tabletop, confined to the actual right-hand control bay.
                     float2 keyBounce=(i.world.xy-float2(1.60,1.46))/float2(.43,1.18);

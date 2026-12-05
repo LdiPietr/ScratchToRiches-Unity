@@ -44,7 +44,10 @@ internal static class ScratchNoirPropBaker
         var black = MaterialAsset("Rubber and shadow channels", shader, 0, new Color(.059f,.054f,.044f));
         var grille = MaterialAsset("Perforated speaker mesh", shader, 23, new Color(.171f,.158f,.131f));
         var cabinetWood = MaterialAsset("Dark walnut CRT veneer",shader,21,new Color(.214f,.137f,.079f));
-        var faceplate = MaterialAsset("Smoked brushed CRT fascia",shader,25,new Color(.27f,.248f,.197f));
+        var faceplate = MaterialAsset("Smoked brushed CRT fascia",shader,25,new Color(.239f,.221f,.182f));
+        var trimMetal=MaterialAsset("CRT muted nickel trim",shader,28,new Color(.36f,.345f,.313f));
+        var knurled=MaterialAsset("Fluted charcoal knobs",shader,29,new Color(.25f,.230f,.195f));
+        var ceramic=MaterialAsset("Glazed tobacco-brown ceramic",shader,30,new Color(.183f,.126f,.079f));
         var ground = MaterialAsset("Floor with baked prop contact",shader,24,new Color(.045f,.047f,.042f));
         var ink = MaterialAsset("Warm grey control markings",shader,0,new Color(.43f,.39f,.31f));
         const float footX=2.35f,footZ=.91f,tableZ=.25f;
@@ -132,6 +135,8 @@ internal static class ScratchNoirPropBaker
             throw new InvalidOperationException("Missing authored cigar or intro controller.");
         ashtray.localPosition = new Vector3(-1.75f,.5f,-1.16f);
         ashtray.localRotation = Quaternion.Euler(0,-145f,0);
+        var bowl=ashtray.Find("Ceramic ashtray");
+        if(bowl!=null) bowl.GetComponent<MeshRenderer>().sharedMaterial=ceramic;
         director.airCurrent = new Vector2(.175f,-.062f);
         director.lampTarget = new Vector3(-.10f,2.20f,-.65f);
         director.lampAngle = 35.2f;
@@ -198,6 +203,12 @@ internal static class ScratchNoirPropBaker
             new Slice(-.039f,3.195f,2.414f,.32f),new Slice(-.011f,3.22f,2.43f,.33f),
             new Slice(.055f,3.22f,2.43f,.33f))), bezel.GetComponent<MeshRenderer>().sharedMaterial);
         bezel.localScale = Vector3.one;
+        // A thin formed nickel lip around the gasket; the mesh is open, so the glass and
+        // CRT UI never share a depth plane with it even during the push-in.
+        Make("Formed nickel screen trim",details,new Vector3(-.37f,2.03f,-.946f),Quaternion.identity,
+            MeshAsset("Open CRT nickel screen trim",Annulus(
+                new Slice(.006f,3.226f,2.438f,.33f),new Slice(-.004f,3.210f,2.423f,.325f),
+                new Slice(-.008f,3.189f,2.401f,.317f),new Slice(-.000f,3.174f,2.387f,.312f))),trimMetal);
         Assign(seal, MeshAsset("Radiused CRT glass gasket", Profile(
             new Slice(-.020f,2.986f,2.201f,.265f),new Slice(-.017f,3.017f,2.233f,.28f),
             new Slice(-.008f,3.046f,2.263f,.293f),new Slice(.020f,3.052f,2.273f,.300f))),
@@ -255,7 +266,7 @@ internal static class ScratchNoirPropBaker
             float y=i==0?1.98f:1.53f;
             float radius=i==0?.163f:.126f;
             float size=i==0?1f:.74f;
-            var knob=Make("Tuning dial",details,new Vector3(controlX,y,-.968f),Quaternion.identity,dial,plastic);
+            var knob=Make("Tuning dial",details,new Vector3(controlX,y,-.968f),Quaternion.identity,dial,knurled);
             knob.localScale=new Vector3(size,size,size);
             Make("Tuning index",details,new Vector3(controlX+.010f*size,y+.041f*size,-.971f-.082f*size),
                 Quaternion.Euler(0,0,-13),dialMark,metal);
@@ -382,6 +393,25 @@ internal static class ScratchNoirPropBaker
         return Profile(new Slice(-d*.5f,w-fillet*2,h-fillet*2,Mathf.Max(.002f,radius-fillet)),
             new Slice(-d*.5f+fillet,w,h,radius),new Slice(d*.5f-fillet,w,h,radius),
             new Slice(d*.5f,w-fillet*2,h-fillet*2,Mathf.Max(.002f,radius-fillet)));
+    }
+
+    private static Mesh Annulus(params Slice[] slices)
+    {
+        var v=new List<Vector3>(); var uv=new List<Vector2>(); var t=new List<int>();
+        for(int s=0;s<slices.Length;++s)
+        for(int i=0;i<Ring;++i)
+        {
+            Slice profile=slices[s]; Vector2 p=Point(profile,i);
+            v.Add(new Vector3(p.x,p.y,profile.Depth));
+            uv.Add(new Vector2(p.x/profile.Width+.5f,p.y/profile.Height+.5f));
+            if(s==0) continue;
+            int a=(s-1)*Ring+i,b=(s-1)*Ring+(i+1)%Ring;
+            int c=s*Ring+i,d=s*Ring+(i+1)%Ring;
+            t.Add(a); t.Add(c); t.Add(d); t.Add(a); t.Add(d); t.Add(b);
+        }
+        var mesh=new Mesh(); mesh.SetVertices(v); mesh.SetUVs(0,uv); mesh.SetTriangles(t,0);
+        mesh.RecalculateNormals(); mesh.RecalculateBounds();
+        return mesh;
     }
 
     private static Mesh Profile(params Slice[] slices)

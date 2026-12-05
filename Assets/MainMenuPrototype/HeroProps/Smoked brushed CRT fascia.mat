@@ -30,7 +30,7 @@ Material:
     - _SurfaceDetail: 0.72
     - _ZWrite: 1
     m_Colors:
-    - _Color: {r: 0.27, g: 0.248, b: 0.197, a: 1}
+    - _Color: {r: 0.239, g: 0.221, b: 0.182, a: 1}
     - _PropContact: {r: 0, g: 0, b: 0, a: 0}
   m_BuildTextureStacks: []
   m_AllowLocking: 1
