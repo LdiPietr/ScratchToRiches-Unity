@@ -372,6 +372,8 @@ internal static partial class ScratchOptionsMenuQA
                 skillUi.RevealSkill("G01");
                 yield return Settle(.3f);
                 Check("L10N_SKILL_EN",HasVisibleText(menu.transform,"Remove more coating with every scratch."));
+                Check("L10N_AUTOMATION_VISIBLE_EN",HasVisibleText(menu.transform,"Progressive automation")&&
+                    HasVisibleText(menu.transform,"Unlock new automation")&&HasVisibleText(menu.transform,"Keep manual control"));
                 CheckEnglishFit(menu.transform,"skill_tree");
                 yield return Capture("skill_tree_en");
                 foreach(string id in new[]{"C03","E05","F04","A08"})
