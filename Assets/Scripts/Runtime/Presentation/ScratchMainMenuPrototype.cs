@@ -41,9 +41,13 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
     public float beamDepth = .85f;
     [Header("Atmospheric scattering")]
     [Range(0f, 1f)] public float hazeDensity = .38f;
-    [Range(0f, 1f)] public float dustIntensity = .52f;
-    [Range(0f, 2f)] public float dustSpeed = .24f;
-    [Range(0f, 1f)] public float shaftTurbulence = .35f;
+    [Range(0f, 1f)] public float dustIntensity = .70f;
+    [Range(0f, 2f)] public float dustSpeed = .32f;
+    [Range(0f, 1f)] public float shaftTurbulence = .68f;
+    [Range(.5f, 2f)] public float dustSize = 1.35f;
+    [Range(0f, 1f)] public float beamIrregularity = .62f;
+    [Range(0f, 1f)] public float smokeInBeam = .48f;
+    public Vector2 airCurrent = new Vector2(.18f, .075f);
     public float hazeFrontDepth = -1.45f;
     public float hazeNearDepth = -5.8f;
     [Range(0f, 1f)] public float diffuseFill = .09f;
@@ -75,9 +79,9 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
     public Vector3 breathingRotation = new Vector3(.10f, .06f, .04f);
     [Min(.05f)] public float breathingBlendSeconds = 1.15f;
     [Header("03 - Smoke")]
-    [Range(0f, 3f)] public float smokeDensity = .60f;
+    [Range(0f, 3f)] public float smokeDensity = .82f;
     [Range(0f, 3f)] public float smokeSpeed = .9f;
-    public Vector2 smokeDrift = new Vector2(.32f, .65f);
+    public Vector2 smokeDrift = new Vector2(.48f, .55f);
     [Range(0f, 45f)] public float smokeRotation = 7f;
     [Header("04 - CRT and final zoom")]
     [Min(.1f)] public float bootSeconds = 1.4f;
@@ -133,6 +137,7 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
     private static readonly int LampId = Shader.PropertyToID("_ScratchIntroLamp");
     private static readonly int TargetId = Shader.PropertyToID("_ScratchIntroTarget");
     private static readonly int BeamId = Shader.PropertyToID("_ScratchIntroBeam");
+    private static readonly int AirId = Shader.PropertyToID("_ScratchIntroAir");
     private static readonly int AtmosphereId = Shader.PropertyToID("_ScratchIntroAtmosphere");
     private static readonly int VolumeId = Shader.PropertyToID("_ScratchIntroVolume");
     private static readonly int CrtId = Shader.PropertyToID("_ScratchIntroCRT");
@@ -196,6 +201,7 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
         Shader.SetGlobalFloat(ActiveId, 0f);
         Shader.SetGlobalVector(FxId, Vector4.zero);
         Shader.SetGlobalVector(CinemaId, Vector4.zero);
+        Shader.SetGlobalVector(AirId, Vector4.zero);
     }
 
     private void SetLight(float amount)
@@ -212,7 +218,8 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
         // The front layer is disabled before the camera passes it during the CRT zoom.
         Shader.SetGlobalVector(AtmosphereId, new Vector4(hazeDensity * smokeOpacity,
             dustIntensity * smokeOpacity, dustSpeed, shaftTurbulence));
-        Shader.SetGlobalVector(VolumeId, new Vector4(hazeNearDepth, hazeFrontDepth, beamDepth, 0f));
+        Shader.SetGlobalVector(VolumeId, new Vector4(hazeNearDepth, hazeFrontDepth, beamDepth, smokeInBeam * smokeOpacity));
+        Shader.SetGlobalVector(AirId, new Vector4(airCurrent.x, airCurrent.y, beamIrregularity, dustSize));
         UpdateHazeProxy(lightShaft, beamDepth);
         UpdateHazeProxy(foregroundHaze, hazeFrontDepth);
     }
@@ -424,8 +431,10 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
         for (int i = 0; i < smoke.Length; i++)
         {
             float t = smokeClock * (.34f + i * .029f) + i * 1.7f;
-            smoke[i].localPosition = smokeHome[i] + new Vector3((Mathf.Sin(t) + .28f * Mathf.Sin(t * 1.7f + i)) * smokeDrift.x,
-                (Mathf.Sin(t * .48f + i) + .12f * Mathf.Cos(t * 1.1f)) * smokeDrift.y, Mathf.Sin(t * .43f) * .06f);
+            // Uncorrelated, slow eddies rather than six cards moving in unison.
+            float drift = Mathf.Sin(t * .72f + i * .83f);
+            smoke[i].localPosition = smokeHome[i] + new Vector3((drift + .23f * Mathf.Sin(t * 1.31f + i)) * smokeDrift.x,
+                (Mathf.Sin(t * .48f + i) + .12f * Mathf.Cos(t * 1.1f)) * smokeDrift.y, Mathf.Sin(t * .43f + i) * .11f);
             smoke[i].localRotation = Quaternion.Euler(0, 0, Mathf.Sin(t * .6f) * smokeRotation);
         }
 
@@ -732,7 +741,7 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
         int fails = report.FindAll(s => s.StartsWith("FAIL")).Count;
         report.Add("TOTAL: " + report.FindAll(s => s.StartsWith("PASS")).Count + " PASS, " + fails + " FAIL");
         report.Add("Resolution: " + Screen.width + "x" + Screen.height);
-        report.Add("Intro: black=" + blackSeconds + "; fade=" + lightFadeSeconds + "; hold=" + revealHoldSeconds + "; distance=" + approachDistance + "; approach=" + approachSeconds + "; intensity=" + lightIntensity + "; smoke=" + smokeDensity + "; stepsHz=" + walkingFrequency + "; ambient=" + ambientIntensity + "; beam=" + beamIntensity + "; haze=" + hazeDensity + "; dust=" + dustIntensity + "; breathingHz=" + breathingFrequency + "; vignette=" + vignetteStrength + "; grain=" + filmGrain);
+        report.Add("Intro: black=" + blackSeconds + "; fade=" + lightFadeSeconds + "; hold=" + revealHoldSeconds + "; distance=" + approachDistance + "; approach=" + approachSeconds + "; intensity=" + lightIntensity + "; smoke=" + smokeDensity + "; stepsHz=" + walkingFrequency + "; ambient=" + ambientIntensity + "; beam=" + beamIntensity + "; haze=" + hazeDensity + "; dust=" + dustIntensity + "; breathingHz=" + breathingFrequency + "; vignette=" + vignetteStrength + "; grain=" + filmGrain + "; smokeInBeam=" + smokeInBeam + "; beamIrregularity=" + beamIrregularity + "; dustSize=" + dustSize);
         File.WriteAllLines(Path.Combine(folder, "report.txt"), report);
         Debug.Log("Main Menu prototype QA: " + folder + " | " + report[report.Count - 3]);
 #if UNITY_EDITOR
