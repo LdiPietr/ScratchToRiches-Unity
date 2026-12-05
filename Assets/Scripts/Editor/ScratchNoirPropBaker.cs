@@ -11,7 +11,7 @@ internal static class ScratchNoirPropBaker
 {
     private const string Root = "Assets/MainMenuPrototype/HeroProps";
     private const string ScenePath = "Assets/MainMenuPrototype/MainMenuPrototype.unity";
-    private const int Corners = 8;
+    private const int Corners = 16;
     private const int Ring = Corners * 4;
 
     private readonly struct Slice
@@ -94,7 +94,22 @@ internal static class ScratchNoirPropBaker
             Make("Splayed tapered leg", table, foot, angle, leg, legWood);
         }
 
-        // Preserve the glass, physical power control, and both screen anchors (used by the intro and QA).
+        // Keep the existing screen, its anchors and the physical power control. Replace the old
+        // low-resolution rounded cubes around it with matching radiused mouldings.
+        var bezel = tv.Find("Recessed bezel");
+        var seal = tv.Find("Glass surround");
+        if (bezel == null || seal == null)
+            throw new InvalidOperationException("Missing authored CRT surround.");
+        Assign(bezel, MeshAsset("Radiused CRT screen bezel", Profile(
+            new Slice(-.055f,3.10f,2.32f,.29f),new Slice(-.051f,3.15f,2.37f,.30f),
+            new Slice(-.039f,3.195f,2.414f,.32f),new Slice(-.011f,3.22f,2.43f,.33f),
+            new Slice(.055f,3.22f,2.43f,.33f))), bezel.GetComponent<MeshRenderer>().sharedMaterial);
+        bezel.localScale = Vector3.one;
+        Assign(seal, MeshAsset("Radiused CRT glass gasket", Profile(
+            new Slice(-.020f,2.986f,2.201f,.265f),new Slice(-.017f,3.017f,2.233f,.28f),
+            new Slice(-.008f,3.046f,2.263f,.293f),new Slice(.020f,3.052f,2.273f,.300f))),
+            seal.GetComponent<MeshRenderer>().sharedMaterial);
+        seal.localScale = Vector3.one;
         Assign(shell, MeshAsset("Tapered CRT rear moulding", Profile(
             new Slice(-.54f,3.98f,2.72f,.24f),new Slice(-.40f,4.01f,2.73f,.24f),
             new Slice(.10f,3.83f,2.57f,.32f),new Slice(.60f,3.42f,2.30f,.44f),

@@ -123,6 +123,18 @@ Shader "Scratchaholic/Prototype CRT Surface"
                 float coverage=saturate(size*size/max(size*size,blur*blur));
                 return dotMask*coverage*step(1-saturate(population),h)*lerp(.20,1,pow(hash(cell+1.6),1.65));
             }
+            // Soft, view-dependent reflection on the existing curved glass. Keep all energy
+            // inside the lamp pool so this cannot reveal the set before the light comes up.
+            float glassReflection(float3 world, float3 normal, float3 lampDir, float cone)
+            {
+                float3 view = normalize(_WorldSpaceCameraPos-world);
+                float3 n = normalize(normal);
+                n *= dot(n,view)<0 ? -1 : 1;
+                float alignment = saturate(dot(n,normalize(lampDir+view)));
+                float sky = pow(saturate(1-dot(n,view)),2.0)*.042;
+                return (pow(alignment,24)*.082+pow(alignment,80)*.066+sky)*cone;
+            }
+
             fixed4 frag(v2f i):SV_Target {
                 float2 uv=i.uv; float2 p=uv-.5;
                 if(_Mode>11.5 && _Mode<12.5) {
@@ -227,10 +239,10 @@ Shader "Scratchaholic/Prototype CRT Surface"
                     return fixed4(shaded*lighting.x,1);
                 }
                 if(_Mode<1.5) {
-                    float reflection=exp(-pow((uv.x-.26)*4.0,2)-pow((uv.y-.78)*5.8,2))*.073;
+                    float reflection=glassReflection(i.world,i.normal,l,cone);
                     float edge=pow(saturate(length(p)*1.6),3);
-                    float sheen=exp(-pow((uv.x+.22*uv.y-.42)*8,2))*exp(-pow((uv.y-.78)*3,2))*.018;
-                    return fixed4((_Color.rgb*(1-edge*.5)*(lampData.w+cone*.68)+(reflection+sheen)*lighting.y*cone*.82)*noir.rgb*lighting.x,1);
+                    float sheen=exp(-pow((uv.x+.22*uv.y-.42)*8,2))*exp(-pow((uv.y-.78)*3,2))*.009*cone;
+                    return fixed4((_Color.rgb*(1-edge*.5)*(lampData.w+cone*.68)+(reflection+sheen)*lighting.y*.82)*noir.rgb*lighting.x,1);
                 }
                 if(_Mode<2.5) {
                     float4 crt=_ScratchIntroActive>.5 ? _ScratchIntroCRT : float4(.065,.16,0,0);
@@ -242,8 +254,8 @@ Shader "Scratchaholic/Prototype CRT Surface"
                     float sweep=exp(-pow((uv.y-frac(crt.z*.7))*26,2))*.055*unstable;
                     grain+=sweep;
                     grain+=sin(crt.z*53.0+uv.y*8.0)*crt.x*.12*unstable;
-                    float reflection=exp(-pow((uv.x-.26)*4.0,2)-pow((uv.y-.78)*5.8,2))*.073;
-                    float3 off=(float3(.030,.029,.026)*(lampData.w+cone*.68)+reflection*lighting.y*cone*.82)*noir.rgb*lighting.x;
+                    float reflection=glassReflection(i.world,i.normal,l,cone);
+                    float3 off=(float3(.030,.029,.026)*(lampData.w+cone*.68)+reflection*lighting.y*.82)*noir.rgb*lighting.x;
                     float lockOn=1-crt.x*unstable*(.5+.5*sin(crt.z*41.0));
                     return fixed4(lerp(off,(_Color.rgb*vignette+grain)*lockOn,fx.y),1);
                 }
