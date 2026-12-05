@@ -141,6 +141,8 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
     private bool qa;
     private bool qaReady;
     private bool handoffStarted;
+    private float phosphorMatch;
+    private static readonly int PhosphorMatchId = Shader.PropertyToID("_ScratchIntroPhosphorMatch");
     private AsyncOperation preloadedMenu;
     private const string GameScenePath = "Assets/Scenes/ScratchToRiches.unity";
     private float qaClock;
@@ -249,6 +251,7 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
         Cursor.visible = oldCursor;
         Shader.SetGlobalFloat(ActiveId, 0f);
         Shader.SetGlobalFloat(HandoffId, 0f);
+        Shader.SetGlobalFloat(PhosphorMatchId, 0f);
         Shader.SetGlobalVector(FxId, Vector4.zero);
         Shader.SetGlobalVector(CinemaId, Vector4.zero);
         Shader.SetGlobalVector(AirId, Vector4.zero);
@@ -621,6 +624,7 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
                 break;
             case Phase.Zoom:
                 float z = Mathf.Clamp01(elapsed / Mathf.Max(.1f, zoomSeconds));
+                phosphorMatch = Smooth((z - .48f) / .52f);
                 smokeOpacity = 1f - Smooth(Mathf.Clamp01(z / .78f));
                 float overlap = Mathf.Clamp01(zoomCrossfade);
                 titleAlpha = 1f - Smooth(z / Mathf.Max(.15f, 1f - overlap * .35f));
@@ -654,6 +658,7 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
         }
         SetLight(lightLevel);
         Shader.SetGlobalVector(FxId, new Vector4(smokeClock, crtLevel, bootFlash, powerLevel));
+        Shader.SetGlobalFloat(PhosphorMatchId, phosphorMatch);
         Shader.SetGlobalVector(CrtId, new Vector4(crtFlicker, crtWarmup, qaClock, 0f));
         UpdateCinematicOverlay();
         ProjectText();

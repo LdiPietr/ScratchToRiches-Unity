@@ -24,7 +24,7 @@ Shader "Scratchaholic/Prototype CRT Surface"
             fixed4 _Color;
             float _Mode, _SurfaceDetail;
             float4 _PropContact;
-            float _ScratchIntroActive, _ScratchIntroHandoff;
+            float _ScratchIntroActive, _ScratchIntroHandoff, _ScratchIntroPhosphorMatch;
             float4 _ScratchIntroLighting, _ScratchIntroLamp, _ScratchIntroTarget, _ScratchIntroFx, _ScratchIntroBeam;
             float4 _ScratchIntroAtmosphere, _ScratchIntroVolume, _ScratchIntroCRT, _ScratchIntroCinema, _ScratchIntroAir;
             float4 _ScratchIntroAtmospherePolish, _ScratchIntroScreenRegion;
@@ -220,7 +220,12 @@ Shader "Scratchaholic/Prototype CRT Surface"
                     float3 normal=normalize(i.normal);
                     float band=1-smoothstep(.04,.55,abs(normal.y));
                     float patina=.86+.19*noise(i.world.xz*43+i.world.xy*.25);
-                    return fixed4(_Color.rgb*lighting.x*patina*(.104+.145*band),1);
+                    float3 eye=normalize(_WorldSpaceCameraPos-i.world);
+                    float rolledEdge=pow(1-saturate(abs(dot(eye,normal))),3)*band;
+                    float underRim=saturate(-normal.y)*.055;
+                    float3 enamel=_Color.rgb*patina*(.117+.19*band+underRim);
+                    enamel+=float3(.067,.038,.016)*rolledEdge;
+                    return fixed4(enamel*lighting.x,1);
                 }
                 if(_Mode>=31.5 && _Mode<32.5)
                 {
@@ -355,7 +360,10 @@ Shader "Scratchaholic/Prototype CRT Surface"
                     float reflection=glassReflection(i.world,i.normal,l,cone);
                     float3 off=(float3(.030,.029,.026)*(lampData.w+cone*.68)+reflection*lighting.y*.82)*noir.rgb*lighting.x;
                     float lockOn=1-crt.x*unstable*(.5+.5*sin(crt.z*41.0));
-                    return fixed4(lerp(off,(_Color.rgb*vignette+grain)*lockOn,fx.y),1);
+                    float match=saturate(_ScratchIntroPhosphorMatch);
+                    float3 phosphor=(_Color.rgb*lerp(vignette,max(vignette,.68),match)+grain)*lockOn;
+                    phosphor=lerp(phosphor,phosphor*float3(1.22,1.30,1.27),match);
+                    return fixed4(lerp(off,phosphor,fx.y),1);
                 }
                 if(_Mode<3.5) return fixed4(_Color.rgb*noir.rgb*lighting.x*(lampData.w+cone*.68),_Color.a);
                 if(_Mode<4.5) {

@@ -38,6 +38,9 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
     private bool fullscreen, atTitle, closing, ownsPause;
     private float oldTimeScale = 1f;
     private Coroutine motion;
+    private Coroutine startupBackdropMatch;
+    private Image curtainBackdrop;
+    private Color curtainTint;
     private readonly int[] volume = {100,100,100};
     public static float MusicGain { get; private set; } = 1f;
     public static float SfxGain { get; private set; } = 1f;
@@ -96,6 +99,8 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
             Debug.LogError("Options menu: missing authored scene references.",this);
             enabled=false; return;
         }
+        curtain.TryGetComponent(out curtainBackdrop);
+        if (curtainBackdrop != null) curtainTint = curtainBackdrop.color;
         overlay.SetActive(false);
         foreach (var b in openButtons) b.onClick.AddListener(Open);
         for (int i=0;i<previousButtons.Length;i++)
@@ -148,7 +153,32 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
         curtainGroup.interactable=true;
         Cursor.visible=true;
         ShowTitle();
+        if (curtainBackdrop != null) startupBackdropMatch = StartCoroutine(MatchStartupBackdrop());
         EventSystem.current?.SetSelectedGameObject(null);
+    }
+
+    private IEnumerator MatchStartupBackdrop()
+    {
+        const float Duration = .36f;
+        const float StartExposure = .77f;
+        for (float elapsed = 0f; elapsed < Duration; elapsed += Time.unscaledDeltaTime)
+        {
+            float t = Mathf.Clamp01(elapsed / Duration);
+            float gain = Mathf.Lerp(StartExposure, 1f, t * t * (3f - 2f * t));
+            curtainBackdrop.color = new Color(curtainTint.r * gain, curtainTint.g * gain,
+                curtainTint.b * gain, curtainTint.a);
+            yield return null;
+        }
+        curtainBackdrop.color = curtainTint;
+        startupBackdropMatch = null;
+    }
+
+    private void EndStartupBackdropMatch()
+    {
+        if (startupBackdropMatch == null) return;
+        StopCoroutine(startupBackdropMatch);
+        startupBackdropMatch = null;
+        curtainBackdrop.color = curtainTint;
     }
 
     private int NearestResolution()
@@ -208,6 +238,7 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
     public void Close()
     {
         if(!IsOpen || closing) return;
+        EndStartupBackdropMatch();
         closing=true; exitConfirm.SetActive(false);
         EventSystem.current?.SetSelectedGameObject(null);
         StartSlide(false);
