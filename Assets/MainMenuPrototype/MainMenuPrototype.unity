@@ -2988,20 +2988,32 @@ MonoBehaviour:
   - {fileID: 1200}
   - {fileID: 1204}
   - {fileID: 1208}
+  lightShaft: {fileID: 1184}
   blackSeconds: 1
-  lightFadeSeconds: 2.4
+  lightFadeSeconds: 4.5
   revealHoldSeconds: 1.2
   lightIntensity: 1.35
   ambientIntensity: 0.055
   lampPosition: {x: -2.3, y: 5.9, z: -2.5}
   lampTarget: {x: 0, y: 1.75, z: -0.32}
   lampAngle: 53
+  lampStartTarget: {x: -3.8, y: 4.1, z: -0.32}
+  lampStartAngle: 16
+  lampEdgeSoftness: 0.045
+  beamLength: 6.4
+  beamWidth: 4.1
+  beamDepth: 0.85
   beamIntensity: 1.65
   approachDistance: 36
   startOffset: {x: -3.2, y: 1.2}
   cameraFov: 40
   approachSeconds: 6.5
   framingPadding: 1.12
+  walkingArc: {x: 1.25, y: -0.24}
+  walkingFrequency: 1.45
+  walkingSway: {x: 0.13, y: 0.075}
+  walkingRotation: {x: 0.38, y: 0.55, z: 0.55}
+  walkingIrregularity: 0.35
   smokeDensity: 0.8
   smokeSpeed: 1.6
   smokeDrift: {x: 1.05, y: 0.48}
