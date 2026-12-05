@@ -3,6 +3,10 @@ using System.Collections.Generic;
 using System.IO;
 using TMPro;
 using UnityEngine;
+#if UNITY_EDITOR
+using UnityEditor.Recorder;
+using UnityEditor.Recorder.Input;
+#endif
 
 /// <summary>Isolated TV intro proof of concept. All scene geometry and UI are editor-baked.</summary>
 public sealed class ScratchMainMenuPrototype : MonoBehaviour
@@ -69,6 +73,15 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
     private Quaternion rotationFrom, rotationTo;
     private Vector3[] smokeHome;
     private bool qa;
+    private bool qaReady;
+    private float qaClock;
+#if UNITY_EDITOR
+    private RecorderController qaRecorder;
+    private RecorderControllerSettings qaRecorderSettings;
+    private MovieRecorderSettings qaMovieSettings;
+    private bool qaRecordingStarted;
+    private const int QaVideoFps = 30;
+#endif
     private float lightLevel, lightSweep;
     private Vector3 activeLampTarget;
     private float activeLampAngle;
@@ -137,6 +150,9 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
 
     private void OnDestroy()
     {
+#if UNITY_EDITOR
+        StopQaRecording();
+#endif
         Cursor.visible = oldCursor;
         Shader.SetGlobalFloat(ActiveId, 0f);
         Shader.SetGlobalVector(FxId, Vector4.zero);
@@ -289,8 +305,15 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
 
     private void Update()
     {
-        elapsed += Time.unscaledDeltaTime;
-        smokeClock += Time.unscaledDeltaTime * smokeSpeed;
+        if (qa && !qaReady) return; // Stay black until capture is prepared.
+        float delta = Time.unscaledDeltaTime;
+#if UNITY_EDITOR
+        // Advance exactly one simulation tick per recorded frame, independent of encoder speed.
+        if (qa && qaRecordingStarted) delta = 1f / QaVideoFps;
+#endif
+        qaClock += delta;
+        elapsed += delta;
+        smokeClock += delta * smokeSpeed;
         for (int i = 0; i < smoke.Length; i++)
         {
             float t = smokeClock * (.34f + i * .029f) + i * 1.7f;
@@ -377,10 +400,70 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
         ProjectText();
     }
 
+    private IEnumerator WaitQA(float seconds)
+    {
+        float end = qaClock + Mathf.Max(0f, seconds);
+        while (qaClock < end) yield return null;
+    }
+
+#if UNITY_EDITOR
+    private bool StartQaRecording(string folder)
+    {
+        try
+        {
+            qaRecorderSettings = ScriptableObject.CreateInstance<RecorderControllerSettings>();
+            qaMovieSettings = ScriptableObject.CreateInstance<MovieRecorderSettings>();
+            qaMovieSettings.name = "Main Menu QA";
+            qaMovieSettings.Enabled = true;
+#pragma warning disable 0618 // Recorder 5.1 still exposes these compatibility setters.
+            qaMovieSettings.OutputFormat = MovieRecorderSettings.VideoRecorderOutputFormat.MP4;
+            qaMovieSettings.EncodingQuality = MovieRecorderSettings.VideoEncodingQuality.Medium;
+#pragma warning restore 0618
+            qaMovieSettings.CaptureAudio = false;
+            qaMovieSettings.ImageInputSettings = new GameViewInputSettings
+            {
+                OutputWidth = 1920,
+                OutputHeight = 1080
+            };
+            qaMovieSettings.OutputFile = Path.Combine(folder, "intro").Replace('\\', '/');
+            qaRecorderSettings.AddRecorderSettings(qaMovieSettings);
+            qaRecorderSettings.SetRecordModeToManual();
+            qaRecorderSettings.FrameRate = QaVideoFps;
+            qaRecorderSettings.CapFrameRate = true;
+            qaRecorderSettings.ExitPlayMode = false;
+            qaRecorder = new RecorderController(qaRecorderSettings);
+            qaRecorder.PrepareRecording();
+            qaRecordingStarted = qaRecorder.StartRecording();
+            return qaRecordingStarted;
+        }
+        catch (System.Exception ex)
+        {
+            Debug.LogWarning("Main Menu QA recording could not start: " + ex);
+            StopQaRecording();
+            return false;
+        }
+    }
+
+    private void StopQaRecording()
+    {
+        try { if (qaRecorder != null) qaRecorder.StopRecording(); }
+        catch (System.Exception ex) { Debug.LogWarning("Main Menu QA recording stop: " + ex); }
+        finally
+        {
+            qaRecorder = null;
+            qaRecordingStarted = false;
+            if (qaMovieSettings != null) Destroy(qaMovieSettings);
+            if (qaRecorderSettings != null) Destroy(qaRecorderSettings);
+            qaMovieSettings = null;
+            qaRecorderSettings = null;
+        }
+    }
+#endif
+
     private IEnumerator WaitForPhase(Phase phase, float timeout)
     {
-        float until = Time.realtimeSinceStartup + timeout;
-        while (Current != phase && Time.realtimeSinceStartup < until) yield return null;
+        float until = qaClock + timeout;
+        while (Current != phase && qaClock < until) yield return null;
         Check("STATE_" + phase, Current == phase);
     }
 
@@ -427,6 +510,12 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
         string folder = Path.Combine(Application.persistentDataPath, "MainMenuPrototypeQA",
             System.DateTime.Now.ToString("yyyyMMdd_HHmmss"));
         Directory.CreateDirectory(folder);
+        // Let the Game View render once before initializing Recorder, with the intro held black.
+        yield return null;
+#if UNITY_EDITOR
+        bool recording = StartQaRecording(folder);
+        Check("VIDEO_RECORDING_STARTED", recording);
+#endif
         var meshFilters = GetComponentsInChildren<MeshFilter>(true);
         Check("BAKED_MESH_REFERENCES", meshFilters.Length > 0 && System.Array.TrueForAll(meshFilters, filter => filter.sharedMesh != null));
         Mesh glassMesh = screen.GetComponent<MeshFilter>().sharedMesh;
@@ -438,17 +527,18 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
         // Hold the first frame for capture even when blackSeconds is set to zero.
         Check("INITIAL_LIGHT_OFF", Current == Phase.Black && lightLevel == 0f);
         yield return Shot(folder, "01_black");
+        qaReady = true;
         Vector3 initialLampTarget = activeLampTarget;
-        float until = Time.realtimeSinceStartup + blackSeconds + lightFadeSeconds + 3f;
-        while (lightSweep < .18f && Time.realtimeSinceStartup < until) yield return null;
+        float until = qaClock + blackSeconds + lightFadeSeconds + 3f;
+        while (lightSweep < .18f && qaClock < until) yield return null;
         yield return Shot(folder, "01a_light_early");
-        while (lightLevel < .45f && Time.realtimeSinceStartup < until) yield return null;
+        while (lightLevel < .45f && qaClock < until) yield return null;
         Check("GRADUAL_LIGHT_SAMPLE", lightFadeSeconds < .2f || (lightLevel > 0f && lightLevel < 1f));
         Check("LIGHT_SWEEP_MOVES", Vector3.Distance(lampStartTarget, lampTarget) < .001f || Vector3.Distance(activeLampTarget, initialLampTarget) > .05f);
         yield return Shot(folder, "01b_light_mid");
         while (Current == Phase.Black || Current == Phase.LightOn)
         {
-            if (Time.realtimeSinceStartup >= until) break;
+            if (qaClock >= until) break;
             yield return null;
         }
         Check("LIGHT_ON_BEFORE_APPROACH", lightLevel >= .99f &&
@@ -456,14 +546,14 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
         Check("LIGHT_SWEEP_FINAL", Vector3.Distance(activeLampTarget, lampTarget) < .10f && Mathf.Abs(activeLampAngle - lampAngle) < 1f);
         yield return Shot(folder, "02_reveal");
         Vector3 smokeStart = smoke[0].localPosition;
-        yield return new WaitForSecondsRealtime(.5f);
+        yield return WaitQA(.5f);
         Check("SMOKE_MOVES", Vector3.Distance(smokeStart, smoke[0].localPosition) > .01f);
         yield return Shot(folder, "02b_smoke_motion");
-        float walkDeadline = Time.realtimeSinceStartup + revealHoldSeconds + approachSeconds + 3f;
-        while (Current != Phase.Approach && Time.realtimeSinceStartup < walkDeadline) yield return null;
-        while (Current == Phase.Approach && elapsed < approachSeconds * .33f && Time.realtimeSinceStartup < walkDeadline) yield return null;
+        float walkDeadline = qaClock + revealHoldSeconds + approachSeconds + 3f;
+        while (Current != Phase.Approach && qaClock < walkDeadline) yield return null;
+        while (Current == Phase.Approach && elapsed < approachSeconds * .33f && qaClock < walkDeadline) yield return null;
         yield return Shot(folder, "02c_walk_early");
-        while (Current == Phase.Approach && elapsed < approachSeconds * .67f && Time.realtimeSinceStartup < walkDeadline) yield return null;
+        while (Current == Phase.Approach && elapsed < approachSeconds * .67f && qaClock < walkDeadline) yield return null;
         yield return Shot(folder, "02d_walk_late");
         yield return WaitForPhase(Phase.Power, revealHoldSeconds + approachSeconds + 3f);
         Check("HUMAN_CAMERA_PATH", (walkingArc.sqrMagnitude + walkingSway.sqrMagnitude < .0001f) || maxApproachDeviation > .01f);
@@ -472,21 +562,23 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
             Vector3.Distance(view.transform.position, tvCentre.position) + .1f);
         Check("OFF_SCREEN", screen.sharedMaterial == screenOff && !titleGroup.activeSelf);
         Check("CURSOR_VISIBLE", Cursor.visible);
+        yield return WaitQA(powerFadeSeconds + .7f);
         yield return Shot(folder, "03_power");
         Check("OUTSIDE_CLICK_IGNORED", !TryPower(new Vector3(-1000, -1000)));
         Vector3 point = view.WorldToScreenPoint(powerButton.bounds.center);
         Check("POWER_HIT", point.z > 0 && TryPower(point));
-        yield return new WaitForSecondsRealtime(bootSeconds * .22f);
+        yield return WaitQA(bootSeconds * .22f);
         yield return Shot(folder, "03a_crt_line");
-        yield return new WaitForSecondsRealtime(bootSeconds * .28f);
+        yield return WaitQA(bootSeconds * .28f);
         yield return Shot(folder, "03b_crt_boot");
         yield return WaitForPhase(Phase.Title, bootSeconds + 3f);
         Check("TITLE_VISIBLE", titleGroup.activeSelf && screen.sharedMaterial == screenOn);
         Check("PROMPT", !string.IsNullOrEmpty(prompt.text));
-        yield return new WaitForSecondsRealtime(titleFadeSeconds + .15f);
+        yield return WaitQA(titleFadeSeconds + .15f);
         yield return Shot(folder, "04_title");
+        yield return WaitQA(1.25f);
         StartZoom();
-        yield return new WaitForSecondsRealtime(zoomSeconds * .45f);
+        yield return WaitQA(zoomSeconds * .45f);
         yield return Shot(folder, "05_zoom");
         yield return WaitForPhase(Phase.Menu, zoomSeconds + 3f);
         Check("MENU_VISIBLE", menuGroup.activeSelf && !titleGroup.activeSelf);
@@ -496,10 +588,22 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
             new Vector3(screenWidth * .5f, screenHeight * .5f, 0));
         Check("SCREEN_FILLS_VIEWPORT", bottomLeft.z > 0 && bottomLeft.x <= 0 &&
             bottomLeft.y <= 0 && topRight.x >= 1 && topRight.y >= 1);
-        yield return new WaitForSecondsRealtime(menuFadeSeconds + .15f);
+        yield return WaitQA(menuFadeSeconds + .15f);
         yield return Shot(folder, "06_menu");
+        yield return WaitQA(2f);
+#if UNITY_EDITOR
+        StopQaRecording();
+        // StopRecording finalizes the MP4 container before exiting Play Mode.
+        string video = Path.Combine(folder, "intro.mp4");
+        float videoDeadline = Time.realtimeSinceStartup + 5f;
+        while ((!File.Exists(video) || new FileInfo(video).Length == 0) && Time.realtimeSinceStartup < videoDeadline)
+            yield return null;
+        bool videoExists = File.Exists(video) && new FileInfo(video).Length > 1024;
+        Check("VIDEO_FILE_SAVED", videoExists);
+        if (videoExists) report.Add("VIDEO: intro.mp4 (" + new FileInfo(video).Length + " bytes)");
+#endif
         int fails = report.FindAll(s => s.StartsWith("FAIL")).Count;
-        report.Add("TOTAL: " + (report.Count - fails) + " PASS, " + fails + " FAIL");
+        report.Add("TOTAL: " + report.FindAll(s => s.StartsWith("PASS")).Count + " PASS, " + fails + " FAIL");
         report.Add("Resolution: " + Screen.width + "x" + Screen.height);
         report.Add("Intro: black=" + blackSeconds + "; fade=" + lightFadeSeconds + "; hold=" + revealHoldSeconds + "; distance=" + approachDistance + "; approach=" + approachSeconds + "; intensity=" + lightIntensity + "; smoke=" + smokeDensity);
         File.WriteAllLines(Path.Combine(folder, "report.txt"), report);
