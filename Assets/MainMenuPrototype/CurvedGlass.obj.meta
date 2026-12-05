@@ -1,0 +1,30 @@
+fileFormatVersion: 2
+guid: b94d339503cb4e4cb4da3bc680e85ed0
+ModelImporter:
+  serializedVersion: 22200
+  internalIDToNameTable:
+  - first:
+      43: 4300000
+    second: CRTMesh
+  externalObjects: {}
+  materials:
+    materialImportMode: 0
+  animations:
+    importAnimation: 0
+  meshes:
+    globalScale: 1
+    meshCompression: 0
+    isReadable: 0
+    addColliders: 0
+    useFileScale: 1
+    preserveHierarchy: 0
+    fileIdsGeneration: 1
+  tangentSpace:
+    normalSmoothAngle: 60
+    normalImportMode: 0
+    tangentImportMode: 3
+  importAnimation: 0
+  avatarSetup: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
