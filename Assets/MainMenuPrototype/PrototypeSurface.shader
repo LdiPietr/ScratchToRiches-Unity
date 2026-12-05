@@ -34,12 +34,12 @@ Shader "Scratchaholic/Prototype CRT Surface"
                 return lerp(lerp(hash(i),hash(i+float2(1,0)),f.x),lerp(hash(i+float2(0,1)),hash(i+1),f.x),f.y);}
             fixed4 frag(v2f i):SV_Target {
                 float2 uv=i.uv; float2 p=uv-.5;
-                float4 lighting = _ScratchIntroActive > .5 ? _ScratchIntroLighting : float4(1,1.35,1.45,1.65);
-                float4 lampData = _ScratchIntroActive > .5 ? _ScratchIntroLamp : float4(-2.3,5.9,-2.5,.055);
-                float4 targetData = _ScratchIntroActive > .5 ? _ScratchIntroTarget : float4(0,1.75,-.32,.895);
+                float4 lighting = _ScratchIntroActive > .5 ? _ScratchIntroLighting : float4(1,1.35,.60,.95);
+                float4 lampData = _ScratchIntroActive > .5 ? _ScratchIntroLamp : float4(-2.3,5.9,-2.5,.028);
+                float4 targetData = _ScratchIntroActive > .5 ? _ScratchIntroTarget : float4(-.55,1.85,-.32,.920505);
                 float4 fx = _ScratchIntroActive > .5 ? _ScratchIntroFx : float4(0,1,1,1);
-                float softness = _ScratchIntroActive > .5 ? max(.005,_ScratchIntroBeam.x) : .115;
-                float fill = _ScratchIntroActive > .5 ? _ScratchIntroBeam.y : .23;
+                float softness = _ScratchIntroActive > .5 ? max(.005,_ScratchIntroBeam.x) : .095;
+                float fill = _ScratchIntroActive > .5 ? _ScratchIntroBeam.y : .09;
                 float feather = _ScratchIntroActive > .5 ? max(.5,_ScratchIntroBeam.z) : 2.4;
                 // A narrow initial cone retains its direction; softness increases as it opens.
                 softness *= lerp(.24,1,saturate((1-targetData.w)/.105));
@@ -53,15 +53,15 @@ Shader "Scratchaholic/Prototype CRT Surface"
                     float wrapped=saturate((dot(n,l)+.35)/1.35);
                     float lit=lampData.w+cone*(ndl+fill*wrapped)*lighting.y;
                     lit+=fill*cone*.35;
-                    float spec=pow(saturate(dot(n,normalize(l+v))),32)*cone*.15*lighting.y;
-                    float rim=pow(1-saturate(dot(n,v)),3)*cone*.035;
+                    float spec=pow(saturate(dot(n,normalize(l+v))),32)*cone*.105*lighting.y;
+                    float rim=pow(1-saturate(dot(n,v)),3)*cone*.026;
                     float grain=(noise(i.world.xy*170+i.world.z*39)-.5)*.085*_SurfaceDetail;
                     return fixed4(max(0,_Color.rgb*(lit+grain)+float3(1,.87,.67)*(spec+rim))*lighting.x,1);
                 }
                 if(_Mode<1.5) {
-                    float reflection=exp(-pow((uv.x-.26)*3.3,2)-pow((uv.y-.78)*5,2))*.10;
+                    float reflection=exp(-pow((uv.x-.26)*4.0,2)-pow((uv.y-.78)*5.8,2))*.073;
                     float edge=pow(saturate(length(p)*1.6),3);
-                    float sheen=exp(-pow((uv.x+.22*uv.y-.42)*8,2))*exp(-pow((uv.y-.78)*3,2))*.026;
+                    float sheen=exp(-pow((uv.x+.22*uv.y-.42)*8,2))*exp(-pow((uv.y-.78)*3,2))*.018;
                     return fixed4((_Color.rgb*(1-edge*.5)*(lampData.w+cone*.85)+(reflection+sheen)*lighting.y*cone)*lighting.x,1);
                 }
                 if(_Mode<2.5) {
@@ -72,7 +72,7 @@ Shader "Scratchaholic/Prototype CRT Surface"
                     grain+=staticNoise*unstable;
                     float sweep=exp(-pow((uv.y-frac(_Time.y*.7))*26,2))*.055*unstable;
                     grain+=sweep;
-                    float reflection=exp(-pow((uv.x-.26)*3.3,2)-pow((uv.y-.78)*5,2))*.10;
+                    float reflection=exp(-pow((uv.x-.26)*4.0,2)-pow((uv.y-.78)*5.8,2))*.073;
                     float3 off=(float3(.023,.035,.034)*(lampData.w+cone*.85)+reflection*lighting.y*cone)*lighting.x;
                     return fixed4(lerp(off,_Color.rgb*vignette+grain,fx.y),1);
                 }
@@ -90,9 +90,9 @@ Shader "Scratchaholic/Prototype CRT Surface"
                     flow.x+=curl*.30;
                     float2 warp=float2(noise(flow*3.8+17),noise(flow*4.5-9))-.5;
                     float n=noise(flow*float2(5.8,2.4)+warp*2.7)*.67+noise(flow*float2(13,6)+warp*3)*.33;
-                    float filaments=pow(saturate(1-abs(n-.55)*5.0),5);
-                    float mist=smoothstep(.40,.90,n)*.075;
-                    float a=saturate(edge*(filaments*.09+mist)*lighting.x*lighting.z*(.05+cone*.95));
+                    float filaments=pow(saturate(1-abs(n-.55)*4.2),4);
+                    float mist=smoothstep(.36,.88,n)*.09;
+                    float a=saturate(edge*(filaments*.135+mist)*lighting.x*lighting.z*(.12+cone*.88));
                     return fixed4(_Color.rgb,a);
                 }
                 if(_Mode<6.5) {
