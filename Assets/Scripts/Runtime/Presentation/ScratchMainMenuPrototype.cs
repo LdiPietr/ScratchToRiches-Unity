@@ -18,9 +18,9 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
     public TMP_Text prompt, powerHint;
     public Transform[] smoke;
     [Header("01 - Opening and light")]
-    [Min(0f)] public float blackSeconds = .65f;
-    [Min(.05f)] public float lightFadeSeconds = .35f;
-    [Min(0f)] public float revealHoldSeconds = .8f;
+    [Min(0f)] public float blackSeconds = 1f;
+    [Min(.05f)] public float lightFadeSeconds = 2.4f;
+    [Min(0f)] public float revealHoldSeconds = 1.2f;
     [Range(0f, 3f)] public float lightIntensity = 1.35f;
     [Range(0f, .5f)] public float ambientIntensity = .055f;
     public Vector3 lampPosition = new Vector3(-2.3f, 5.9f, -2.5f);
@@ -29,21 +29,24 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
     [Range(0f, 3f)] public float beamIntensity = 1.65f;
     public AnimationCurve lightCurve = AnimationCurve.EaseInOut(0f, 0f, 1f, 1f);
     [Header("02 - Camera approach")]
-    [Min(1f)] public float approachDistance = 17f;
-    public Vector2 startOffset = new Vector2(-1.6f, .65f);
+    [Min(1f)] public float approachDistance = 36f;
+    public Vector2 startOffset = new Vector2(-3.2f, 1.2f);
     [Range(15f, 80f)] public float cameraFov = 40f;
-    [Min(.1f)] public float approachSeconds = 3.2f;
+    [Min(.1f)] public float approachSeconds = 6.5f;
     [Range(1.02f, 2f)] public float framingPadding = 1.12f;
     public AnimationCurve approachCurve = AnimationCurve.EaseInOut(0f, 0f, 1f, 1f);
     [Header("03 - Smoke")]
-    [Range(0f, 3f)] public float smokeDensity = 1.45f;
-    [Range(0f, 3f)] public float smokeSpeed = 1f;
-    public Vector2 smokeDrift = new Vector2(.32f, .15f);
-    [Range(0f, 45f)] public float smokeRotation = 11f;
+    [Range(0f, 3f)] public float smokeDensity = 1.15f;
+    [Range(0f, 3f)] public float smokeSpeed = 1.6f;
+    public Vector2 smokeDrift = new Vector2(1.05f, .48f);
+    [Range(0f, 45f)] public float smokeRotation = 16f;
     [Header("04 - CRT and final zoom")]
-    [Min(.1f)] public float bootSeconds = .65f;
-    [Min(.1f)] public float zoomSeconds = 1.15f;
+    [Min(.1f)] public float bootSeconds = 1.4f;
+    [Min(.1f)] public float zoomSeconds = 2.8f;
     public AnimationCurve zoomCurve = AnimationCurve.EaseInOut(0f, 0f, 1f, 1f);
+    [Min(.05f)] public float titleFadeSeconds = .85f;
+    [Min(.05f)] public float menuFadeSeconds = .85f;
+    [Min(.05f)] public float powerFadeSeconds = .65f;
     public float screenWidth = 2.94f, screenHeight = 2.16f;
     public Phase Current { get; private set; }
 
@@ -55,6 +58,13 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
     private float lightLevel;
     private GameObject physicalControls;
     private float smokeClock;
+    private float smokeOpacity = 1f, crtLevel, bootFlash, powerLevel;
+    private float titleAlpha, menuAlpha;
+    private TMP_Text[] titleLabels, menuLabels;
+    private Canvas screenCanvas, controlsCanvas;
+    private RectTransform titleRect, menuRect;
+    private Vector3 powerCentre;
+    private static readonly int FxId = Shader.PropertyToID("_ScratchIntroFx");
     private static readonly int LightingId = Shader.PropertyToID("_ScratchIntroLighting");
     private static readonly int LampId = Shader.PropertyToID("_ScratchIntroLamp");
     private static readonly int TargetId = Shader.PropertyToID("_ScratchIntroTarget");
@@ -80,6 +90,15 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
         screen.sharedMaterial = screenOff;
         powerGlow.sharedMaterial = glowOff;
         physicalControls = powerHint.transform.parent.gameObject;
+        screenCanvas = titleGroup.GetComponentInParent<Canvas>(true);
+        controlsCanvas = physicalControls.GetComponent<Canvas>();
+        titleRect = (RectTransform)titleGroup.transform;
+        menuRect = (RectTransform)menuGroup.transform;
+        titleLabels = titleGroup.GetComponentsInChildren<TMP_Text>(true);
+        menuLabels = menuGroup.GetComponentsInChildren<TMP_Text>(true);
+        powerCentre = powerButton.bounds.center;
+        SetAlpha(titleLabels, 0f);
+        SetAlpha(menuLabels, 0f);
         physicalControls.SetActive(false);
         view.backgroundColor = Color.black;
         view.fieldOfView = cameraFov;
@@ -87,6 +106,7 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
         view.transform.LookAt(tvCentre.position);
         Shader.SetGlobalFloat(ActiveId, 1f);
         SetLight(0f);
+        Shader.SetGlobalVector(FxId, Vector4.zero);
         Enter(Phase.Black);
 #if UNITY_EDITOR
         qa = UnityEditor.EditorPrefs.GetBool(QaKey, false);
@@ -99,14 +119,55 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
     {
         Cursor.visible = oldCursor;
         Shader.SetGlobalFloat(ActiveId, 0f);
+        Shader.SetGlobalVector(FxId, Vector4.zero);
     }
 
     private void SetLight(float amount)
     {
         lightLevel = Mathf.Clamp01(amount);
-        Shader.SetGlobalVector(LightingId, new Vector4(lightLevel, lightIntensity, smokeDensity, beamIntensity));
+        Shader.SetGlobalVector(LightingId, new Vector4(lightLevel, lightIntensity, smokeDensity * smokeOpacity, beamIntensity * smokeOpacity));
         Shader.SetGlobalVector(LampId, new Vector4(lampPosition.x, lampPosition.y, lampPosition.z, ambientIntensity));
         Shader.SetGlobalVector(TargetId, new Vector4(lampTarget.x, lampTarget.y, lampTarget.z, Mathf.Cos(lampAngle * Mathf.Deg2Rad * .5f)));
+    }
+
+    private static float Smooth(float value)
+    {
+        value = Mathf.Clamp01(value);
+        return value * value * (3f - 2f * value);
+    }
+
+    private static void SetAlpha(TMP_Text[] labels, float alpha)
+    {
+        foreach (var label in labels) label.alpha = alpha;
+    }
+
+    private void ProjectText()
+    {
+        // Baked overlay canvases: project their existing authored rects onto the physical glass.
+        if (screenCanvas == null || controlsCanvas == null) return;
+        var center = view.WorldToScreenPoint(screenCentre.position);
+        var left = view.WorldToScreenPoint(screenCentre.position - Vector3.right * screenWidth * .5f);
+        var right = view.WorldToScreenPoint(screenCentre.position + Vector3.right * screenWidth * .5f);
+        float scale = Mathf.Max(.001f, Vector2.Distance(left, right) / 800f);
+        var screenSize = ((RectTransform)screenCanvas.transform).rect.size;
+        Vector2 pos = new Vector2(center.x - screenSize.x * .5f, center.y - screenSize.y * .5f);
+        foreach (var rect in new[]{titleRect, menuRect})
+        {
+            rect.anchoredPosition = pos;
+            rect.localScale = Vector3.one * scale;
+        }
+        if (physicalControls.activeSelf)
+        {
+            var p = view.WorldToScreenPoint(powerCentre);
+            var size = ((RectTransform)controlsCanvas.transform).rect.size;
+            foreach (var label in controlsCanvas.GetComponentsInChildren<TMP_Text>(true))
+            {
+                var rt = label.rectTransform;
+                bool hint = label == powerHint;
+                rt.anchoredPosition = new Vector2(p.x-size.x*.5f, p.y-size.y*.5f-(hint?32f:0f));
+                rt.localScale = Vector3.one * Mathf.Clamp(scale * .7f, .35f, 1.2f);
+            }
+        }
     }
 
     private void StartApproach()
@@ -153,6 +214,8 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
         powerHint.gameObject.SetActive(false);
         powerGlow.sharedMaterial = glowOn;
         screen.sharedMaterial = screenOn;
+        crtLevel = 0f;
+        bootFlash = 0f;
         bootLine.SetActive(true);
         Enter(Phase.Boot);
         return true;
@@ -176,9 +239,9 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
         SetLight(lightLevel); // Inspector changes to lighting remain live in Play Mode.
         for (int i = 0; i < smoke.Length; i++)
         {
-            float t = smokeClock * (.12f + i * .013f) + i * 1.7f;
-            smoke[i].localPosition = smokeHome[i] + new Vector3(Mathf.Sin(t) * smokeDrift.x,
-                Mathf.Cos(t * .81f) * smokeDrift.y, 0f);
+            float t = smokeClock * (.34f + i * .029f) + i * 1.7f;
+            smoke[i].localPosition = smokeHome[i] + new Vector3((Mathf.Sin(t) + .28f * Mathf.Sin(t * 1.7f + i)) * smokeDrift.x,
+                (Mathf.Sin(t * .81f + i) + .25f * Mathf.Cos(t * 1.8f)) * smokeDrift.y, Mathf.Sin(t * .43f) * .10f);
             smoke[i].localRotation = Quaternion.Euler(0, 0, Mathf.Sin(t * .6f) * smokeRotation);
         }
 
@@ -202,17 +265,23 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
                     Cursor.visible = true;
                     physicalControls.SetActive(true);
                     powerHint.gameObject.SetActive(true);
+                    powerHint.alpha = 0f;
+                    powerGlow.sharedMaterial = glowOn;
                 }
                 break;
             case Phase.Power:
                 bool hover = HitPower(Input.mousePosition);
-                powerGlow.sharedMaterial = hover || Mathf.Sin(elapsed * 5f) > .25f ? glowOn : glowOff;
+                powerLevel = Smooth(elapsed / Mathf.Max(.05f, powerFadeSeconds)) * (hover ? 1f : .65f + .35f * Mathf.Sin(elapsed * 2f));
+                powerHint.alpha = Smooth(elapsed / Mathf.Max(.05f, powerFadeSeconds));
                 if (!qa && Input.GetMouseButtonDown(0)) TryPower(Input.mousePosition);
                 break;
             case Phase.Boot:
                 float t = Mathf.Clamp01(elapsed / Mathf.Max(.01f, bootSeconds));
-                bootLine.transform.localScale = new Vector3(Mathf.Lerp(.04f, 1f, t),
-                    Mathf.Lerp(.025f, 1f, Mathf.Clamp01((t - .2f) / .8f)), 1f);
+                crtLevel = Smooth(t);
+                powerLevel = 1f;
+                bootFlash = Mathf.Sin(t * Mathf.PI) * .65f;
+                bootLine.transform.localScale = new Vector3(Mathf.Lerp(.04f, 1f, Smooth(t)),
+                    Mathf.Lerp(.025f, 1f, Smooth((t - .2f) / .8f)), 1f);
                 if (t >= 1f)
                 {
                     bootLine.SetActive(false);
@@ -222,12 +291,16 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
                 }
                 break;
             case Phase.Title:
-                prompt.alpha = .65f + .35f * Mathf.Sin(elapsed * 3f);
-                if (!qa && Input.anyKeyDown) StartZoom();
+                titleAlpha = Smooth(elapsed / Mathf.Max(.05f, titleFadeSeconds));
+                SetAlpha(titleLabels, titleAlpha);
+                prompt.alpha = titleAlpha * (.8f + .2f * Mathf.Sin(elapsed * 2f));
+                if (!qa && Input.anyKeyDown && titleAlpha > .95f) StartZoom();
                 break;
             case Phase.Zoom:
-                if (elapsed >= zoomSeconds * .5f)
-                    foreach (var cloud in smoke) cloud.gameObject.SetActive(false);
+                float z = Mathf.Clamp01(elapsed / Mathf.Max(.1f, zoomSeconds));
+                smokeOpacity = 1f - Smooth(z);
+                titleAlpha = 1f - Smooth(z);
+                SetAlpha(titleLabels, titleAlpha);
                 if (Move(zoomSeconds, zoomCurve))
                 {
                     titleGroup.SetActive(false);
@@ -236,7 +309,14 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
                     Enter(Phase.Menu);
                 }
                 break;
+            case Phase.Menu:
+                menuAlpha = Smooth(elapsed / Mathf.Max(.05f, menuFadeSeconds));
+                SetAlpha(menuLabels, menuAlpha);
+                break;
         }
+        SetLight(lightLevel);
+        Shader.SetGlobalVector(FxId, new Vector4(smokeClock, crtLevel, bootFlash, powerLevel));
+        ProjectText();
     }
 
     private IEnumerator WaitForPhase(Phase phase, float timeout)
@@ -259,6 +339,19 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
         try
         {
             File.WriteAllBytes(Path.Combine(folder, name + ".png"), image.EncodeToPNG());
+            if (name == "04_title" || name == "06_menu")
+            {
+                var pixels = image.GetPixels32();
+                int gold = 0;
+                // Gold lettering must be visible in the central area of the CRT, not merely active in the hierarchy.
+                for (int y = image.height / 3; y < image.height * 2 / 3; y += 2)
+                    for (int x = image.width / 3; x < image.width * 2 / 3; x += 2)
+                    {
+                        var px = pixels[y * image.width + x];
+                        if (px.r > 150 && px.g > 95 && px.r > px.b + 55) gold++;
+                    }
+                Check(name == "04_title" ? "TITLE_GOLD_PIXELS" : "MENU_GOLD_PIXELS", gold > 35);
+            }
             if (name == "01_black")
             {
                 var pixels = image.GetPixels32();
@@ -285,6 +378,9 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
         Check("LIGHT_ON_BEFORE_APPROACH", lightLevel >= .99f &&
             Vector3.Distance(initialPosition, view.transform.position) < .05f);
         yield return Shot(folder, "02_reveal");
+        Vector3 smokeStart = smoke[0].localPosition;
+        yield return new WaitForSecondsRealtime(.5f);
+        Check("SMOKE_MOVES", Vector3.Distance(smokeStart, smoke[0].localPosition) > .01f);
         yield return WaitForPhase(Phase.Power, revealHoldSeconds + approachSeconds + 3f);
         Check("CAMERA_APPROACHED", Vector3.Distance(initialPosition, tvCentre.position) >
             Vector3.Distance(view.transform.position, tvCentre.position) + .1f);
@@ -297,6 +393,7 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
         yield return WaitForPhase(Phase.Title, bootSeconds + 3f);
         Check("TITLE_VISIBLE", titleGroup.activeSelf && screen.sharedMaterial == screenOn);
         Check("PROMPT", !string.IsNullOrEmpty(prompt.text));
+        yield return new WaitForSecondsRealtime(titleFadeSeconds + .15f);
         yield return Shot(folder, "04_title");
         StartZoom();
         yield return new WaitForSecondsRealtime(zoomSeconds * .45f);
@@ -309,6 +406,7 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
             new Vector3(screenWidth * .5f, screenHeight * .5f, 0));
         Check("SCREEN_FILLS_VIEWPORT", bottomLeft.z > 0 && bottomLeft.x <= 0 &&
             bottomLeft.y <= 0 && topRight.x >= 1 && topRight.y >= 1);
+        yield return new WaitForSecondsRealtime(menuFadeSeconds + .15f);
         yield return Shot(folder, "06_menu");
         int fails = report.FindAll(s => s.StartsWith("FAIL")).Count;
         report.Add("TOTAL: " + (report.Count - fails) + " PASS, " + fails + " FAIL");
