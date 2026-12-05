@@ -29,28 +29,28 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
     [Min(0f)] public float blackSeconds = 1f;
     [Min(.05f)] public float lightFadeSeconds = 6.2f;
     [Min(0f)] public float revealHoldSeconds = 1.2f;
-    [Range(0f, 3f)] public float lightIntensity = 1.30f;
-    [Range(0f, .5f)] public float ambientIntensity = .009f;
+    [Range(0f, 3f)] public float lightIntensity = 1.15f;
+    [Range(0f, .5f)] public float ambientIntensity = .008f;
     [Header("Psychological noir lighting")]
-    public Color lampTint = new Color(.78f, .90f, .86f, 1f);
-    [Range(0f, .3f)] public float lampInstability = .13f;
-    [Range(.05f, 1f)] public float lampBreathingFrequency = .23f;
-    [Range(0f, .3f)] public float lampDropDepth = .24f;
-    [Range(.01f, .2f)] public float shadowFloor = .035f;
+    public Color lampTint = new Color(.98f, .76f, .50f, 1f);
+    [Range(0f, .3f)] public float lampInstability = .10f;
+    [Range(.05f, 1f)] public float lampBreathingFrequency = .18f;
+    [Range(0f, .3f)] public float lampDropDepth = .18f;
+    [Range(.01f, .2f)] public float shadowFloor = .03f;
     [Range(0f, 2f)] public float smokeHighlight = 1.20f;
     [Range(0f, 1f)] public float foregroundSideLight = .52f;
     [Range(.05f, .35f)] public float smokeExtinction = .135f;
     [Range(0f, 1f)] public float keyEdgeHighlight = .38f;
-    public Vector3 lampPosition = new Vector3(-1.65f, 5.7f, -2.85f);
-    public Vector3 lampTarget = new Vector3(-.75f, 2.15f, -.32f);
-    [Range(10f, 100f)] public float lampAngle = 37f;
-    [Min(.05f)] public float lampIgnitionSeconds = 3.8f;
+    public Vector3 lampPosition = new Vector3(.45f, 5.65f, -2.35f);
+    public Vector3 lampTarget = new Vector3(.05f, 2.20f, -.32f);
+    [Range(10f, 100f)] public float lampAngle = 33f;
+    [Min(.05f)] public float lampIgnitionSeconds = 3.2f;
     [Min(.1f)] public float lampSwingSeconds = 5.8f;
-    [Range(0f, 4f)] public float lampSweepAmplitudeX = .16f;
-    [Range(0f, 1f)] public float lampSweepAmplitudeY = .035f;
-    [Range(.1f, 1f)] public float lampSweepFrequency = .24f;
-    [Range(0f, 2f)] public float lampSweepDamping = .46f;
-    [Range(0f, 1f)] public float lampPhysicalSwing = .035f;
+    [Range(0f, 4f)] public float lampSweepAmplitudeX = .04f;
+    [Range(0f, 1f)] public float lampSweepAmplitudeY = .01f;
+    [Range(.1f, 1f)] public float lampSweepFrequency = .18f;
+    [Range(0f, 2f)] public float lampSweepDamping = .65f;
+    [Range(0f, 1f)] public float lampPhysicalSwing = .015f;
     [Range(.01f, .20f)] public float lampEdgeSoftness = .065f;
     [Min(.1f)] public float beamLength = 12f;
     [Min(.1f)] public float beamWidth = 12f;
@@ -75,9 +75,9 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
     public Vector2 airCurrent = new Vector2(.10f, .045f);
     public float hazeFrontDepth = -2.4f;
     public float hazeNearDepth = -7.5f;
-    [Range(0f, 1f)] public float diffuseFill = .035f;
+    [Range(0f, 1f)] public float diffuseFill = .028f;
     [Range(.5f, 4f)] public float beamFeather = 2.4f;
-    [Range(0f, 3f)] public float beamIntensity = .48f;
+    [Range(0f, 3f)] public float beamIntensity = .42f;
     public AnimationCurve lightCurve = AnimationCurve.EaseInOut(0f, 0f, 1f, 1f);
     [Header("02 - Camera approach")]
     [Min(1f)] public float approachDistance = 36f;
@@ -758,7 +758,8 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
         yield return Shot(folder, "01a_light_early");
         while (lampSwingClock < lampSwingSeconds * .70f && Current == Phase.LightOn && qaClock < until) yield return null;
         yield return Shot(folder, "01b_light_unstable");
-        Check("NO_SEARCHLIGHT", maxLampOffset - minLampOffset <= .45f);
+        Check("NO_SEARCHLIGHT", maxLampOffset - minLampOffset <= .15f);
+        Check("WARM_CENTERED_KEY", Mathf.Abs(lampPosition.x - tvCentre.position.x) <= .65f && Mathf.Abs(lampTarget.x - tvCentre.position.x) <= .25f && lampTint.r > lampTint.g && lampTint.g > lampTint.b);
         while (Current == Phase.Black || Current == Phase.LightOn)
         {
             if (qaClock >= until) break;
