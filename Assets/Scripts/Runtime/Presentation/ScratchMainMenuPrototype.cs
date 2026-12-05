@@ -41,10 +41,14 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
     public float beamDepth = .85f;
     [Header("Atmospheric scattering")]
     [Range(0f, 1f)] public float hazeDensity = .38f;
-    [Range(0f, 1f)] public float dustIntensity = .70f;
+    [Range(0f, 1f)] public float dustIntensity = .60f;
     [Range(0f, 2f)] public float dustSpeed = .32f;
     [Range(0f, 1f)] public float shaftTurbulence = .68f;
-    [Range(.5f, 2f)] public float dustSize = 1.35f;
+    [Range(.5f, 2f)] public float dustSize = 1.25f;
+    [Range(0f, .25f)] public float dustPopulation = .075f;
+    [Range(0f, 1f)] public float dustScreenClear = .80f;
+    [Range(1f, 2f)] public float atmosphereEdgeFeather = 1.40f;
+    [Range(0f, 1f)] public float foregroundMist = .12f;
     [Range(0f, 1f)] public float beamIrregularity = .62f;
     [Range(0f, 1f)] public float smokeInBeam = .48f;
     public Vector2 airCurrent = new Vector2(.18f, .075f);
@@ -137,6 +141,8 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
     private static readonly int LampId = Shader.PropertyToID("_ScratchIntroLamp");
     private static readonly int TargetId = Shader.PropertyToID("_ScratchIntroTarget");
     private static readonly int BeamId = Shader.PropertyToID("_ScratchIntroBeam");
+    private static readonly int AtmospherePolishId = Shader.PropertyToID("_ScratchIntroAtmospherePolish");
+    private static readonly int ScreenRegionId = Shader.PropertyToID("_ScratchIntroScreenRegion");
     private static readonly int AirId = Shader.PropertyToID("_ScratchIntroAir");
     private static readonly int AtmosphereId = Shader.PropertyToID("_ScratchIntroAtmosphere");
     private static readonly int VolumeId = Shader.PropertyToID("_ScratchIntroVolume");
@@ -202,6 +208,8 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
         Shader.SetGlobalVector(FxId, Vector4.zero);
         Shader.SetGlobalVector(CinemaId, Vector4.zero);
         Shader.SetGlobalVector(AirId, Vector4.zero);
+        Shader.SetGlobalVector(AtmospherePolishId, Vector4.zero);
+        Shader.SetGlobalVector(ScreenRegionId, Vector4.zero);
     }
 
     private void SetLight(float amount)
@@ -220,6 +228,10 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
             dustIntensity * smokeOpacity, dustSpeed, shaftTurbulence));
         Shader.SetGlobalVector(VolumeId, new Vector4(hazeNearDepth, hazeFrontDepth, beamDepth, smokeInBeam * smokeOpacity));
         Shader.SetGlobalVector(AirId, new Vector4(airCurrent.x, airCurrent.y, beamIrregularity, dustSize));
+        Shader.SetGlobalVector(AtmospherePolishId, new Vector4(dustPopulation, dustScreenClear,
+            atmosphereEdgeFeather, foregroundMist * smokeOpacity));
+        Shader.SetGlobalVector(ScreenRegionId, new Vector4(screenCentre.position.x, screenCentre.position.y,
+            screenWidth * .5f, screenHeight * .5f));
         UpdateHazeProxy(lightShaft, beamDepth);
         UpdateHazeProxy(foregroundHaze, hazeFrontDepth);
     }
@@ -741,7 +753,7 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
         int fails = report.FindAll(s => s.StartsWith("FAIL")).Count;
         report.Add("TOTAL: " + report.FindAll(s => s.StartsWith("PASS")).Count + " PASS, " + fails + " FAIL");
         report.Add("Resolution: " + Screen.width + "x" + Screen.height);
-        report.Add("Intro: black=" + blackSeconds + "; fade=" + lightFadeSeconds + "; hold=" + revealHoldSeconds + "; distance=" + approachDistance + "; approach=" + approachSeconds + "; intensity=" + lightIntensity + "; smoke=" + smokeDensity + "; stepsHz=" + walkingFrequency + "; ambient=" + ambientIntensity + "; beam=" + beamIntensity + "; haze=" + hazeDensity + "; dust=" + dustIntensity + "; breathingHz=" + breathingFrequency + "; vignette=" + vignetteStrength + "; grain=" + filmGrain + "; smokeInBeam=" + smokeInBeam + "; beamIrregularity=" + beamIrregularity + "; dustSize=" + dustSize);
+        report.Add("Intro: black=" + blackSeconds + "; fade=" + lightFadeSeconds + "; hold=" + revealHoldSeconds + "; distance=" + approachDistance + "; approach=" + approachSeconds + "; intensity=" + lightIntensity + "; smoke=" + smokeDensity + "; stepsHz=" + walkingFrequency + "; ambient=" + ambientIntensity + "; beam=" + beamIntensity + "; haze=" + hazeDensity + "; dust=" + dustIntensity + "; breathingHz=" + breathingFrequency + "; vignette=" + vignetteStrength + "; grain=" + filmGrain + "; smokeInBeam=" + smokeInBeam + "; beamIrregularity=" + beamIrregularity + "; dustSize=" + dustSize + "; dustPopulation=" + dustPopulation + "; dustScreenClear=" + dustScreenClear + "; atmosphereEdgeFeather=" + atmosphereEdgeFeather + "; foregroundMist=" + foregroundMist);
         File.WriteAllLines(Path.Combine(folder, "report.txt"), report);
         Debug.Log("Main Menu prototype QA: " + folder + " | " + report[report.Count - 3]);
 #if UNITY_EDITOR
