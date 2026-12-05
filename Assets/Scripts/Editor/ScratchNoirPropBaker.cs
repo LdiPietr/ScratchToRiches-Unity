@@ -38,11 +38,16 @@ internal static class ScratchNoirPropBaker
 
         var walnut = MaterialAsset("Walnut - along grain", shader, 21, new Color(.26f,.148f,.072f));
         var legWood = MaterialAsset("Walnut - vertical grain", shader, 22, new Color(.23f,.128f,.059f));
-        var plastic = MaterialAsset("Moulded graphite", shader, 0, new Color(.235f,.216f,.183f));
+        var plastic = MaterialAsset("Moulded graphite", shader, 25, new Color(.235f,.216f,.183f));
         var back = MaterialAsset("Rear Bakelite", shader, 0, new Color(.15f,.14f,.12f));
         var metal = MaterialAsset("Brushed aluminium", shader, 0, new Color(.36f,.333f,.257f));
         var black = MaterialAsset("Rubber and shadow channels", shader, 0, new Color(.059f,.054f,.044f));
         var grille = MaterialAsset("Perforated speaker mesh", shader, 23, new Color(.202f,.18f,.144f));
+        var ground = MaterialAsset("Floor with baked prop contact",shader,24,new Color(.045f,.047f,.042f));
+        var ink = MaterialAsset("Warm grey control markings",shader,0,new Color(.43f,.39f,.31f));
+        const float footX=2.35f,footZ=.91f,tableZ=.25f;
+        ground.SetVector("_PropContact",new Vector4(footX,tableZ,footZ,.86f));
+        EditorUtility.SetDirty(ground);
 
         var table = ReplaceGeneratedGroup(room, "Walnut coffee table - baked");
         var details = ReplaceGeneratedGroup(tv, "CRT hardware - baked");
@@ -64,16 +69,22 @@ internal static class ScratchNoirPropBaker
             if (room.Find(support) is Transform old) old.gameObject.SetActive(false);
 
         var floor = room.Find("Floor");
-        if (floor != null) floor.localPosition = new Vector3(floor.localPosition.x,-1.34f,floor.localPosition.z);
+        if (floor != null)
+        {
+            floor.localPosition = new Vector3(floor.localPosition.x,-1.34f,floor.localPosition.z);
+            floor.GetComponent<MeshRenderer>().sharedMaterial = ground;
+        }
 
         var longRail = MeshAsset("Long apron", SoftBlock(4.41f,.235f,.14f,.035f));
         var sideRail = MeshAsset("Side apron", SoftBlock(.14f,.235f,1.50f,.035f));
         foreach (float z in new[]{-.54f,1.04f}) Make("Apron", table, new Vector3(0,.23f,z), Quaternion.identity, longRail, walnut);
         foreach (float x in new[]{-2.16f,2.16f}) Make("Apron return", table, new Vector3(x,.23f,.25f), Quaternion.identity, sideRail, walnut);
+        var pad = MeshAsset("Table felt foot",SoftBlock(.191f,.18f,.017f,.04f));
         foreach (float x in new[]{-1f,1f})
         foreach (float z in new[]{-1f,1f})
         {
-            Vector3 foot = new Vector3(x*2.35f,-1.26f,.25f+z*.91f);
+            Vector3 foot = new Vector3(x*footX,-1.253f,tableZ+z*footZ);
+            Make("Felt floor pad",table,new Vector3(foot.x,-1.257f,foot.z),horizontal,pad,black);
             Vector3 top = new Vector3(x*2.11f,.29f,.25f+z*.69f);
             float length = Vector3.Distance(top,foot);
             Quaternion angle = Quaternion.FromToRotation(Vector3.forward,(top-foot).normalized);
@@ -116,11 +127,25 @@ internal static class ScratchNoirPropBaker
             new Slice(-.09f,.204f,.204f,.102f), new Slice(-.028f,.226f,.226f,.113f),
             new Slice(.045f,.242f,.242f,.121f)));
         var dialMark = MeshAsset("Inset dial index", SoftBlock(.022f,.048f,.014f,.009f));
-        foreach (float x in new[]{1.35f,1.65f})
+        var dialTick = MeshAsset("CRT tuning scale tick",SoftBlock(.008f,.018f,.006f,.003f));
+        for(int i=0;i<2;++i)
         {
-            Make("Tuning dial", details, new Vector3(x,1.58f,-1.019f), Quaternion.identity, dial, plastic);
-            Make("Tuning index", details, new Vector3(x+.017f,1.63f,-1.126f),
+            float x=i==0?1.34f:1.67f;
+            float radius=i==0?.168f:.128f;
+            float size=i==0?1f:.79f;
+            var knob=Make("Tuning dial",details,new Vector3(x,1.58f,-1.019f),Quaternion.identity,dial,plastic);
+            knob.localScale=new Vector3(size,size,size);
+            Make("Tuning index",details,new Vector3(x+.017f*size,1.58f+.050f*size,-1.019f-.107f*size),
                 Quaternion.Euler(0,0,-18),dialMark,metal);
+            for (int j=0;j<5;++j)
+            {
+                float angle=(-54+27*j)*Mathf.Deg2Rad;
+                Make("Scale graduation",details,new Vector3(x+Mathf.Sin(angle)*radius,1.58f+Mathf.Cos(angle)*radius,-.965f),
+                    Quaternion.Euler(0,0,-angle*Mathf.Rad2Deg),dialTick,ink);
+            }
+            string legend=i==0?"CH":"VOL";
+            Make(legend+" legend",details,new Vector3(x,1.58f-radius-.024f,-.968f),Quaternion.identity,
+                MeshAsset("CRT legend "+legend,Legend(legend)),ink);
         }
         Make("Small satin lower trim",details,new Vector3(-.72f,.752f,-.965f),Quaternion.identity,
             MeshAsset("Satin CRT badge",SoftBlock(.49f,.077f,.033f,.023f)),metal);
@@ -144,13 +169,45 @@ internal static class ScratchNoirPropBaker
         return group;
     }
 
-    private static void Make(string name,Transform parent,Vector3 position,Quaternion rotation,Mesh mesh,Material mat)
+    private static Mesh Legend(string text)
+    {
+        const float unit=.008f;
+        var vertices=new List<Vector3>(); var indices=new List<int>();
+        for(int i=0;i<text.Length;++i)
+        {
+            string glyph=text[i] switch
+            {
+                'C' => "111100100100111",
+                'H' => "101101111101101",
+                'V' => "101101101101010",
+                'O' => "111101101101111",
+                'L' => "100100100100111",
+                _ => "000000000000000"
+            };
+            for(int j=0;j<glyph.Length;++j)
+            {
+                if(glyph[j]!='1') continue;
+                float x=(i*4+j%3-(text.Length*4-1)*.5f)*unit, y=(4-j/3-2.5f)*unit;
+                int a=vertices.Count;
+                vertices.Add(new Vector3(x,y,0)); vertices.Add(new Vector3(x,y+unit,0));
+                vertices.Add(new Vector3(x+unit,y+unit,0)); vertices.Add(new Vector3(x+unit,y,0));
+                indices.Add(a); indices.Add(a+1); indices.Add(a+2);
+                indices.Add(a); indices.Add(a+2); indices.Add(a+3);
+            }
+        }
+        var mesh=new Mesh();mesh.SetVertices(vertices);mesh.SetTriangles(indices,0);
+        mesh.RecalculateNormals();mesh.RecalculateBounds();
+        return mesh;
+    }
+
+    private static Transform Make(string name,Transform parent,Vector3 position,Quaternion rotation,Mesh mesh,Material mat)
     {
         var go=new GameObject(name,typeof(MeshFilter),typeof(MeshRenderer));
         go.transform.SetParent(parent,false);
         go.transform.localPosition=position;
         go.transform.localRotation=rotation;
         Assign(go.transform,mesh,mat);
+        return go.transform;
     }
 
     private static void Assign(Transform item,Mesh mesh,Material mat)

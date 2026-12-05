@@ -6,6 +6,7 @@ Shader "Scratchaholic/Prototype CRT Surface"
         _Mode ("Surface mode", Float) = 0
         _SurfaceDetail ("Surface detail", Range(0,1)) = .65
         [Toggle] _ZWrite ("Write depth", Float) = 1
+        _PropContact ("Prop contact layout", Vector) = (0,0,0,0)
     }
     SubShader
     {
@@ -22,6 +23,7 @@ Shader "Scratchaholic/Prototype CRT Surface"
             #include "UnityCG.cginc"
             fixed4 _Color;
             float _Mode, _SurfaceDetail;
+            float4 _PropContact;
             float _ScratchIntroActive, _ScratchIntroHandoff;
             float4 _ScratchIntroLighting, _ScratchIntroLamp, _ScratchIntroTarget, _ScratchIntroFx, _ScratchIntroBeam;
             float4 _ScratchIntroAtmosphere, _ScratchIntroVolume, _ScratchIntroCRT, _ScratchIntroCinema, _ScratchIntroAir;
@@ -167,7 +169,7 @@ Shader "Scratchaholic/Prototype CRT Surface"
                 float3 l=normalize(lampData.xyz-i.world);
                 float3 lampAxis=normalize(targetData.xyz-lampData.xyz);
                 float cone=smoothstep(targetData.w-softness,targetData.w+softness*.35,dot(-l,lampAxis));
-                if(_Mode<.5 || (_Mode>=20.5 && _Mode<23.5)) {
+                if(_Mode<.5 || (_Mode>=20.5 && _Mode<25.5)) {
                     float3 n=normalize(i.normal);
                     float3 v=normalize(_WorldSpaceCameraPos-i.world);
                     float ndl=saturate(dot(n,l));
@@ -201,6 +203,25 @@ Shader "Scratchaholic/Prototype CRT Surface"
                         float edge=saturate(min(min(uv.x,1-uv.x),min(uv.y,1-uv.y))*22);
                         baseTone*=lerp(.43,.11+.89*weave,edge);
                         spec*=.12+.55*weave;
+                    }
+                    if(_Mode>=23.5 && _Mode<24.5) {
+                        // Baked contact response on the floor only; no scene light or moving shadow.
+                        float2 rel=i.world.xz-float2(0,_PropContact.y);
+                        float2 nearest=abs(rel)-_PropContact.xz;
+                        float2 feet=nearest/float2(.21,.23);
+                        float under=exp(-dot(rel/float2(2.22,1.10),rel/float2(2.22,1.10))*1.65)*.32;
+                        float contact=exp(-dot(feet,feet)*1.75)*_PropContact.w;
+                        float occlusion=1-saturate(under+contact);
+                        lit*=occlusion;
+                        spec*=occlusion;
+                        rim*=occlusion;
+                    }
+                    if(_Mode>=24.5 && _Mode<25.5) {
+                        float2 surface=i.world.xy+float2(i.world.z*.38,i.world.z*.17);
+                        float stipple=noise(surface*92.0)-.5;
+                        float patina=noise(surface*3.1)-.5;
+                        baseTone*=1+.09*stipple+.14*patina;
+                        spec*=.83+.18*patina;
                     }
                     float3 shaded=max(0,baseTone*(lit+grain)*noir.rgb+noir.rgb*(spec+rim));
                     return fixed4(shaded*lighting.x,1);
