@@ -17,15 +17,23 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
     public GameObject titleGroup, menuGroup, bootLine, scanlines;
     public TMP_Text prompt, powerHint;
     public Transform[] smoke;
+    public Transform lightShaft;
     [Header("01 - Opening and light")]
     [Min(0f)] public float blackSeconds = 1f;
-    [Min(.05f)] public float lightFadeSeconds = 2.4f;
+    [Min(.05f)] public float lightFadeSeconds = 4.5f;
     [Min(0f)] public float revealHoldSeconds = 1.2f;
     [Range(0f, 3f)] public float lightIntensity = 1.35f;
     [Range(0f, .5f)] public float ambientIntensity = .055f;
     public Vector3 lampPosition = new Vector3(-2.3f, 5.9f, -2.5f);
     public Vector3 lampTarget = new Vector3(0f, 1.75f, -.32f);
     [Range(10f, 100f)] public float lampAngle = 53f;
+    public Vector3 lampStartTarget = new Vector3(-3.8f, 4.1f, -.32f);
+    [Range(5f, 100f)] public float lampStartAngle = 16f;
+    [Range(.01f, .20f)] public float lampEdgeSoftness = .045f;
+    [Min(.1f)] public float beamLength = 6.4f;
+    [Min(.1f)] public float beamWidth = 4.1f;
+    public float beamDepth = .85f;
+    public AnimationCurve lampSweepCurve = AnimationCurve.EaseInOut(0f, 0f, 1f, 1f);
     [Range(0f, 3f)] public float beamIntensity = 1.65f;
     public AnimationCurve lightCurve = AnimationCurve.EaseInOut(0f, 0f, 1f, 1f);
     [Header("02 - Camera approach")]
@@ -35,6 +43,12 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
     [Min(.1f)] public float approachSeconds = 6.5f;
     [Range(1.02f, 2f)] public float framingPadding = 1.12f;
     public AnimationCurve approachCurve = AnimationCurve.EaseInOut(0f, 0f, 1f, 1f);
+    [Header("Human camera movement")]
+    public Vector2 walkingArc = new Vector2(1.25f, -.24f);
+    [Min(0f)] public float walkingFrequency = 1.45f;
+    public Vector2 walkingSway = new Vector2(.13f, .075f);
+    public Vector3 walkingRotation = new Vector3(.38f, .55f, .55f);
+    [Range(0f, 1f)] public float walkingIrregularity = .35f;
     [Header("03 - Smoke")]
     [Range(0f, 3f)] public float smokeDensity = 1.15f;
     [Range(0f, 3f)] public float smokeSpeed = 1.6f;
@@ -55,7 +69,11 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
     private Quaternion rotationFrom, rotationTo;
     private Vector3[] smokeHome;
     private bool qa;
-    private float lightLevel;
+    private float lightLevel, lightSweep;
+    private Vector3 activeLampTarget;
+    private float activeLampAngle;
+    private Vector3 lastApproachBase;
+    private float maxApproachDeviation;
     private GameObject physicalControls;
     private float smokeClock;
     private float smokeOpacity = 1f, crtLevel, bootFlash, powerLevel;
@@ -68,6 +86,7 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
     private static readonly int LightingId = Shader.PropertyToID("_ScratchIntroLighting");
     private static readonly int LampId = Shader.PropertyToID("_ScratchIntroLamp");
     private static readonly int TargetId = Shader.PropertyToID("_ScratchIntroTarget");
+    private static readonly int BeamId = Shader.PropertyToID("_ScratchIntroBeam");
     private static readonly int ActiveId = Shader.PropertyToID("_ScratchIntroActive");
     private bool oldCursor;
     private readonly List<string> report = new List<string>();
@@ -105,6 +124,7 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
         view.transform.position = tvCentre.position + new Vector3(startOffset.x, startOffset.y, -approachDistance);
         view.transform.LookAt(tvCentre.position);
         Shader.SetGlobalFloat(ActiveId, 1f);
+        lightSweep = 0f;
         SetLight(0f);
         Shader.SetGlobalVector(FxId, Vector4.zero);
         Enter(Phase.Black);
@@ -127,7 +147,24 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
         lightLevel = Mathf.Clamp01(amount);
         Shader.SetGlobalVector(LightingId, new Vector4(lightLevel, lightIntensity, smokeDensity * smokeOpacity, beamIntensity * smokeOpacity));
         Shader.SetGlobalVector(LampId, new Vector4(lampPosition.x, lampPosition.y, lampPosition.z, ambientIntensity));
-        Shader.SetGlobalVector(TargetId, new Vector4(lampTarget.x, lampTarget.y, lampTarget.z, Mathf.Cos(lampAngle * Mathf.Deg2Rad * .5f)));
+        activeLampTarget = Vector3.Lerp(lampStartTarget, lampTarget, lightSweep);
+        activeLampAngle = Mathf.Lerp(lampStartAngle, lampAngle, lightSweep);
+        Shader.SetGlobalVector(TargetId, new Vector4(activeLampTarget.x, activeLampTarget.y, activeLampTarget.z,
+            Mathf.Cos(activeLampAngle * Mathf.Deg2Rad * .5f)));
+        Shader.SetGlobalVector(BeamId, new Vector4(lampEdgeSoftness, 0f, 0f, 0f));
+        // The authored beam card follows the same moving light axis as the surface shading.
+        if (lightShaft != null)
+        {
+            Vector2 axis = new Vector2(activeLampTarget.x - lampPosition.x, activeLampTarget.y - lampPosition.y);
+            if (axis.sqrMagnitude < .0001f) axis = Vector2.down;
+            axis.Normalize();
+            lightShaft.position = new Vector3(lampPosition.x + axis.x * beamLength * .5f,
+                lampPosition.y + axis.y * beamLength * .5f, beamDepth);
+            lightShaft.rotation = Quaternion.FromToRotation(Vector3.up, new Vector3(-axis.x, -axis.y, 0f));
+            float widthRatio = Mathf.Tan(activeLampAngle * Mathf.Deg2Rad * .5f) /
+                Mathf.Max(.01f, Mathf.Tan(lampAngle * Mathf.Deg2Rad * .5f));
+            lightShaft.localScale = new Vector3(beamWidth * widthRatio, beamLength, 1f);
+        }
     }
 
     private static float Smooth(float value)
@@ -197,8 +234,26 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
     {
         float t = Mathf.Clamp01(elapsed / Mathf.Max(.01f, duration));
         float ease = t >= 1f ? 1f : curve == null ? t * t * (3f - 2f * t) : Mathf.Clamp01(curve.Evaluate(t));
-        view.transform.SetPositionAndRotation(Vector3.Lerp(from, to, ease),
-            Quaternion.Slerp(rotationFrom, rotationTo, ease));
+        Vector3 position = Vector3.Lerp(from, to, ease);
+        Quaternion rotation = Quaternion.Slerp(rotationFrom, rotationTo, ease);
+        if (Current == Phase.Approach && t < 1f)
+        {
+            // Arc is independent of the footstep motion. All offsets vanish at both ends.
+            float envelope = Mathf.Sin(Mathf.PI * t);
+            float stepEnvelope = Smooth(t / .12f) * Smooth((1f - t) / .16f);
+            float phase = elapsed * walkingFrequency * Mathf.PI * 2f;
+            float irregular = Mathf.Sin(phase * .37f + .8f) * walkingIrregularity;
+            float sway = Mathf.Sin(phase * .5f + irregular);
+            float bob = Mathf.Sin(phase + irregular);
+            lastApproachBase = position;
+            position += new Vector3(walkingArc.x * envelope + walkingSway.x * sway * stepEnvelope,
+                walkingArc.y * envelope + walkingSway.y * bob * stepEnvelope, 0f);
+            maxApproachDeviation = Mathf.Max(maxApproachDeviation, Vector3.Distance(lastApproachBase, position));
+            rotation = Quaternion.LookRotation(tvCentre.position - position, Vector3.up) *
+                Quaternion.Euler(walkingRotation.x * bob * stepEnvelope,
+                    walkingRotation.y * sway * stepEnvelope, walkingRotation.z * sway * stepEnvelope);
+        }
+        view.transform.SetPositionAndRotation(position, rotation);
         return t >= 1f;
     }
 
@@ -251,6 +306,7 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
                 break;
             case Phase.LightOn:
                 float fade = Mathf.Clamp01(elapsed / Mathf.Max(.05f, lightFadeSeconds));
+                lightSweep = fade >= 1f ? 1f : Mathf.Clamp01(lampSweepCurve == null ? Smooth(fade) : lampSweepCurve.Evaluate(fade));
                 SetLight(fade >= 1f ? 1f : lightCurve == null ? fade : lightCurve.Evaluate(fade));
                 if (fade >= 1f) Enter(Phase.RevealHold);
                 break;
@@ -382,19 +438,36 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
         // Hold the first frame for capture even when blackSeconds is set to zero.
         Check("INITIAL_LIGHT_OFF", Current == Phase.Black && lightLevel == 0f);
         yield return Shot(folder, "01_black");
+        Vector3 initialLampTarget = activeLampTarget;
         float until = Time.realtimeSinceStartup + blackSeconds + lightFadeSeconds + 3f;
+        while (lightSweep < .18f && Time.realtimeSinceStartup < until) yield return null;
+        yield return Shot(folder, "01a_light_early");
         while (lightLevel < .45f && Time.realtimeSinceStartup < until) yield return null;
         Check("GRADUAL_LIGHT_SAMPLE", lightFadeSeconds < .2f || (lightLevel > 0f && lightLevel < 1f));
+        Check("LIGHT_SWEEP_MOVES", Vector3.Distance(lampStartTarget, lampTarget) < .001f || Vector3.Distance(activeLampTarget, initialLampTarget) > .05f);
         yield return Shot(folder, "01b_light_mid");
-        while (lightLevel < .99f && Time.realtimeSinceStartup < until) yield return null;
+        while (Current == Phase.Black || Current == Phase.LightOn)
+        {
+            if (Time.realtimeSinceStartup >= until) break;
+            yield return null;
+        }
         Check("LIGHT_ON_BEFORE_APPROACH", lightLevel >= .99f &&
             Vector3.Distance(initialPosition, view.transform.position) < .05f);
+        Check("LIGHT_SWEEP_FINAL", Vector3.Distance(activeLampTarget, lampTarget) < .10f && Mathf.Abs(activeLampAngle - lampAngle) < 1f);
         yield return Shot(folder, "02_reveal");
         Vector3 smokeStart = smoke[0].localPosition;
         yield return new WaitForSecondsRealtime(.5f);
         Check("SMOKE_MOVES", Vector3.Distance(smokeStart, smoke[0].localPosition) > .01f);
         yield return Shot(folder, "02b_smoke_motion");
+        float walkDeadline = Time.realtimeSinceStartup + revealHoldSeconds + approachSeconds + 3f;
+        while (Current != Phase.Approach && Time.realtimeSinceStartup < walkDeadline) yield return null;
+        while (Current == Phase.Approach && elapsed < approachSeconds * .33f && Time.realtimeSinceStartup < walkDeadline) yield return null;
+        yield return Shot(folder, "02c_walk_early");
+        while (Current == Phase.Approach && elapsed < approachSeconds * .67f && Time.realtimeSinceStartup < walkDeadline) yield return null;
+        yield return Shot(folder, "02d_walk_late");
         yield return WaitForPhase(Phase.Power, revealHoldSeconds + approachSeconds + 3f);
+        Check("HUMAN_CAMERA_PATH", (walkingArc.sqrMagnitude + walkingSway.sqrMagnitude < .0001f) || maxApproachDeviation > .01f);
+        Check("CAMERA_SETTLES", Quaternion.Angle(view.transform.rotation, Quaternion.identity) < .05f);
         Check("CAMERA_APPROACHED", Vector3.Distance(initialPosition, tvCentre.position) >
             Vector3.Distance(view.transform.position, tvCentre.position) + .1f);
         Check("OFF_SCREEN", screen.sharedMaterial == screenOff && !titleGroup.activeSelf);
