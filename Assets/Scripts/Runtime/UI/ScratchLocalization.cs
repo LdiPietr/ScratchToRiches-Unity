@@ -163,6 +163,10 @@ public static partial class ScratchLocalization
             }
             if(!string.IsNullOrEmpty(entry.description))table[entry.description]=copy[1];
         }
+        // Ticket names are Italian brand names in every locale. Reassert these
+        // identities after catalog entries so future skill copy cannot override them.
+        foreach(string ticketName in new[]{"CLASSICO","FORTUNATO","DORATO","DIAMANTE"})
+            table[ticketName]=ticketName;
         // Longest match first. A single pass cannot translate its own output.
         var alternatives=table.Keys.OrderByDescending(k=>k.Length).Select(k=>
             (char.IsLetterOrDigit(k[0])?@"(?<![\p{L}\p{N}_])":"")+Regex.Escape(k)+
