@@ -185,7 +185,7 @@ Shader "Scratchaholic/Prototype CRT Surface"
                 float3 l=normalize(lampData.xyz-i.world);
                 float3 lampAxis=normalize(targetData.xyz-lampData.xyz);
                 float cone=smoothstep(targetData.w-softness,targetData.w+softness*.35,dot(-l,lampAxis));
-                if(_Mode<.5 || (_Mode>=20.5 && _Mode<25.5)) {
+                if(_Mode<.5 || (_Mode>=20.5 && _Mode<28.5)) {
                     float3 n=normalize(i.normal);
                     float3 v=normalize(_WorldSpaceCameraPos-i.world);
                     float ndl=saturate(dot(n,l));
@@ -205,10 +205,10 @@ Shader "Scratchaholic/Prototype CRT Surface"
                         float along=_Mode<21.5?i.world.x:i.world.y;
                         float across=_Mode<21.5?i.world.z+i.world.y*.6:i.world.x+i.world.z*.25;
                         float warp=noise(float2(along*.95,across*4.2))*.29;
-                        float fine=sin((across+warp)*74.0);
+                        float fine=sin((across+warp*.74)*63.0);
                         float broad=noise(float2(along*.6,across*11.5));
                         float pores=smoothstep(.70,.95,noise(float2(along*29,across*115)));
-                        baseTone*=.73+.34*broad+.13*fine-.13*pores;
+                        baseTone*=.84+.24*broad+.062*fine-.10*pores;
                         spec*=.83;
                     }
                     if(_Mode>=22.5 && _Mode<23.5) {
@@ -226,6 +226,11 @@ Shader "Scratchaholic/Prototype CRT Surface"
                         float under=exp(-dot(rel/float2(2.22,1.10),rel/float2(2.22,1.10))*1.65)*.32;
                         float contact=exp(-dot(feet,feet)*1.75)*_PropContact.w;
                         float occlusion=1-saturate(under+contact);
+                        float plank=abs(frac(i.world.x*1.35+.17)-.5);
+                        float join=smoothstep(.472,.497,plank);
+                        baseTone*=.90+.17*noise(float2(floor(i.world.x*1.35+.17),i.world.z*.41))-.13*join;
+                        float rearBounce=exp(-dot((i.world.xz-float2(0,2.55))/float2(5.5,2.6),(i.world.xz-float2(0,2.55))/float2(5.5,2.6)));
+                        lit+=rearBounce*.030;
                         lit*=occlusion;
                         spec*=occlusion;
                         rim*=occlusion;
@@ -237,6 +242,32 @@ Shader "Scratchaholic/Prototype CRT Surface"
                         baseTone*=1+.09*stipple+.14*patina;
                         spec*=.83+.18*patina;
                     }
+                    if(_Mode>=25.5 && _Mode<27.5)
+                    {
+                        // Only the actual rear set receives this pool of bounced light.
+                        float2 wallUV=(i.world.xy-float2(-3.05,1.88))*float2(.19,.35);
+                        float pool=exp(-dot(wallUV,wallUV));
+                        float falloff=smoothstep(-1.35,-.65,i.world.y)*(1-smoothstep(3.35,6.45,i.world.y));
+                        float mottling=.87+.25*noise(i.world.xy*1.84)+.075*noise(i.world.xy*44.0);
+                        float panelLine=_Mode<26.5 ? 1 : .78+.27*noise(i.world.xy*float2(2.4,10.5));
+                        float penumbra=smoothstep(.22,.62,noise(float2(i.world.x*.48+i.world.y*.59,1.31)));
+                        float shade=(.018+(.365+.061*penumbra)*pool*falloff)*mottling*panelLine;
+                        if(i.world.z<3.26 && _Mode<26.5) shade*=.64;
+                        return fixed4(baseTone*shade*float3(1,.95,.85)*lighting.x,1);
+                    }
+                    if(_Mode>=27.5)
+                    {
+                        float brush=noise(float2(i.world.x*21.0+i.world.z*8.0,i.world.y*270.0))-.5;
+                        float glint=pow(saturate(dot(n,normalize(l+v))),10);
+                        spec=spec*.50+glint*cone*(.052+.035*brush);
+                        rim*=1.24;
+                        baseTone*=.87+.22*brush;
+                    }
+                    // Warm reflection off the tabletop, confined to the actual right-hand control bay.
+                    float2 keyBounce=(i.world.xy-float2(1.60,1.46))/float2(.43,1.18);
+                    float onBay=smoothstep(1.19,1.33,i.world.x)*(1-smoothstep(1.94,2.06,i.world.x));
+                    float bounced=.23*exp(-dot(keyBounce,keyBounce))*onBay * (1-smoothstep(-.86,-.73,i.world.z));
+                    lit+=bounced*saturate(-n.z*.55+.45);
                     float3 shaded=max(0,baseTone*(lit+grain)*noir.rgb+noir.rgb*(spec+rim));
                     return fixed4(shaded*lighting.x,1);
                 }

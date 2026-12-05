@@ -141,7 +141,8 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
     private bool qaReady;
     private float handoffCover;
     private bool handoffStarted;
-    private const float HandoffSeconds = .28f;
+    private const float HandoffSeconds = .16f;
+    private AsyncOperation preloadedMenu;
     private const string GameScenePath = "Assets/Scenes/ScratchToRiches.unity";
     private float qaClock;
 #if UNITY_EDITOR
@@ -169,6 +170,7 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
     private float smokeOpacity = 1f, crtLevel, bootFlash, powerLevel;
     private float titleAlpha, menuAlpha;
     private TMP_Text[] titleLabels, menuLabels;
+    private CanvasGroup titleOrnament;
     private Canvas screenCanvas, controlsCanvas;
     private RectTransform titleRect, menuRect;
     private Vector3 powerCentre;
@@ -200,7 +202,7 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
         oldCursor = Cursor.visible;
         Cursor.visible = false;
         bool english = ScratchLocalization.English;
-        prompt.text = english ? "PRESS ANY KEY TO START" : "PREMI UN TASTO PER INIZIARE";
+        prompt.text = english ? "PRESS ANY KEY" : "PREMI UN TASTO";
         powerHint.text = english ? "SWITCH ON" : "ACCENDI";
         titleGroup.SetActive(false);
         menuGroup.SetActive(false);
@@ -215,9 +217,11 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
         titleRect = (RectTransform)titleGroup.transform;
         menuRect = (RectTransform)menuGroup.transform;
         titleLabels = titleGroup.GetComponentsInChildren<TMP_Text>(true);
+        titleOrnament = titleGroup.transform.Find("CRT typographic rule")?.GetComponent<CanvasGroup>();
         menuLabels = menuGroup.GetComponentsInChildren<TMP_Text>(true);
         powerCentre = powerButton.bounds.center;
         SetAlpha(titleLabels, 0f);
+        if (titleOrnament != null) titleOrnament.alpha = 0f;
         SetAlpha(menuLabels, 0f);
         physicalControls.SetActive(false);
         view.backgroundColor = Color.black;
@@ -522,6 +526,15 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
         float distance = Mathf.Min(screenHeight * .5f / half,
             screenWidth * .5f / (half * view.aspect)) * .90f;
         Begin(Phase.Zoom, screenCentre.position + Vector3.back * distance, Quaternion.identity);
+        if (!qa)
+        {
+            int scene = SceneUtility.GetBuildIndexByScenePath(GameScenePath);
+            if (scene >= 0)
+            {
+                preloadedMenu = SceneManager.LoadSceneAsync(scene, LoadSceneMode.Single);
+                if (preloadedMenu != null) preloadedMenu.allowSceneActivation = false;
+            }
+        }
         menuGroup.SetActive(true);
         SetAlpha(menuLabels, 0f);
     }
@@ -597,6 +610,7 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
                 float settle = 1f - titleAlpha;
                 titleAlpha *= 1f - crtFlicker * settle * (.5f + .5f * Mathf.Sin(elapsed * 53f));
                 SetAlpha(titleLabels, titleAlpha);
+                if (titleOrnament != null) titleOrnament.alpha = titleAlpha;
                 prompt.alpha = titleAlpha * (.8f + .2f * Mathf.Sin(elapsed * 2f));
                 if (!qa && titleAlpha > .95f &&
                     (Input.anyKeyDown || (Input.touchCount > 0 && Input.GetTouch(0).phase == TouchPhase.Began))) StartZoom();
@@ -610,6 +624,7 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
                 if (!qa) handoffCover = Smooth((z - .84f) / .16f) * .68f;
                 SetAlpha(menuLabels, menuAlpha);
                 SetAlpha(titleLabels, titleAlpha);
+                if (titleOrnament != null) titleOrnament.alpha = titleAlpha;
                 foreach (var label in controlsCanvas.GetComponentsInChildren<TMP_Text>(true))
                     label.alpha = titleAlpha;
                 if (Move(zoomSeconds, zoomCurve))
@@ -656,7 +671,10 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
             yield break;
         }
         ScratchOptionsMenu.RequestStartupTitle();
-        SceneManager.LoadSceneAsync(gameScene, LoadSceneMode.Single);
+        if (preloadedMenu != null)
+            preloadedMenu.allowSceneActivation = true;
+        else
+            SceneManager.LoadSceneAsync(gameScene, LoadSceneMode.Single);
     }
 
     private IEnumerator WaitQA(float seconds)
@@ -837,6 +855,8 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
         while (Current == Phase.Approach && elapsed < approachStartDelay + approachSeconds * .67f && qaClock < walkDeadline) yield return null;
         yield return Shot(folder, "02d_walk_late");
         yield return WaitForPhase(Phase.Power, revealHoldSeconds + approachStartDelay + approachSeconds + 3f);
+        report.Add("First interaction at: " + qaClock.ToString("F2") + " s");
+        Check("FIRST_INPUT_IN_9_TO_11_SECONDS", Current == Phase.Power && qaClock >= 9f && qaClock <= 11f);
         Check("APPROACH_DELAY_STILL", delayDisplacement < .01f);
         Check("APPROACH_START_IS_SLOW", earlyApproachProgress >= 0f && earlyApproachProgress <= .22f);
         Check("APPARENT_PROGRESS_HALF_OK", apparentMidProgress >= .40f && apparentMidProgress <= .55f);

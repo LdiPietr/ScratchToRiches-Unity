@@ -40,7 +40,7 @@ internal static class ScratchNoirPropBaker
         var legWood = MaterialAsset("Walnut - vertical grain", shader, 22, new Color(.23f,.128f,.059f));
         var plastic = MaterialAsset("Moulded graphite", shader, 25, new Color(.235f,.216f,.183f));
         var back = MaterialAsset("Rear Bakelite", shader, 0, new Color(.13f,.119f,.104f));
-        var metal = MaterialAsset("Brushed aluminium", shader, 0, new Color(.36f,.333f,.257f));
+        var metal = MaterialAsset("Brushed aluminium", shader, 28, new Color(.36f,.333f,.257f));
         var black = MaterialAsset("Rubber and shadow channels", shader, 0, new Color(.059f,.054f,.044f));
         var grille = MaterialAsset("Perforated speaker mesh", shader, 23, new Color(.171f,.158f,.131f));
         var cabinetWood = MaterialAsset("Dark walnut CRT veneer",shader,21,new Color(.214f,.137f,.079f));
@@ -51,6 +51,32 @@ internal static class ScratchNoirPropBaker
         ground.SetVector("_PropContact",new Vector4(footX,tableZ,footZ,.86f));
         EditorUtility.SetDirty(ground);
 
+        var plaster = MaterialAsset("Noir plaster with soft falloff",shader,26,new Color(.185f,.145f,.128f));
+        var wallWood = MaterialAsset("Noir lower wall and trim",shader,27,new Color(.174f,.123f,.083f));
+        var architecture=ReplaceGeneratedGroup(room,"Room architecture - baked");
+        var rearWall=room.Find("Rear wall");
+        if(rearWall==null) throw new InvalidOperationException("Missing authored rear wall.");
+        var wall=MeshAsset("Noir room wall block",SoftBlock(23f,9.20f,.30f,.065f));
+        Assign(rearWall,wall,plaster);
+        rearWall.localPosition=new Vector3(0,3.34f,3.52f);
+        rearWall.localScale=Vector3.one;
+        Make("Dark timber wainscot",architecture,new Vector3(0,-.478f,3.31f),Quaternion.identity,
+            MeshAsset("Noir timber lower wall",SoftBlock(22.7f,1.56f,.12f,.033f)),wallWood);
+        var wallTrim=MeshAsset("Noir wall rails",SoftBlock(22.72f,.107f,.14f,.023f));
+        Make("Chair rail",architecture,new Vector3(0,.35f,3.265f),Quaternion.identity,wallTrim,wallWood);
+        Make("Skirting rail",architecture,new Vector3(0,-1.185f,3.25f),Quaternion.identity,wallTrim,wallWood);
+        var stile=MeshAsset("Noir raised wall panel seam",SoftBlock(.055f,1.39f,.075f,.013f));
+        foreach(float x in new[]{-7.9f,-5.7f,-3.5f,-1.3f,.9f,3.1f,5.3f,7.5f})
+            Make("Wainscot stile",architecture,new Vector3(x,-.45f,3.225f),Quaternion.identity,stile,wallWood);
+        var frame=MeshAsset("Noir off-axis wall frame",SoftBlock(1.62f,4.14f,.105f,.034f));
+        var blank=MeshAsset("Noir off-axis wall inset",SoftBlock(1.46f,3.97f,.06f,.018f));
+        Make("Closed wall panel frame",architecture,new Vector3(-4.84f,1.66f,3.29f),Quaternion.identity,frame,wallWood);
+        Make("Closed wall panel inset",architecture,new Vector3(-4.84f,1.66f,3.227f),Quaternion.identity,blank,plaster);
+        var insetTrim=MeshAsset("Noir door inset edging",SoftBlock(1.16f,.064f,.05f,.015f));
+        Make("Door recessed joint upper",architecture,new Vector3(-4.84f,2.57f,3.189f),Quaternion.identity,insetTrim,wallWood);
+        Make("Door recessed joint lower",architecture,new Vector3(-4.84f,.67f,3.189f),Quaternion.identity,insetTrim,wallWood);
+        Make("Muted door handle",architecture,new Vector3(-4.30f,1.06f,3.169f),Quaternion.identity,
+            MeshAsset("Noir door handle bar",SoftBlock(.175f,.044f,.058f,.016f)),metal);
         var table = ReplaceGeneratedGroup(room, "Walnut coffee table - baked");
         var details = ReplaceGeneratedGroup(tv, "CRT hardware - baked");
         var tabletop = room.Find("Tabletop");
@@ -73,7 +99,8 @@ internal static class ScratchNoirPropBaker
         var floor = room.Find("Floor");
         if (floor != null)
         {
-            floor.localPosition = new Vector3(floor.localPosition.x,-1.34f,floor.localPosition.z);
+            floor.localPosition = new Vector3(0,-1.34f,-12.3f);
+            floor.localScale = new Vector3(24f,.15f,32f);
             floor.GetComponent<MeshRenderer>().sharedMaterial = ground;
         }
 
@@ -109,7 +136,57 @@ internal static class ScratchNoirPropBaker
         director.lampTarget = new Vector3(-.10f,2.20f,-.65f);
         director.lampAngle = 35.2f;
         director.smokeSourceStrength = .98f;
-
+        director.blackSeconds=.65f;
+        director.lightFadeSeconds=2.80f;
+        director.lampIgnitionSeconds=2.20f;
+        director.lampSwingSeconds=2.60f;
+        director.revealHoldSeconds=.52f;
+        director.approachStartDelay=.18f;
+        director.approachDistance=24.6f;
+        director.approachSeconds=6.05f;
+        director.approachCurve=new AnimationCurve(
+            new Keyframe(0f,0f,0f,0f),new Keyframe(.10f,.025f,.65f,.65f),
+            new Keyframe(.20f,.165f,2f,2f),new Keyframe(.35f,.545f,2.4f,2.4f),
+            new Keyframe(.50f,.85f,.95f,.95f),new Keyframe(.70f,.958f,.28f,.28f),
+            new Keyframe(.88f,.991f,.10f,.10f),new Keyframe(1f,1f,0f,0f));
+        director.zoomSeconds=2.10f;
+        var wordmark=director.titleGroup.transform.Find("Scratchaholic title").GetComponent<TMPro.TMP_Text>();
+        wordmark.text="Scratchaholic!";
+        wordmark.fontSize=67f;
+        wordmark.fontStyle=TMPro.FontStyles.Bold;
+        wordmark.characterSpacing=3.5f;
+        wordmark.rectTransform.anchoredPosition=new Vector2(0,26f);
+        wordmark.rectTransform.sizeDelta=new Vector2(800f,142f);
+        director.prompt.fontSize=25f;
+        director.prompt.characterSpacing=4f;
+        director.prompt.rectTransform.anchoredPosition=new Vector2(0,-83f);
+        var formerRule=director.titleGroup.transform.Find("CRT typographic rule");
+        if(formerRule!=null) UnityEngine.Object.DestroyImmediate(formerRule.gameObject);
+        var titleRule=new GameObject("CRT typographic rule",typeof(RectTransform),typeof(CanvasGroup));
+        var rule=(RectTransform)titleRule.transform;
+        rule.SetParent(director.titleGroup.transform,false);
+        rule.anchorMin=rule.anchorMax=rule.pivot=new Vector2(.5f,.5f);
+        rule.anchoredPosition=new Vector2(0,-39f);
+        rule.sizeDelta=new Vector2(260f,22f);
+        var ruleColor=new Color(.73f,.57f,.30f,.93f);
+        AddTitleOrnament(rule,"Left line",new Vector2(-60f,0),new Vector2(89f,1.35f),0f,ruleColor);
+        AddTitleOrnament(rule,"Right line",new Vector2(60f,0),new Vector2(89f,1.35f),0f,ruleColor);
+        AddTitleOrnament(rule,"Diamond",Vector2.zero,new Vector2(6f,6f),45f,ruleColor);
+        // Same logo artwork as the in-game menu; do not redraw it as another title.
+        var brand=AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/UI/S02_Classic/Branding/Logo_HUD.png");
+        if(brand==null) throw new InvalidOperationException("Missing the approved Scratchaholic logo sprite.");
+        var brandItem=new GameObject("Approved game wordmark",typeof(RectTransform),typeof(CanvasRenderer),typeof(UnityEngine.UI.Image));
+        var brandRect=(RectTransform)brandItem.transform;
+        brandRect.SetParent(rule,false);
+        brandRect.anchorMin=brandRect.anchorMax=brandRect.pivot=new Vector2(.5f,.5f);
+        brandRect.anchoredPosition=new Vector2(0,68f);
+        brandRect.sizeDelta=new Vector2(626f,123f);
+        var brandImage=brandItem.GetComponent<UnityEngine.UI.Image>();
+        brandImage.sprite=brand;
+        brandImage.preserveAspect=true;
+        brandImage.color=new Color(.97f,.92f,.78f,1f);
+        brandImage.raycastTarget=false;
+        wordmark.enabled=false;
         // Keep the existing screen, its anchors and the physical power control. Replace the old
         // low-resolution rounded cubes around it with matching radiused mouldings.
         var bezel = tv.Find("Recessed bezel");
@@ -204,6 +281,20 @@ internal static class ScratchNoirPropBaker
         EditorSceneManager.SaveScene(scene);
         AssetDatabase.SaveAssets();
         Debug.Log("Scratchaholic hero props baked: vintage CRT fascia, walnut coffee table and foreground cigar staging.");
+    }
+
+    private static void AddTitleOrnament(RectTransform parent,string objectName,Vector2 position,Vector2 size,float rotation,Color tint)
+    {
+        var item=new GameObject(objectName,typeof(RectTransform),typeof(CanvasRenderer),typeof(UnityEngine.UI.Image));
+        var rect=(RectTransform)item.transform;
+        rect.SetParent(parent,false);
+        rect.anchorMin=rect.anchorMax=rect.pivot=new Vector2(.5f,.5f);
+        rect.anchoredPosition=position;
+        rect.sizeDelta=size;
+        rect.localRotation=Quaternion.Euler(0,0,rotation);
+        var image=item.GetComponent<UnityEngine.UI.Image>();
+        image.color=tint;
+        image.raycastTarget=false;
     }
 
     private static Transform ReplaceGeneratedGroup(Transform parent,string name)

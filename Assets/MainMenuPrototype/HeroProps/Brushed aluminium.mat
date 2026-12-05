@@ -26,7 +26,7 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
-    - _Mode: 0
+    - _Mode: 28
     - _SurfaceDetail: 0.72
     - _ZWrite: 1
     m_Colors:
