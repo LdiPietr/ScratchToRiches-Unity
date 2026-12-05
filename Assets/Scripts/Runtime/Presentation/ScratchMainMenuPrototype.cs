@@ -26,41 +26,41 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
     [Min(0f)] public float blackSeconds = 1f;
     [Min(.05f)] public float lightFadeSeconds = 6.2f;
     [Min(0f)] public float revealHoldSeconds = 1.2f;
-    [Range(0f, 3f)] public float lightIntensity = 2.15f;
-    [Range(0f, .5f)] public float ambientIntensity = .075f;
+    [Range(0f, 3f)] public float lightIntensity = 1.35f;
+    [Range(0f, .5f)] public float ambientIntensity = .028f;
     public Vector3 lampPosition = new Vector3(-2.3f, 5.9f, -2.5f);
-    public Vector3 lampTarget = new Vector3(0f, 1.75f, -.32f);
-    [Range(10f, 100f)] public float lampAngle = 53f;
+    public Vector3 lampTarget = new Vector3(-.55f, 1.85f, -.32f);
+    [Range(10f, 100f)] public float lampAngle = 46f;
     public Vector3 lampStartTarget = new Vector3(-3.8f, 4.1f, -.32f);
     [Range(5f, 100f)] public float lampStartAngle = 16f;
-    [Range(.01f, .20f)] public float lampEdgeSoftness = .115f;
+    [Range(.01f, .20f)] public float lampEdgeSoftness = .095f;
     [Min(.1f)] public float beamLength = 6.4f;
     [Min(.1f)] public float beamWidth = 6.2f;
     public float beamDepth = .85f;
-    [Range(0f, 1f)] public float diffuseFill = .23f;
+    [Range(0f, 1f)] public float diffuseFill = .09f;
     [Range(.5f, 4f)] public float beamFeather = 2.4f;
     public AnimationCurve lampSweepCurve = AnimationCurve.EaseInOut(0f, 0f, 1f, 1f);
-    [Range(0f, 3f)] public float beamIntensity = .65f;
+    [Range(0f, 3f)] public float beamIntensity = .95f;
     public AnimationCurve lightCurve = AnimationCurve.EaseInOut(0f, 0f, 1f, 1f);
     [Header("02 - Camera approach")]
     [Min(1f)] public float approachDistance = 36f;
     public Vector2 startOffset = new Vector2(-3.2f, 1.2f);
     [Range(15f, 80f)] public float cameraFov = 40f;
-    [Min(.1f)] public float approachSeconds = 6.5f;
+    [Min(.1f)] public float approachSeconds = 9f;
     [Range(1.02f, 2f)] public float framingPadding = 1.12f;
     public AnimationCurve approachCurve = AnimationCurve.EaseInOut(0f, 0f, 1f, 1f);
     [Tooltip("0 = linear distance; 1 = uniform apparent subject size for the selected curve.")]
     [Range(0f, 1f)] public float apparentSpeedCompensation = .94f;
     [Header("Human camera movement")]
     public Vector2 walkingArc = new Vector2(.72f, -.16f);
-    [Min(0f)] public float walkingFrequency = 1.35f;
+    [Min(0f)] public float walkingFrequency = .85f;
     public Vector2 walkingSway = new Vector2(.085f, .042f);
     public Vector3 walkingRotation = new Vector3(.23f, .32f, .22f);
     [Range(0f, 1f)] public float walkingIrregularity = .42f;
-    [Range(0f, 2f)] public float headDrift = .48f;
+    [Range(0f, 2f)] public float headDrift = .35f;
     [Header("03 - Smoke")]
-    [Range(0f, 3f)] public float smokeDensity = .25f;
-    [Range(0f, 3f)] public float smokeSpeed = 1.1f;
+    [Range(0f, 3f)] public float smokeDensity = .60f;
+    [Range(0f, 3f)] public float smokeSpeed = .9f;
     public Vector2 smokeDrift = new Vector2(.32f, .65f);
     [Range(0f, 45f)] public float smokeRotation = 7f;
     [Header("04 - CRT and final zoom")]
@@ -635,7 +635,7 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
         int fails = report.FindAll(s => s.StartsWith("FAIL")).Count;
         report.Add("TOTAL: " + report.FindAll(s => s.StartsWith("PASS")).Count + " PASS, " + fails + " FAIL");
         report.Add("Resolution: " + Screen.width + "x" + Screen.height);
-        report.Add("Intro: black=" + blackSeconds + "; fade=" + lightFadeSeconds + "; hold=" + revealHoldSeconds + "; distance=" + approachDistance + "; approach=" + approachSeconds + "; intensity=" + lightIntensity + "; smoke=" + smokeDensity);
+        report.Add("Intro: black=" + blackSeconds + "; fade=" + lightFadeSeconds + "; hold=" + revealHoldSeconds + "; distance=" + approachDistance + "; approach=" + approachSeconds + "; intensity=" + lightIntensity + "; smoke=" + smokeDensity + "; stepsHz=" + walkingFrequency + "; ambient=" + ambientIntensity + "; beam=" + beamIntensity);
         File.WriteAllLines(Path.Combine(folder, "report.txt"), report);
         Debug.Log("Main Menu prototype QA: " + folder + " | " + report[report.Count - 3]);
 #if UNITY_EDITOR
