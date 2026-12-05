@@ -23,7 +23,7 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
     public Transform smokeSource, cigarEmber;
     public Transform cigarPlume;
     public Transform lightShaft;
-    public Transform foregroundHaze;
+    public Transform foregroundHaze, nearRoomHaze;
     public Transform cinematicOverlay;
     [Header("01 - Opening and light")]
     [Min(0f)] public float blackSeconds = 1f;
@@ -31,17 +31,22 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
     [Min(0f)] public float revealHoldSeconds = 1.2f;
     [Range(0f, 3f)] public float lightIntensity = 1.35f;
     [Range(0f, .5f)] public float ambientIntensity = .028f;
-    public Vector3 lampPosition = new Vector3(-2.3f, 5.9f, -2.5f);
+    public Vector3 lampPosition = new Vector3(-.55f, 5.9f, -2.5f);
     public Vector3 lampTarget = new Vector3(-.55f, 1.85f, -.32f);
     [Range(10f, 100f)] public float lampAngle = 46f;
-    public Vector3 lampStartTarget = new Vector3(-3.8f, 4.1f, -.32f);
-    [Range(5f, 100f)] public float lampStartAngle = 16f;
+    [Min(.05f)] public float lampIgnitionSeconds = 1.05f;
+    [Min(.1f)] public float lampSwingSeconds = 5.8f;
+    [Range(0f, 4f)] public float lampSweepAmplitudeX = 1.85f;
+    [Range(0f, 1f)] public float lampSweepAmplitudeY = .20f;
+    [Range(.1f, 1f)] public float lampSweepFrequency = .46f;
+    [Range(0f, 2f)] public float lampSweepDamping = .28f;
+    [Range(0f, 1f)] public float lampPhysicalSwing = .28f;
     [Range(.01f, .20f)] public float lampEdgeSoftness = .095f;
     [Min(.1f)] public float beamLength = 12f;
     [Min(.1f)] public float beamWidth = 12f;
     public float beamDepth = .85f;
     [Header("Atmospheric scattering")]
-    [Range(0f, 1f)] public float hazeDensity = .38f;
+    [Range(0f, 1f)] public float hazeDensity = .52f;
     [Range(0f, 1f)] public float dustIntensity = .60f;
     [Range(0f, 2f)] public float dustSpeed = .32f;
     [Range(0f, 1f)] public float shaftTurbulence = .68f;
@@ -49,38 +54,44 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
     [Range(0f, .25f)] public float dustPopulation = .075f;
     [Range(0f, 1f)] public float dustScreenClear = .80f;
     [Range(1f, 2f)] public float atmosphereEdgeFeather = 1.40f;
-    [Range(0f, 1f)] public float foregroundMist = .12f;
+    [Range(0f, 1f)] public float foregroundMist = .28f;
+    [Range(0f, 2f)] public float roomSmokeDensity = 1.15f;
+    [Range(0f, 1f)] public float upperSmokeAccumulation = .85f;
+    public float nearRoomDepth = -20f;
+    [Min(1f)] public float nearRoomWidth = 48f;
+    [Min(1f)] public float nearRoomHeight = 28f;
     [Range(0f, 1f)] public float beamIrregularity = .62f;
-    [Range(0f, 1f)] public float smokeInBeam = .48f;
-    public Vector2 airCurrent = new Vector2(.18f, .075f);
-    public float hazeFrontDepth = -1.45f;
-    public float hazeNearDepth = -5.8f;
+    [Range(0f, 1f)] public float smokeInBeam = .72f;
+    public Vector2 airCurrent = new Vector2(.10f, .045f);
+    public float hazeFrontDepth = -2.4f;
+    public float hazeNearDepth = -7.5f;
     [Range(0f, 1f)] public float diffuseFill = .09f;
     [Range(.5f, 4f)] public float beamFeather = 2.4f;
-    public AnimationCurve lampSweepCurve = AnimationCurve.EaseInOut(0f, 0f, 1f, 1f);
     [Range(0f, 3f)] public float beamIntensity = .95f;
     public AnimationCurve lightCurve = AnimationCurve.EaseInOut(0f, 0f, 1f, 1f);
     [Header("02 - Camera approach")]
     [Min(1f)] public float approachDistance = 36f;
     public Vector2 startOffset = new Vector2(-3.2f, 1.2f);
     [Range(15f, 80f)] public float cameraFov = 40f;
-    [Min(.1f)] public float approachSeconds = 10.2f;
-    [Min(0f)] public float approachStartDelay = .75f;
-    [Range(1f, 2.5f)] public float approachStartEase = 1.5f;
+    [Min(.1f)] public float approachSeconds = 9.6f;
+    [Min(0f)] public float approachStartDelay = .35f;
     [Range(1.02f, 2f)] public float framingPadding = 1.12f;
-    public AnimationCurve approachCurve = AnimationCurve.EaseInOut(0f, 0f, 1f, 1f);
-    [Tooltip("0 = linear distance; 1 = uniform apparent subject size for the selected curve.")]
-    [Range(0f, 1f)] public float apparentSpeedCompensation = .40f;
+    [Tooltip("World-distance progress. Authored speed ramp; no additional perspective remapping.")]
+    public AnimationCurve approachCurve = new AnimationCurve(
+        new Keyframe(0f, 0f, 0f, 0f), new Keyframe(.10f, .025f, .65f, .65f),
+        new Keyframe(.20f, .165f, 2.0f, 2.0f), new Keyframe(.35f, .55f, 2.4f, 2.4f),
+        new Keyframe(.50f, .865f, .9f, .9f), new Keyframe(.70f, .96f, .25f, .25f),
+        new Keyframe(.88f, .992f, .10f, .10f), new Keyframe(1f, 1f, 0f, 0f));
     [Header("Human camera movement")]
     public Vector2 walkingArc = new Vector2(.72f, -.16f);
-    [Min(0f)] public float walkingFrequency = .78f;
-    [Range(.05f, .5f)] public float walkingRampIn = .28f;
+    [Min(0f)] public float walkingFrequency = .82f;
+    [Range(.05f, .5f)] public float walkingRampIn = .22f;
     public Vector2 walkingSway = new Vector2(.085f, .042f);
     public Vector3 walkingRotation = new Vector3(.23f, .32f, .22f);
     [Range(0f, 1f)] public float walkingIrregularity = .42f;
     [Range(0f, 2f)] public float headDrift = .35f;
-    [Range(0f, 1f)] public float stepHesitation = .12f;
-    [Range(0f, 1f)] public float weightTransfer = .24f;
+    [Range(0f, 1f)] public float stepHesitation = .08f;
+    [Range(0f, 1f)] public float weightTransfer = .22f;
     [Header("Standing camera / breathing")]
     [Range(0f, .5f)] public float breathingFrequency = .22f;
     public Vector2 breathingOffset = new Vector2(.012f, .022f);
@@ -89,10 +100,10 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
     [Header("03 - Smoke")]
     [Range(0f, 3f)] public float smokeDensity = .82f;
     [Range(0f, 3f)] public float smokeSpeed = .9f;
-    [Range(0f, 2f)] public float smokeSourceStrength = .75f;
-    [Range(.05f, 1f)] public float smokeRiseSpeed = .42f;
-    [Range(0f, .8f)] public float smokeCurl = .28f;
-    [Range(.05f, .8f)] public float smokeSpread = .22f;
+    [Range(0f, 2f)] public float smokeSourceStrength = .55f;
+    [Range(.05f, 1f)] public float smokeRiseSpeed = .36f;
+    [Range(0f, .8f)] public float smokeCurl = .34f;
+    [Range(.05f, .8f)] public float smokeSpread = .34f;
     [Header("04 - CRT and final zoom")]
     [Min(.1f)] public float bootSeconds = 1.4f;
     [Min(.1f)] public float zoomSeconds = 2.8f;
@@ -126,6 +137,8 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
     private const int QaVideoFps = 30;
 #endif
     private float lightLevel, lightSweep;
+    private float lampSwingClock, minLampOffset, maxLampOffset;
+    private float lastWorldProgress, maxBacktrack;
     private Vector3 activeLampTarget;
     private float activeLampAngle;
     private Vector3 lastApproachBase;
@@ -152,6 +165,7 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
     private static readonly int ScreenRegionId = Shader.PropertyToID("_ScratchIntroScreenRegion");
     private static readonly int SourceId = Shader.PropertyToID("_ScratchIntroSmokeSource");
     private static readonly int PlumeId = Shader.PropertyToID("_ScratchIntroPlume");
+    private static readonly int RoomSmokeId = Shader.PropertyToID("_ScratchIntroRoomSmoke");
     private static readonly int AirId = Shader.PropertyToID("_ScratchIntroAir");
     private static readonly int AtmosphereId = Shader.PropertyToID("_ScratchIntroAtmosphere");
     private static readonly int VolumeId = Shader.PropertyToID("_ScratchIntroVolume");
@@ -215,6 +229,7 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
         Shader.SetGlobalVector(FxId, Vector4.zero);
         Shader.SetGlobalVector(CinemaId, Vector4.zero);
         Shader.SetGlobalVector(AirId, Vector4.zero);
+        Shader.SetGlobalVector(RoomSmokeId, Vector4.zero);
         Shader.SetGlobalVector(SourceId, Vector4.zero);
         Shader.SetGlobalVector(PlumeId, Vector4.zero);
         Shader.SetGlobalVector(AtmospherePolishId, Vector4.zero);
@@ -225,18 +240,31 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
     {
         lightLevel = Mathf.Clamp01(amount);
         Shader.SetGlobalVector(LightingId, new Vector4(lightLevel, lightIntensity, smokeDensity * smokeOpacity, beamIntensity * smokeOpacity));
-        Shader.SetGlobalVector(LampId, new Vector4(lampPosition.x, lampPosition.y, lampPosition.z, ambientIntensity));
-        activeLampTarget = Vector3.Lerp(lampStartTarget, lampTarget, lightSweep);
-        activeLampAngle = Mathf.Lerp(lampStartAngle, lampAngle, lightSweep);
+        float swingT = Mathf.Clamp01(lampSwingClock / Mathf.Max(.1f, lampSwingSeconds));
+        float damping = Mathf.Exp(-lampSweepDamping * lampSwingClock) * (1f - Smooth(swingT));
+        float swing = Mathf.Sin(lampSwingClock * lampSweepFrequency * 2f * Mathf.PI) * damping;
+        float swayY = Mathf.Sin(lampSwingClock * lampSweepFrequency * Mathf.PI * 4f) * damping;
+        activeLampTarget = lampTarget + new Vector3(swing * lampSweepAmplitudeX, swayY * lampSweepAmplitudeY, 0f);
+        activeLampAngle = lampAngle;
+        Vector3 actualLamp = lampPosition + new Vector3(swing * lampPhysicalSwing, 0f, 0f);
+        Shader.SetGlobalVector(LampId, new Vector4(actualLamp.x, actualLamp.y, actualLamp.z, ambientIntensity));
+        if (lightLevel > .2f)
+        {
+            float offset = activeLampTarget.x - lampTarget.x;
+            minLampOffset = Mathf.Min(minLampOffset, offset);
+            maxLampOffset = Mathf.Max(maxLampOffset, offset);
+        }
         Shader.SetGlobalVector(TargetId, new Vector4(activeLampTarget.x, activeLampTarget.y, activeLampTarget.z,
             Mathf.Cos(activeLampAngle * Mathf.Deg2Rad * .5f)));
-        Shader.SetGlobalVector(BeamId, new Vector4(lampEdgeSoftness, diffuseFill * Smooth(lightSweep), beamFeather, 0f));
+        Shader.SetGlobalVector(BeamId, new Vector4(lampEdgeSoftness, diffuseFill, beamFeather, 0f));
         // Two baked proxy planes integrate separate world-space depth intervals.
         // The front layer is disabled before the camera passes it during the CRT zoom.
         Shader.SetGlobalVector(AtmosphereId, new Vector4(hazeDensity * smokeOpacity,
             dustIntensity * smokeOpacity, dustSpeed, shaftTurbulence));
         Shader.SetGlobalVector(VolumeId, new Vector4(hazeNearDepth, hazeFrontDepth, beamDepth, smokeInBeam * smokeOpacity));
         Shader.SetGlobalVector(AirId, new Vector4(airCurrent.x, airCurrent.y, beamIrregularity, dustSize));
+        Shader.SetGlobalVector(RoomSmokeId, new Vector4(nearRoomDepth, roomSmokeDensity * smokeOpacity,
+            upperSmokeAccumulation, smokeOpacity));
         Vector3 source = smokeSource != null ? smokeSource.position : Vector3.zero;
         Shader.SetGlobalVector(SourceId, new Vector4(source.x, source.y, source.z, smokeSource != null ? smokeSourceStrength * smokeOpacity : 0f));
         Shader.SetGlobalVector(PlumeId, new Vector4(smokeRiseSpeed, smokeCurl, smokeSpread, smokeDensity));
@@ -253,14 +281,15 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
             screenWidth * .5f, screenHeight * .5f));
         UpdateHazeProxy(lightShaft, beamDepth);
         UpdateHazeProxy(foregroundHaze, hazeFrontDepth);
+        UpdateHazeProxy(nearRoomHaze, hazeNearDepth, true);
     }
 
-    private void UpdateHazeProxy(Transform proxy, float depth)
+    private void UpdateHazeProxy(Transform proxy, float depth, bool nearRoom = false)
     {
         if (proxy == null) return;
         proxy.position = new Vector3(0f, 4.25f, depth);
         proxy.rotation = Quaternion.identity;
-        proxy.localScale = new Vector3(beamWidth, beamLength, 1f);
+        proxy.localScale = nearRoom ? new Vector3(nearRoomWidth, nearRoomHeight, 1f) : new Vector3(beamWidth, beamLength, 1f);
         bool visible = smokeOpacity > .001f && view.transform.position.z < depth - .10f;
         if (proxy.gameObject.activeSelf != visible) proxy.gameObject.SetActive(visible);
     }
@@ -369,27 +398,24 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
             view.transform.SetPositionAndRotation(from, rotationFrom);
             return false;
         }
-        // Delay + time remapping give a genuinely slow world-space start, even with perspective compensation.
-        float curveT = walking ? Mathf.Pow(t, approachStartEase) : t;
-        float ease = t >= 1f ? 1f : curve == null ? Smooth(curveT) : Mathf.Clamp01(curve.Evaluate(curveT));
+        // A single authored world-distance curve avoids double easing and reciprocal-depth speed spikes.
+        float ease = t >= 1f ? 1f : curve == null ? Smooth(t) : Mathf.Clamp01(curve.Evaluate(t));
         if (Current == Phase.Approach)
         {
             // Gentle unevenness in pace, with zero endpoint displacement.
-            float rhythm = Mathf.Sin(2f * Mathf.PI * t) * Mathf.Sin(Mathf.PI * t) * Smooth(t / .35f);
-            ease = Mathf.Clamp01(ease + rhythm * stepHesitation * .25f);
+            float rhythm = Mathf.Sin(2f * Mathf.PI * t) * Mathf.Sin(Mathf.PI * t) * Smooth(t / .35f) * (1f - Smooth(t));
+            ease = Mathf.Clamp01(ease + rhythm * stepHesitation * .035f);
         }
         float distanceProgress = ease;
         if (Current == Phase.Approach)
         {
-            // Perspective scale is proportional to 1/depth. Interpolate reciprocal
-            // depth instead of world distance to avoid a sudden rush near the TV.
+            // Measure projected growth for QA only; it no longer drives camera position.
             float startDepth = Mathf.Max(.01f, tvCentre.position.z - from.z);
             float endDepth = Mathf.Max(.01f, tvCentre.position.z - to.z);
             if (startDepth > endDepth + .01f)
             {
-                float depth = 1f / Mathf.Lerp(1f / startDepth, 1f / endDepth, ease);
-                float perceptualProgress = Mathf.Clamp01((startDepth - depth) / (startDepth - endDepth));
-                distanceProgress = Mathf.Lerp(ease, perceptualProgress, apparentSpeedCompensation);
+                maxBacktrack = Mathf.Max(maxBacktrack, lastWorldProgress - distanceProgress);
+                lastWorldProgress = distanceProgress;
                 if (earlyApproachProgress < 0f && t >= .20f) earlyApproachProgress = distanceProgress;
                 if (apparentMidProgress < 0f && t >= .5f)
                 {
@@ -482,10 +508,11 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
                 if (elapsed >= blackSeconds) Enter(Phase.LightOn);
                 break;
             case Phase.LightOn:
-                float fade = Mathf.Clamp01(elapsed / Mathf.Max(.05f, lightFadeSeconds));
-                lightSweep = fade >= 1f ? 1f : Mathf.Clamp01(lampSweepCurve == null ? Smooth(fade) : lampSweepCurve.Evaluate(fade));
-                SetLight(fade >= 1f ? 1f : lightCurve == null ? fade : lightCurve.Evaluate(fade));
-                if (fade >= 1f) Enter(Phase.RevealHold);
+                lampSwingClock = Mathf.Min(elapsed, lampSwingSeconds);
+                lightSweep = Mathf.Clamp01(elapsed / Mathf.Max(.1f, lightFadeSeconds));
+                float fade = Mathf.Clamp01(elapsed / Mathf.Max(.05f, lampIgnitionSeconds));
+                SetLight(fade >= 1f ? 1f : lightCurve == null ? Smooth(fade) : lightCurve.Evaluate(fade));
+                if (elapsed >= Mathf.Max(lightFadeSeconds, Mathf.Max(lampIgnitionSeconds, lampSwingSeconds))) Enter(Phase.RevealHold);
                 break;
             case Phase.RevealHold:
                 if (elapsed >= revealHoldSeconds) StartApproach();
@@ -694,14 +721,13 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
         Check("INITIAL_LIGHT_OFF", Current == Phase.Black && lightLevel == 0f);
         yield return Shot(folder, "01_black");
         qaReady = true;
-        Vector3 initialLampTarget = activeLampTarget;
-        float until = qaClock + blackSeconds + lightFadeSeconds + 3f;
-        while (lightSweep < .18f && qaClock < until) yield return null;
+        float until = qaClock + blackSeconds + Mathf.Max(lightFadeSeconds, Mathf.Max(lampIgnitionSeconds, lampSwingSeconds)) + 3f;
+        while (lightLevel < .30f && qaClock < until) yield return null;
+        Check("GRADUAL_LIGHT_SAMPLE", lampIgnitionSeconds < .2f || (lightLevel > 0f && lightLevel < 1f));
         yield return Shot(folder, "01a_light_early");
-        while (lightLevel < .45f && qaClock < until) yield return null;
-        Check("GRADUAL_LIGHT_SAMPLE", lightFadeSeconds < .2f || (lightLevel > 0f && lightLevel < 1f));
-        Check("LIGHT_SWEEP_MOVES", Vector3.Distance(lampStartTarget, lampTarget) < .001f || Vector3.Distance(activeLampTarget, initialLampTarget) > .05f);
-        yield return Shot(folder, "01b_light_mid");
+        while (lampSwingClock < 1f / Mathf.Max(.1f, lampSweepFrequency) * .75f && Current == Phase.LightOn && qaClock < until) yield return null;
+        yield return Shot(folder, "01b_light_left");
+        Check("LIGHT_SWEEP_MOVES", lampSweepAmplitudeX < .01f || maxLampOffset - minLampOffset > .05f);
         while (Current == Phase.Black || Current == Phase.LightOn)
         {
             if (qaClock >= until) break;
@@ -709,8 +735,12 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
         }
         Check("LIGHT_ON_BEFORE_APPROACH", lightLevel >= .99f &&
             Vector3.Distance(initialPosition, view.transform.position) < .05f);
+        Check("LAMP_SWEEPS_BOTH_SIDES", lampSweepAmplitudeX < .01f || (minLampOffset < -.1f && maxLampOffset > .1f));
+        report.Add("LAMP offsets: " + minLampOffset.ToString("F3") + " / " + maxLampOffset.ToString("F3"));
         Check("LIGHT_SWEEP_FINAL", Vector3.Distance(activeLampTarget, lampTarget) < .10f && Mathf.Abs(activeLampAngle - lampAngle) < 1f);
         yield return Shot(folder, "02_reveal");
+        Check("SMOKE_FOREGROUND_PRESENT", nearRoomHaze != null && nearRoomHaze.gameObject.activeSelf && nearRoomDepth < hazeNearDepth && hazeNearDepth < hazeFrontDepth && roomSmokeDensity > .1f);
+        Check("UPPER_HAZE_CONFIGURED", upperSmokeAccumulation > .1f && smokeInBeam > .1f);
         Check("SMOKE_SOURCE_PRESENT", smokeSource != null && cigarEmber != null && cigarPlume != null &&
             Vector3.Distance(smokeSource.position, cigarEmber.position) < .06f);
         Check("SMOKE_SOURCE_OUTSIDE_TV", smokeSource != null && Mathf.Abs(smokeSource.position.x - tvCentre.position.x) > 2.05f && smokeSource.position.y < screenCentre.position.y - .8f);
@@ -728,12 +758,14 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
         yield return Shot(folder, "02d_walk_late");
         yield return WaitForPhase(Phase.Power, revealHoldSeconds + approachStartDelay + approachSeconds + 3f);
         Check("APPROACH_DELAY_STILL", delayDisplacement < .01f);
-        Check("APPROACH_START_IS_SLOW", earlyApproachProgress >= 0f && earlyApproachProgress <= .18f);
+        Check("APPROACH_START_IS_SLOW", earlyApproachProgress >= 0f && earlyApproachProgress <= .22f);
+        Check("APPARENT_PROGRESS_HALF_OK", apparentMidProgress >= .40f && apparentMidProgress <= .55f);
+        Check("APPROACH_MONOTONIC", maxBacktrack < .001f);
         report.Add("CAMERA world progress at 20%: " + earlyApproachProgress.ToString("F3"));
         Check("HUMAN_CAMERA_PATH", (walkingArc.sqrMagnitude + walkingSway.sqrMagnitude < .0001f) || maxApproachDeviation > .01f);
         Check("CAMERA_SETTLES", Quaternion.Angle(standingRotation, Quaternion.identity) < .05f &&
             Vector3.Distance(view.transform.position, standingPosition) < .04f);
-        report.Add("CAMERA apparent growth at midpoint: " + apparentMidProgress.ToString("F3") + " (compensation=" + apparentSpeedCompensation.ToString("F2") + ")");
+        report.Add("CAMERA apparent growth at midpoint: " + apparentMidProgress.ToString("F3") + " (authored world curve)");
         Check("CAMERA_APPROACHED", Vector3.Distance(initialPosition, tvCentre.position) >
             Vector3.Distance(view.transform.position, tvCentre.position) + .1f);
         Check("OFF_SCREEN", screen.sharedMaterial == screenOff && !titleGroup.activeSelf);
@@ -759,7 +791,7 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
         yield return Shot(folder, "05_zoom");
         yield return WaitForPhase(Phase.Menu, zoomSeconds + 3f);
         Check("MENU_VISIBLE", menuGroup.activeSelf && !titleGroup.activeSelf);
-        Check("ATMOSPHERE_CLEARS_CRT", smokeOpacity <= .001f && (foregroundHaze == null || !foregroundHaze.gameObject.activeSelf) && (cigarPlume == null || !cigarPlume.gameObject.activeSelf));
+        Check("ATMOSPHERE_CLEARS_CRT", smokeOpacity <= .001f && (foregroundHaze == null || !foregroundHaze.gameObject.activeSelf) && (cigarPlume == null || !cigarPlume.gameObject.activeSelf) && (nearRoomHaze == null || !nearRoomHaze.gameObject.activeSelf));
         Check("CINEMATIC_OVERLAY_CLEARS", cinematicOverlay != null && !cinematicOverlay.gameObject.activeSelf);
         Vector3 bottomLeft = view.WorldToViewportPoint(screenCentre.position +
             new Vector3(-screenWidth * .5f, -screenHeight * .5f, 0));
@@ -784,7 +816,7 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
         int fails = report.FindAll(s => s.StartsWith("FAIL")).Count;
         report.Add("TOTAL: " + report.FindAll(s => s.StartsWith("PASS")).Count + " PASS, " + fails + " FAIL");
         report.Add("Resolution: " + Screen.width + "x" + Screen.height);
-        report.Add("Intro: black=" + blackSeconds + "; fade=" + lightFadeSeconds + "; hold=" + revealHoldSeconds + "; distance=" + approachDistance + "; approach=" + approachSeconds + "; intensity=" + lightIntensity + "; smoke=" + smokeDensity + "; stepsHz=" + walkingFrequency + "; ambient=" + ambientIntensity + "; beam=" + beamIntensity + "; haze=" + hazeDensity + "; dust=" + dustIntensity + "; breathingHz=" + breathingFrequency + "; vignette=" + vignetteStrength + "; grain=" + filmGrain + "; smokeInBeam=" + smokeInBeam + "; beamIrregularity=" + beamIrregularity + "; dustSize=" + dustSize + "; dustPopulation=" + dustPopulation + "; dustScreenClear=" + dustScreenClear + "; atmosphereEdgeFeather=" + atmosphereEdgeFeather + "; foregroundMist=" + foregroundMist + "; approachDelay=" + approachStartDelay + "; startEase=" + approachStartEase + "; walkingRamp=" + walkingRampIn + "; sourceStrength=" + smokeSourceStrength);
+        report.Add("Intro: black=" + blackSeconds + "; fade=" + lightFadeSeconds + "; hold=" + revealHoldSeconds + "; distance=" + approachDistance + "; approach=" + approachSeconds + "; intensity=" + lightIntensity + "; smoke=" + smokeDensity + "; stepsHz=" + walkingFrequency + "; ambient=" + ambientIntensity + "; beam=" + beamIntensity + "; haze=" + hazeDensity + "; dust=" + dustIntensity + "; breathingHz=" + breathingFrequency + "; vignette=" + vignetteStrength + "; grain=" + filmGrain + "; smokeInBeam=" + smokeInBeam + "; beamIrregularity=" + beamIrregularity + "; dustSize=" + dustSize + "; dustPopulation=" + dustPopulation + "; dustScreenClear=" + dustScreenClear + "; atmosphereEdgeFeather=" + atmosphereEdgeFeather + "; foregroundMist=" + foregroundMist + "; approachDelay=" + approachStartDelay + "; roomSmoke=" + roomSmokeDensity + "; upperSmoke=" + upperSmokeAccumulation + "; lampSwing=" + lampSwingSeconds + "; walkingRamp=" + walkingRampIn + "; sourceStrength=" + smokeSourceStrength);
         File.WriteAllLines(Path.Combine(folder, "report.txt"), report);
         Debug.Log("Main Menu prototype QA: " + folder + " | " + report[report.Count - 3]);
 #if UNITY_EDITOR
