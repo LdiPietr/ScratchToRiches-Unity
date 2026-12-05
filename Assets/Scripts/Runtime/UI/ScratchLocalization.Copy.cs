@@ -152,6 +152,7 @@ public static partial class ScratchLocalization
         new[]{"POTENZA FINALE","FINAL POWER"},
         new[]{"NUOVI ORIZZONTI","NEW HORIZONS"},
         new[]{"AUTOMAZIONE progressiva","Progressive automation"},
+        new[]{"AUTOMAZIONE\nprogressiva","Progressive automation"},
         new[]{"Sblocca nuovi automatismi","Unlock new automation"},
         new[]{"Mantieni il controllo manuale","Keep manual control"},
         new[]{"AUTOMAZIONE","AUTOMATION"},
