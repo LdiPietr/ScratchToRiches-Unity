@@ -2678,32 +2678,37 @@ MonoBehaviour:
   blackSeconds: 1
   lightFadeSeconds: 6.2
   revealHoldSeconds: 1.2
-  lightIntensity: 1.35
-  ambientIntensity: 0.028
-  lampPosition: {x: -0.55, y: 5.9, z: -2.5}
-  lampTarget: {x: -0.55, y: 1.85, z: -0.32}
-  lampAngle: 46
-  lampIgnitionSeconds: 1.05
+  lightIntensity: 0.9
+  ambientIntensity: 0.009
+  lampTint: {r: 0.78, g: 0.9, b: 0.86, a: 1}
+  lampInstability: 0.13
+  lampBreathingFrequency: 0.23
+  lampDropDepth: 0.12
+  shadowFloor: 0.035
+  lampPosition: {x: -1.35, y: 5.7, z: -1.4}
+  lampTarget: {x: -0.65, y: 2.15, z: -0.32}
+  lampAngle: 35
+  lampIgnitionSeconds: 3.8
   lampSwingSeconds: 5.8
-  lampSweepAmplitudeX: 1.85
-  lampSweepAmplitudeY: 0.2
-  lampSweepFrequency: 0.46
-  lampSweepDamping: 0.28
-  lampPhysicalSwing: 0.28
-  lampEdgeSoftness: 0.095
+  lampSweepAmplitudeX: 0.16
+  lampSweepAmplitudeY: 0.035
+  lampSweepFrequency: 0.24
+  lampSweepDamping: 0.46
+  lampPhysicalSwing: 0.035
+  lampEdgeSoftness: 0.065
   beamLength: 12
   beamWidth: 12
   beamDepth: 0.85
-  hazeDensity: 0.52
-  dustIntensity: 0.6
+  hazeDensity: 0.64
+  dustIntensity: 0.42
   dustSpeed: 0.32
   shaftTurbulence: 0.68
   dustSize: 1.25
   dustPopulation: 0.075
   dustScreenClear: 0.8
   atmosphereEdgeFeather: 1.4
-  foregroundMist: 0.28
-  roomSmokeDensity: 1.15
+  foregroundMist: 0.46
+  roomSmokeDensity: 1.65
   upperSmokeAccumulation: 0.85
   nearRoomDepth: -20
   nearRoomWidth: 48
@@ -2713,9 +2718,9 @@ MonoBehaviour:
   airCurrent: {x: 0.1, y: 0.045}
   hazeFrontDepth: -2.4
   hazeNearDepth: -7.5
-  diffuseFill: 0.09
+  diffuseFill: 0.035
   beamFeather: 2.4
-  beamIntensity: 0.95
+  beamIntensity: 0.38
   approachDistance: 36
   startOffset: {x: -3.2, y: 1.2}
   cameraFov: 40
@@ -2828,7 +2833,7 @@ MonoBehaviour:
   crtWarmup: 0.16
   zoomCrossfade: 0.65
   crtFlashIntensity: 0.64
-  vignetteStrength: 0.14
+  vignetteStrength: 0.24
   filmGrain: 0.013
   screenWidth: 2.94
   screenHeight: 2.16
