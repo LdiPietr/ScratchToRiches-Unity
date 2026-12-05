@@ -25,6 +25,7 @@ Shader "Scratchaholic/Prototype CRT Surface"
             float _ScratchIntroActive;
             float4 _ScratchIntroLighting, _ScratchIntroLamp, _ScratchIntroTarget, _ScratchIntroFx, _ScratchIntroBeam;
             float4 _ScratchIntroAtmosphere, _ScratchIntroVolume, _ScratchIntroCRT, _ScratchIntroCinema, _ScratchIntroAir;
+            float4 _ScratchIntroAtmospherePolish, _ScratchIntroScreenRegion;
             struct appdata { float4 vertex:POSITION; float3 normal:NORMAL; float2 uv:TEXCOORD0; };
             struct v2f { float4 pos:SV_POSITION; float2 uv:TEXCOORD0; float3 world:TEXCOORD1; float3 normal:TEXCOORD2; };
             v2f vert(appdata v) {
@@ -45,7 +46,8 @@ Shader "Scratchaholic/Prototype CRT Surface"
                 float detail=noise(p.xy*2.7-p.z*.8+float2(-clock*.024,clock*.019));
                 // Disturb only the atmospheric edge, not the physical light on the cabinet.
                 float raggedEdge=(density-.5)*softness*.60*irregularity;
-                float cone=smoothstep(target.w-softness-raggedEdge,target.w+softness*.6-raggedEdge,forward);
+                float featherScale=_ScratchIntroActive>.5 ? max(1,_ScratchIntroAtmospherePolish.z) : 1.4;
+                float cone=smoothstep(target.w-softness*featherScale-raggedEdge,target.w+softness*.6-raggedEdge,forward);
                 float core=pow(saturate(cone),max(.5,feather*.65));
                 float pockets=.42+.85*density+.31*detail;
                 return core*longitudinal*lerp(1,pockets,turbulence)/(1+.055*dist*dist);
@@ -56,29 +58,31 @@ Shader "Scratchaholic/Prototype CRT Surface"
                 float3 q=p;
                 q.x-=clock*current.x;
                 q.y-=clock*current.y;
-                float bend=sin(q.y*1.6+q.z*.9+clock*.12)*.48;
-                float2 uv=float2(q.x*.68+bend+q.z*.42,q.y*1.35-q.z*.57);
-                float warp=noise(uv*.78+float2(12.1,3.8));
-                float sheet=noise(uv*float2(1.7,2.4)+warp*1.9);
-                float ridges=pow(saturate(1-abs(sheet-.53)*3.2),3.2);
+                float bend=sin(q.y*1.35+q.z*.9+clock*.12)*.54;
+                bend+=.20*sin(q.y*2.15-q.z*.65-clock*.09);
+                float2 uv=float2(q.x*.65+bend+q.z*.42,q.y*1.18-q.z*.57);
+                float warp=noise(uv*.72+float2(12.1,3.8));
+                float sheet=noise(uv*float2(1.45,2.0)+warp*1.65);
+                float ridge=(sheet-.53)*4.5;
+                float ridges=exp(-ridge*ridge)*smoothstep(.20,.75,warp);
                 float3 local=(p-float3(-1.0,4.0,-.55))*float3(.40,.58,.47);
                 float envelope=exp(-dot(local,local)*1.5)*smoothstep(2.6,3.35,p.y);
                 return ridges*envelope;
             }
-            float dustMotes(float2 p, float clock, float sizeScale)
+            float dustMotes(float2 p, float clock, float sizeScale, float population)
             {
                 float2 grid=p*18.0+float2(clock*.04,-clock*.12);
                 float2 cell=floor(grid);
                 float h=hash(cell+17.1);
                 float2 center=.18+.64*float2(hash(cell+4.2),hash(cell+8.9));
                 center+=float2(sin(clock*.32+h*12),cos(clock*.24+h*8))*.075;
-                float size=lerp(.035,.075,hash(cell+31.7))*sizeScale;
+                float size=lerp(.024,.082,pow(hash(cell+31.7),1.6))*sizeScale;
                 float d=length(frac(grid)-center);
                 float footprint=max(length(ddx(grid)),length(ddy(grid)));
                 float blur=max(size*.65,footprint*.5);
                 float dotMask=1-smoothstep(size,size+blur,d);
                 float coverage=saturate(size*size/max(size*size,blur*blur));
-                return dotMask*coverage*step(.89,h)*lerp(.48,1,hash(cell+1.6));
+                return dotMask*coverage*step(1-saturate(population),h)*lerp(.20,1,pow(hash(cell+1.6),1.65));
             }
             fixed4 frag(v2f i):SV_Target {
                 float2 uv=i.uv; float2 p=uv-.5;
@@ -149,13 +153,15 @@ Shader "Scratchaholic/Prototype CRT Surface"
                     flow.x+=curl*.42;
                     float2 warp=float2(noise(flow*3.8+17),noise(flow*4.5-9))-.5;
                     float n=noise(flow*float2(5.8,2.4)+warp*2.7)*.67+noise(flow*float2(13,6)+warp*3)*.33;
-                    float filamentWidth=lerp(4.0,5.4,noise(flow*2.0+seed));
-                    float filaments=pow(saturate(1-abs(n-.55)*filamentWidth),4.4);
+                    float filamentWidth=lerp(3.2,4.3,noise(flow*1.6+seed));
+                    float ridge=(n-.55)*filamentWidth*1.6;
+                    float filaments=exp(-ridge*ridge)*smoothstep(.22,.74,noise(flow*2.2+seed));
                     float ribbon=exp(-pow((uv.x-.5-.22*sin(flow.y*5.0+seed*8.0))*4.2,2));
                     float fine=noise(flow*float2(9.0,3.8)+warp*3.1);
-                    float strata=pow(saturate(1-abs(fine-.51)*5.5),4.0);
+                    float fineRidge=(fine-.51)*7.0;
+                    float strata=exp(-fineRidge*fineRidge)*smoothstep(.25,.78,n);
                     float mist=smoothstep(.36,.88,n)*.035;
-                    float a=saturate(edge*(filaments*.11+strata*ribbon*.13+mist)*lighting.x*lighting.z*(.035+cone*.965));
+                    float a=saturate(edge*(filaments*.085+strata*ribbon*.10+mist)*lighting.x*lighting.z*(.035+cone*.965));
                     return fixed4(_Color.rgb,a);
                 }
                 if((_Mode>5.5 && _Mode<6.5) || _Mode>8.5) {
@@ -164,6 +170,8 @@ Shader "Scratchaholic/Prototype CRT Surface"
                     float4 atmosphere=_ScratchIntroActive>.5 ? _ScratchIntroAtmosphere : float4(.38,.70,.32,.68);
                     float4 air=_ScratchIntroActive>.5 ? _ScratchIntroAir : float4(.18,.075,.62,1.35);
                     float4 depths=_ScratchIntroActive>.5 ? _ScratchIntroVolume : float4(-5.8,-1.45,.85,.48);
+                    float4 polish=_ScratchIntroActive>.5 ? _ScratchIntroAtmospherePolish : float4(.075,.8,1.4,.12);
+                    float4 screenRegion=_ScratchIntroActive>.5 ? _ScratchIntroScreenRegion : float4(-.37,2.03,1.47,1.08);
                     float nearZ=_Mode>8.5 ? depths.x : depths.y;
                     float farZ=_Mode>8.5 ? depths.y : depths.z;
                     float3 camera=_WorldSpaceCameraPos;
@@ -189,13 +197,26 @@ Shader "Scratchaholic/Prototype CRT Surface"
                     float3 dustPos2=camera+ray*((lerp(nearZ,farZ,.75)-camera.z)/ray.z);
                     float dustLight=volumeScatter(dustPos,lampData,targetData,softness,feather,atmosphere.w,air.z,fx.x);
                     float dustLight2=volumeScatter(dustPos2,lampData,targetData,softness,feather,atmosphere.w,air.z,fx.x);
-                    float dust=(dustMotes(dustPos.xy+dustPos.z*.37,fx.x*atmosphere.z,air.w)*dustLight+
-                        dustMotes(dustPos2.xy+dustPos2.z*.37+float2(7.23,2.71),fx.x*atmosphere.z*.8,air.w*.86)*dustLight2)*atmosphere.y*.88;
+                    float dust=(dustMotes(dustPos.xy+dustPos.z*.37,fx.x*atmosphere.z,air.w,polish.x)*dustLight+
+                        dustMotes(dustPos2.xy+dustPos2.z*.37+float2(7.23,2.71),fx.x*atmosphere.z*.8,air.w*.86,polish.x)*dustLight2)*atmosphere.y*.88;
+                    // Reserve the physical glass area: fade motes projected onto it, not the upper air.
+                    float screenZ=-.975;
+                    float3 screenPoint=camera+ray*((screenZ-camera.z)/ray.z);
+                    float2 screenUV=abs(screenPoint.xy-screenRegion.xy)/max(screenRegion.zw,float2(.01,.01));
+                    float screenMask=1-smoothstep(.78,1.16,max(screenUV.x,screenUV.y));
+                    dust*=1-polish.y*screenMask;
                     float boundsFade=smoothstep(0,.15,uv.x)*smoothstep(0,.15,1-uv.x)*smoothstep(0,.15,uv.y)*smoothstep(0,.15,1-uv.y);
                     float shaft=sum*.086*lighting.w;
                     float haze=veil*.022*atmosphere.x;
                     float litSmoke=smokeVolume*.34*depths.w;
-                    float baseAlpha=(shaft+haze+litSmoke)*lighting.x*boundsFade;
+                    // Faint foreground veil, confined to the lit volume rather than an overall brightness lift.
+                    float foreground=0;
+                    if(_Mode>8.5) {
+                        float3 mid=camera+ray*((lerp(nearZ,farZ,.52)-camera.z)/ray.z);
+                        float3 softRegion=(mid-float3(-.6,3.2,-2.8))*float3(.26,.30,.45);
+                        foreground=exp(-dot(softRegion,softRegion))*sum*.055*polish.w;
+                    }
+                    float baseAlpha=(shaft+haze+litSmoke+foreground)*lighting.x*boundsFade;
                     float dustAlpha=dust*lighting.x*boundsFade;
                     float a=saturate(baseAlpha+dustAlpha);
                     float3 tint=lerp(_Color.rgb,float3(.90,.85,.72),saturate(dustAlpha/max(.001,a)));
