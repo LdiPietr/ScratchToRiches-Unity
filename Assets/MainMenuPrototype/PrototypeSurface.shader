@@ -1,0 +1,67 @@
+Shader "Scratchaholic/Prototype CRT Surface"
+{
+    Properties
+    {
+        _Color ("Tint", Color) = (1,1,1,1)
+        _Mode ("Surface mode", Float) = 0
+    }
+    SubShader
+    {
+        Tags { "Queue"="Transparent" "RenderType"="Transparent" }
+        Blend SrcAlpha OneMinusSrcAlpha
+        ZWrite On
+        Cull Off
+        Pass
+        {
+            CGPROGRAM
+            #pragma vertex vert
+            #pragma fragment frag
+            #include "UnityCG.cginc"
+            fixed4 _Color;
+            float _Mode;
+            struct appdata { float4 vertex:POSITION; float3 normal:NORMAL; float2 uv:TEXCOORD0; };
+            struct v2f { float4 pos:SV_POSITION; float2 uv:TEXCOORD0; float3 world:TEXCOORD1; float3 normal:TEXCOORD2; };
+            v2f vert(appdata v) {
+                v2f o; o.pos=UnityObjectToClipPos(v.vertex); o.uv=v.uv;
+                o.world=mul(unity_ObjectToWorld,v.vertex).xyz; o.normal=UnityObjectToWorldNormal(v.normal); return o;
+            }
+            float hash(float2 p){return frac(sin(dot(p,float2(127.1,311.7)))*43758.5453);}
+            float noise(float2 p){float2 i=floor(p),f=frac(p); f=f*f*(3-2*f);
+                return lerp(lerp(hash(i),hash(i+float2(1,0)),f.x),lerp(hash(i+float2(0,1)),hash(i+1),f.x),f.y);}
+            fixed4 frag(v2f i):SV_Target {
+                float2 uv=i.uv; float2 p=uv-.5;
+                if(_Mode<.5) {
+                    float3 lamp=float3(-2.3,5.9,-2.5);
+                    float3 l=normalize(lamp-i.world);
+                    float cone=smoothstep(.72,.93,dot(-l,normalize(float3(2.3,-4.15,2.18))));
+                    float lit=.12+cone*max(0,dot(normalize(i.normal),l))*1.15;
+                    return fixed4(_Color.rgb*lit,1);
+                }
+                if(_Mode<1.5) {
+                    float reflection=exp(-pow((uv.x-.26)*3.3,2)-pow((uv.y-.78)*5,2))*.10;
+                    return fixed4(_Color.rgb+reflection,1);
+                }
+                if(_Mode<2.5) {
+                    float vignette=saturate(1-1.6*dot(p,p));
+                    float grain=hash(floor(uv*float2(512,384)))*.018;
+                    return fixed4(_Color.rgb*vignette+grain,1);
+                }
+                if(_Mode<3.5) return _Color;
+                if(_Mode<4.5) {
+                    float a=step(.73,frac(uv.y*128))*.19;
+                    clip(a-.01); return fixed4(0,0,0,a);
+                }
+                if(_Mode<5.5) {
+                    float edge=pow(saturate(1-4*dot(p,p)),2);
+                    float n=noise(uv*5+float2(_Time.y*.025,0))*.65+noise(uv*12)*.35;
+                    float a=edge*pow(n,1.6)*.32;
+                    clip(a-.008); return fixed4(_Color.rgb,a);
+                }
+                float width=lerp(.48,.05,uv.y);
+                float a=pow(saturate(1-abs(p.x)/width),2)*sin(uv.y*3.14159)*.19;
+                clip(a-.008); return fixed4(_Color.rgb,a);
+            }
+            ENDCG
+        }
+    }
+}
