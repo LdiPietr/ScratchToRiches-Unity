@@ -18,7 +18,7 @@ public sealed partial class ScratchFlowPresentation
         string right = $"IN GIOCO\n{ScratchGameManager.TicketDisplayName(game.CurrentTicketKind)} " +
             $"{game.CurrentGridSide}x{game.CurrentGridSide}\n\n" +
             $"PREMIO BASE  {game.TicketPrize(game.CurrentTicketKind)}\n" +
-            $"ULTIMA VINCITA  +{game.TicketPayout}\n" +
+            $"ULTIMA VINCITA  {game.TicketPayout}\n" +
             $"BIGLIETTI SBLOCCATI  {(game.IsTicketUnlocked(ScratchGameManager.TicketKind.Fortunato) ? 2 : 1) + (game.IsTicketUnlocked(ScratchGameManager.TicketKind.Gold) ? 1 : 0) + (game.IsTicketUnlocked(ScratchGameManager.TicketKind.Diamond) ? 1 : 0)} / 4\n\n" +
             $"IL TUO BOTTINO  {economy.Coins:N0}";
 
