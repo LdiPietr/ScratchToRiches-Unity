@@ -4,6 +4,7 @@ Shader "Scratchaholic/Prototype CRT Surface"
     {
         _Color ("Tint", Color) = (1,1,1,1)
         _Mode ("Surface mode", Float) = 0
+        _SurfaceDetail ("Surface detail", Range(0,1)) = .65
         [Toggle] _ZWrite ("Write depth", Float) = 1
     }
     SubShader
@@ -19,7 +20,7 @@ Shader "Scratchaholic/Prototype CRT Surface"
             #pragma fragment frag
             #include "UnityCG.cginc"
             fixed4 _Color;
-            float _Mode;
+            float _Mode, _SurfaceDetail;
             float _ScratchIntroActive;
             float4 _ScratchIntroLighting, _ScratchIntroLamp, _ScratchIntroTarget, _ScratchIntroFx;
             struct appdata { float4 vertex:POSITION; float3 normal:NORMAL; float2 uv:TEXCOORD0; };
@@ -40,16 +41,29 @@ Shader "Scratchaholic/Prototype CRT Surface"
                 if(_Mode<.5) {
                     float3 l=normalize(lampData.xyz-i.world);
                     float cone=smoothstep(targetData.w-.12,targetData.w+.035,dot(-l,normalize(targetData.xyz-lampData.xyz)));
-                    float lit=lampData.w+cone*max(0,dot(normalize(i.normal),l))*lighting.y;
-                    return fixed4(_Color.rgb*lit*lighting.x,1);
+                    float3 n=normalize(i.normal);
+                    float3 v=normalize(_WorldSpaceCameraPos-i.world);
+                    float ndl=saturate(dot(n,l));
+                    float lit=lampData.w+cone*ndl*lighting.y;
+                    float spec=pow(saturate(dot(n,normalize(l+v))),26)*cone*.23*lighting.y;
+                    float rim=pow(1-saturate(dot(n,v)),3)*cone*.035;
+                    float grain=(noise(i.world.xy*170+i.world.z*39)-.5)*.085*_SurfaceDetail;
+                    return fixed4(max(0,_Color.rgb*(lit+grain)+float3(1,.87,.67)*(spec+rim))*lighting.x,1);
                 }
                 if(_Mode<1.5) {
                     float reflection=exp(-pow((uv.x-.26)*3.3,2)-pow((uv.y-.78)*5,2))*.10;
-                    return fixed4((_Color.rgb+reflection*lighting.y)*lighting.x,1);
+                    float edge=pow(saturate(length(p)*1.6),3);
+                    float sheen=exp(-pow((uv.x+.22*uv.y-.42)*8,2))*exp(-pow((uv.y-.78)*3,2))*.026;
+                    return fixed4((_Color.rgb*(1-edge*.5)+(reflection+sheen)*lighting.y)*lighting.x,1);
                 }
                 if(_Mode<2.5) {
                     float vignette=saturate(1-1.6*dot(p,p));
-                    float grain=hash(floor(uv*float2(512,384)))*.018;
+                    float grain=hash(floor(uv*float2(512,384)))*.012;
+                    float staticNoise=hash(floor(uv*float2(384,220))+floor(_Time.y*28))*.13;
+                    float unstable=(1-smoothstep(.15,.82,fx.y))*smoothstep(.015,.13,fx.y);
+                    grain+=staticNoise*unstable;
+                    float sweep=exp(-pow((uv.y-frac(_Time.y*.7))*26,2))*.055*unstable;
+                    grain+=sweep;
                     float reflection=exp(-pow((uv.x-.26)*3.3,2)-pow((uv.y-.78)*5,2))*.10;
                     float3 off=(float3(.023,.035,.034)+reflection*lighting.y)*lighting.x;
                     return fixed4(lerp(off,_Color.rgb*vignette+grain,fx.y),1);
@@ -60,20 +74,36 @@ Shader "Scratchaholic/Prototype CRT Surface"
                     clip(a-.01); return fixed4(0,0,0,a);
                 }
                 if(_Mode<5.5) {
-                    float edge=pow(saturate(1-4*dot(p,p)),2);
-                    float2 flow=uv+float2(fx.x*.045,-fx.x*.025);
-                    float2 warp=float2(noise(flow*3.5+17),noise(flow*4.2-9))-.5;
-                    float n=noise(flow*5.5+warp*2)*.62+noise(flow*12+warp*3)*.38;
-                    float wisps=smoothstep(.22,.86,n);
-                    float a=saturate(edge*wisps*.40*lighting.x*lighting.z);
+                    float edge=pow(saturate(1-4*dot(p,p)),1.6);
+                    float seed=hash(floor(i.world.xz*1.7));
+                    float2 flow=uv+float2(fx.x*.018,-fx.x*.065);
+                    float curl=noise(float2(flow.y*3.4,fx.x*.08+seed*3))*1.5-.75;
+                    flow.x+=curl*.30;
+                    float2 warp=float2(noise(flow*3.8+17),noise(flow*4.5-9))-.5;
+                    float n=noise(flow*float2(5.8,2.4)+warp*2.7)*.67+noise(flow*float2(13,6)+warp*3)*.33;
+                    float filaments=pow(saturate(1-abs(n-.55)*3.0),5);
+                    float mist=smoothstep(.30,.85,n)*.22;
+                    float3 direction=normalize(i.world-lampData.xyz);
+                    float cone=smoothstep(targetData.w-.14,targetData.w+.03,dot(direction,normalize(targetData.xyz-lampData.xyz)));
+                    float a=saturate(edge*(filaments*.23+mist)*lighting.x*lighting.z*(.22+cone*.78));
                     clip(a-.008); return fixed4(_Color.rgb,a);
                 }
                 if(_Mode<6.5) {
-                    float width=lerp(.48,.08,uv.y);
-                    float a=saturate(pow(saturate(1-abs(p.x)/width),1.6)*sin(uv.y*3.14159)*.19*lighting.x*lighting.w);
+                    float width=lerp(.49,.075,uv.y);
+                    float soft=pow(saturate(1-abs(p.x)/width),2.1);
+                    float rays=noise(float2(p.x/max(.05,width)*11,uv.y*.8-fx.x*.017))*.33+.67;
+                    float a=saturate(soft*sin(uv.y*3.14159)*rays*.24*lighting.x*lighting.w);
                     clip(a-.008); return fixed4(_Color.rgb,a);
                 }
-                if(_Mode<7.5) { float a=fx.z; clip(a-.002); return fixed4(_Color.rgb,a); }
+                if(_Mode<7.5) {
+                    float expand=smoothstep(.17,.90,fx.y);
+                    float thickness=lerp(.006,.45,expand);
+                    float core=exp(-pow(p.y/max(.004,thickness),2)*3.2);
+                    float halo=exp(-abs(p.y)/max(.009,thickness*2.6))*.30;
+                    float xMask=smoothstep(.5,.46,abs(p.x));
+                    float a=saturate((core+halo)*fx.z*xMask);
+                    clip(a-.002); return fixed4(lerp(float3(.82,.96,1),_Color.rgb,expand),a);
+                }
                 return fixed4(lerp(float3(.17,.12,.045),_Color.rgb,fx.w)*lighting.x,1);
             }
             ENDCG
