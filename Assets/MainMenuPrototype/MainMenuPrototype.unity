@@ -3006,10 +3006,14 @@ MonoBehaviour:
   beamWidth: 12
   beamDepth: 0.85
   hazeDensity: 0.38
-  dustIntensity: 0.7
+  dustIntensity: 0.6
   dustSpeed: 0.32
   shaftTurbulence: 0.68
-  dustSize: 1.35
+  dustSize: 1.25
+  dustPopulation: 0.075
+  dustScreenClear: 0.8
+  atmosphereEdgeFeather: 1.4
+  foregroundMist: 0.12
   beamIrregularity: 0.62
   smokeInBeam: 0.48
   airCurrent: {x: 0.18, y: 0.075}
