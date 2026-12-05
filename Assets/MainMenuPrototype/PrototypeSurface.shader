@@ -167,7 +167,7 @@ Shader "Scratchaholic/Prototype CRT Surface"
                 float3 l=normalize(lampData.xyz-i.world);
                 float3 lampAxis=normalize(targetData.xyz-lampData.xyz);
                 float cone=smoothstep(targetData.w-softness,targetData.w+softness*.35,dot(-l,lampAxis));
-                if(_Mode<.5) {
+                if(_Mode<.5 || (_Mode>=20.5 && _Mode<23.5)) {
                     float3 n=normalize(i.normal);
                     float3 v=normalize(_WorldSpaceCameraPos-i.world);
                     float ndl=saturate(dot(n,l));
@@ -183,6 +183,25 @@ Shader "Scratchaholic/Prototype CRT Surface"
                     float grain=(noise(i.world.xy*170+i.world.z*39)-.5)*.065*_SurfaceDetail*lit;
                     float mono=dot(_Color.rgb,float3(.299,.587,.114));
                     float3 baseTone=lerp(_Color.rgb,float3(mono,mono,mono),.15);
+                    if(_Mode>=20.5 && _Mode<22.5) {
+                        float along=_Mode<21.5?i.world.x:i.world.y;
+                        float across=_Mode<21.5?i.world.z+i.world.y*.6:i.world.x+i.world.z*.25;
+                        float warp=noise(float2(along*.95,across*4.2))*.29;
+                        float fine=sin((across+warp)*74.0);
+                        float broad=noise(float2(along*.6,across*11.5));
+                        float pores=smoothstep(.70,.95,noise(float2(along*29,across*115)));
+                        baseTone*=.73+.34*broad+.13*fine-.13*pores;
+                        spec*=.83;
+                    }
+                    if(_Mode>=22.5 && _Mode<23.5) {
+                        float2 cell=(uv-float2(.04,.04))*float2(13,25);
+                        cell.x+=fmod(floor(cell.y),2.0)*.5;
+                        float d=length(frac(cell)-.5);
+                        float weave=smoothstep(.23,.36,d);
+                        float edge=saturate(min(min(uv.x,1-uv.x),min(uv.y,1-uv.y))*22);
+                        baseTone*=lerp(.43,.11+.89*weave,edge);
+                        spec*=.12+.55*weave;
+                    }
                     float3 shaded=max(0,baseTone*(lit+grain)*noir.rgb+noir.rgb*(spec+rim));
                     return fixed4(shaded*lighting.x,1);
                 }

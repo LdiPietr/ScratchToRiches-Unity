@@ -1,0 +1,248 @@
+#if UNITY_EDITOR
+using System;
+using System.Collections.Generic;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+/// <summary>Authors the hero props in the saved scene. No runtime mesh or material generation.</summary>
+internal static class ScratchNoirPropBaker
+{
+    private const string Root = "Assets/MainMenuPrototype/HeroProps";
+    private const string ScenePath = "Assets/MainMenuPrototype/MainMenuPrototype.unity";
+    private const int Corners = 8;
+    private const int Ring = Corners * 4;
+
+    private readonly struct Slice
+    {
+        public readonly float Depth, Width, Height, Radius;
+        public Slice(float depth, float width, float height, float radius)
+        { Depth = depth; Width = width; Height = height; Radius = radius; }
+    }
+
+    [MenuItem("Tools/Scratch to Riches/Main Menu Prototype/5 - Bake TV and coffee table")]
+    private static void Bake()
+    {
+        if (EditorApplication.isPlayingOrWillChangePlaymode) return;
+        if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+        var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+        var intro = Array.Find(scene.GetRootGameObjects(), go => go.name == "Main Menu Prototype");
+        if (intro == null) throw new InvalidOperationException("Missing authored intro root.");
+        var room = intro.transform.Find("Dark room");
+        var tv = intro.transform.Find("CRT cabinet");
+        if (room == null || tv == null) throw new InvalidOperationException("Missing authored prop references.");
+        if (!AssetDatabase.IsValidFolder(Root)) AssetDatabase.CreateFolder("Assets/MainMenuPrototype", "HeroProps");
+        var shader = Shader.Find("Scratchaholic/Prototype CRT Surface");
+        if (shader == null) throw new InvalidOperationException("Missing intro material shader.");
+
+        var walnut = MaterialAsset("Walnut - along grain", shader, 21, new Color(.26f,.148f,.072f));
+        var legWood = MaterialAsset("Walnut - vertical grain", shader, 22, new Color(.23f,.128f,.059f));
+        var plastic = MaterialAsset("Moulded graphite", shader, 0, new Color(.235f,.216f,.183f));
+        var back = MaterialAsset("Rear Bakelite", shader, 0, new Color(.15f,.14f,.12f));
+        var metal = MaterialAsset("Brushed aluminium", shader, 0, new Color(.36f,.333f,.257f));
+        var black = MaterialAsset("Rubber and shadow channels", shader, 0, new Color(.059f,.054f,.044f));
+        var grille = MaterialAsset("Perforated speaker mesh", shader, 23, new Color(.202f,.18f,.144f));
+
+        var table = ReplaceGeneratedGroup(room, "Walnut coffee table - baked");
+        var details = ReplaceGeneratedGroup(tv, "CRT hardware - baked");
+        var tabletop = room.Find("Tabletop");
+        var shell = tv.Find("Back shell");
+        var face = tv.Find("Front casing");
+        if (tabletop == null || shell == null || face == null)
+            throw new InvalidOperationException("Missing original tabletop or TV cabinet.");
+        var horizontal = Quaternion.Euler(-90,0,0);
+        Assign(tabletop, MeshAsset("Shaped tabletop", Profile(
+            new Slice(-.11f,5.21f,2.24f,.20f), new Slice(-.075f,5.37f,2.39f,.21f),
+            new Slice(.035f,5.40f,2.42f,.22f), new Slice(.074f,5.37f,2.39f,.22f),
+            new Slice(.10f,5.31f,2.34f,.21f))), walnut);
+        tabletop.localScale = Vector3.one;
+        tabletop.localRotation = horizontal;
+        tabletop.localPosition = new Vector3(0,.40f,.25f); // top remains at y=.50 for existing props
+
+        foreach (var support in new[]{"Left support","Right support"})
+            if (room.Find(support) is Transform old) old.gameObject.SetActive(false);
+
+        var floor = room.Find("Floor");
+        if (floor != null) floor.localPosition = new Vector3(floor.localPosition.x,-1.34f,floor.localPosition.z);
+
+        var longRail = MeshAsset("Long apron", SoftBlock(4.41f,.235f,.14f,.035f));
+        var sideRail = MeshAsset("Side apron", SoftBlock(.14f,.235f,1.50f,.035f));
+        foreach (float z in new[]{-.54f,1.04f}) Make("Apron", table, new Vector3(0,.23f,z), Quaternion.identity, longRail, walnut);
+        foreach (float x in new[]{-2.16f,2.16f}) Make("Apron return", table, new Vector3(x,.23f,.25f), Quaternion.identity, sideRail, walnut);
+        foreach (float x in new[]{-1f,1f})
+        foreach (float z in new[]{-1f,1f})
+        {
+            Vector3 foot = new Vector3(x*2.35f,-1.26f,.25f+z*.91f);
+            Vector3 top = new Vector3(x*2.11f,.29f,.25f+z*.69f);
+            float length = Vector3.Distance(top,foot);
+            Quaternion angle = Quaternion.FromToRotation(Vector3.forward,(top-foot).normalized);
+            var leg = MeshAsset("Tapered table leg", Profile(new Slice(0,.168f,.168f,.052f),
+                new Slice(.045f,.177f,.177f,.054f), new Slice(length-.22f,.290f,.290f,.063f),
+                new Slice(length,.323f,.323f,.062f)));
+            Make("Splayed tapered leg", table, foot, angle, leg, legWood);
+        }
+
+        // Preserve the glass, physical power control, and both screen anchors (used by the intro and QA).
+        Assign(shell, MeshAsset("Tapered CRT rear moulding", Profile(
+            new Slice(-.54f,3.98f,2.72f,.24f),new Slice(-.40f,4.01f,2.73f,.24f),
+            new Slice(.10f,3.83f,2.57f,.32f),new Slice(.60f,3.42f,2.30f,.44f),
+            new Slice(.93f,2.96f,1.99f,.43f),new Slice(1.05f,2.85f,1.93f,.42f))), back);
+        shell.localPosition = new Vector3(0,1.94f,0);
+        shell.localScale = Vector3.one;
+        Assign(face, MeshAsset("Radiused CRT front moulding", Profile(
+            new Slice(-.221f,3.98f,2.73f,.26f), new Slice(-.189f,4.035f,2.801f,.25f),
+            new Slice(-.136f,4.10f,2.865f,.26f), new Slice(.08f,4.10f,2.88f,.30f),
+            new Slice(.15f,4.03f,2.80f,.30f))), plastic);
+        face.localScale = Vector3.one;
+
+        var lip = tv.Find("Lower lip");
+        if (lip != null)
+        {
+            lip.localPosition = new Vector3(0,.585f,-.79f);
+            lip.localScale = new Vector3(3.92f,.11f,.24f);
+        }
+        foreach (var vent in tv.GetComponentsInChildren<Transform>(true))
+            if (vent.parent == tv && vent.name.StartsWith("Speaker vent ",StringComparison.Ordinal))
+                vent.gameObject.SetActive(false);
+        var led = tv.Find("Power LED");
+        if (led != null) led.localScale = new Vector3(.075f,.036f,.07f);
+
+        Make("Grille frame", details, new Vector3(1.50f,2.40f,-.976f), Quaternion.identity,
+            MeshAsset("CRT grille frame", SoftBlock(.568f,1.086f,.067f,.059f)), black);
+        Make("Speaker perforations", details, new Vector3(1.50f,2.40f,-1.014f), Quaternion.identity,
+            MeshAsset("CRT curved speaker panel", SoftBlock(.512f,1.015f,.033f,.046f)), grille);
+        var dial = MeshAsset("Detented CRT dial", Profile(new Slice(-.104f,.176f,.176f,.088f),
+            new Slice(-.09f,.204f,.204f,.102f), new Slice(-.028f,.226f,.226f,.113f),
+            new Slice(.045f,.242f,.242f,.121f)));
+        var dialMark = MeshAsset("Inset dial index", SoftBlock(.022f,.048f,.014f,.009f));
+        foreach (float x in new[]{1.35f,1.65f})
+        {
+            Make("Tuning dial", details, new Vector3(x,1.58f,-1.019f), Quaternion.identity, dial, plastic);
+            Make("Tuning index", details, new Vector3(x+.017f,1.63f,-1.126f),
+                Quaternion.Euler(0,0,-18),dialMark,metal);
+        }
+        Make("Small satin lower trim",details,new Vector3(-.72f,.752f,-.965f),Quaternion.identity,
+            MeshAsset("Satin CRT badge",SoftBlock(.49f,.077f,.033f,.023f)),metal);
+        var ventMesh=MeshAsset("Rear moulding vent",SoftBlock(1.32f,.026f,.024f,.012f));
+        for (int i=0;i<5;i++)
+            Make("Rear air slot",details,new Vector3(0,2.09f+.099f*i,1.052f),Quaternion.identity,ventMesh,black);
+
+        // Serialized scene and mesh assets are the runtime source of truth.
+        EditorSceneManager.MarkSceneDirty(scene);
+        EditorSceneManager.SaveScene(scene);
+        AssetDatabase.SaveAssets();
+        Debug.Log("Scratchaholic hero props baked: shaped CRT, perforated grille, tuning dials, walnut top and four splayed legs.");
+    }
+
+    private static Transform ReplaceGeneratedGroup(Transform parent,string name)
+    {
+        var old=parent.Find(name);
+        if (old!=null) UnityEngine.Object.DestroyImmediate(old.gameObject);
+        var group=new GameObject(name).transform;
+        group.SetParent(parent,false);
+        return group;
+    }
+
+    private static void Make(string name,Transform parent,Vector3 position,Quaternion rotation,Mesh mesh,Material mat)
+    {
+        var go=new GameObject(name,typeof(MeshFilter),typeof(MeshRenderer));
+        go.transform.SetParent(parent,false);
+        go.transform.localPosition=position;
+        go.transform.localRotation=rotation;
+        Assign(go.transform,mesh,mat);
+    }
+
+    private static void Assign(Transform item,Mesh mesh,Material mat)
+    {
+        item.GetComponent<MeshFilter>().sharedMesh=mesh;
+        item.GetComponent<MeshRenderer>().sharedMaterial=mat;
+    }
+
+    private static Material MaterialAsset(string name,Shader shader,float mode,Color color)
+    {
+        string path=Root+"/"+name+".mat";
+        var m=AssetDatabase.LoadAssetAtPath<Material>(path);
+        if(m==null) { m=new Material(shader); AssetDatabase.CreateAsset(m,path); }
+        m.shader=shader; m.SetFloat("_Mode",mode); m.SetColor("_Color",color);
+        m.SetFloat("_ZWrite",1); m.SetFloat("_SurfaceDetail",.72f);
+        EditorUtility.SetDirty(m);
+        return m;
+    }
+
+    private static Mesh MeshAsset(string name,Mesh mesh)
+    {
+        string path=Root+"/"+name+".asset";
+        var existing=AssetDatabase.LoadAssetAtPath<Mesh>(path);
+        mesh.name=name;
+        if(existing==null) {AssetDatabase.CreateAsset(mesh,path);return mesh;}
+        EditorUtility.CopySerialized(mesh,existing);
+        UnityEngine.Object.DestroyImmediate(mesh);
+        EditorUtility.SetDirty(existing);
+        return existing;
+    }
+
+    private static Mesh SoftBlock(float w,float h,float d,float radius)
+    {
+        float fillet=Mathf.Min(d*.26f,radius*.45f);
+        return Profile(new Slice(-d*.5f,w-fillet*2,h-fillet*2,Mathf.Max(.002f,radius-fillet)),
+            new Slice(-d*.5f+fillet,w,h,radius),new Slice(d*.5f-fillet,w,h,radius),
+            new Slice(d*.5f,w-fillet*2,h-fillet*2,Mathf.Max(.002f,radius-fillet)));
+    }
+
+    private static Mesh Profile(params Slice[] slices)
+    {
+        var v=new List<Vector3>(); var uv=new List<Vector2>(); var t=new List<int>();
+        for(int s=0;s<slices.Length;++s)
+        {
+            Slice profile=slices[s];
+            for(int i=0;i<Ring;++i)
+            {
+                Vector2 p=Point(profile,i);
+                v.Add(new Vector3(p.x,p.y,profile.Depth));
+                uv.Add(new Vector2(p.x/profile.Width+.5f,p.y/profile.Height+.5f));
+                if(s>0)
+                {
+                    int a=(s-1)*Ring+i,b=(s-1)*Ring+(i+1)%Ring;
+                    int c=s*Ring+i,d=s*Ring+(i+1)%Ring;
+                    t.Add(a); t.Add(b); t.Add(d); t.Add(a); t.Add(d); t.Add(c);
+                }
+            }
+        }
+        AddCap(slices[0],false,v,uv,t);
+        AddCap(slices[slices.Length-1],true,v,uv,t);
+        var mesh=new Mesh(); mesh.SetVertices(v); mesh.SetUVs(0,uv); mesh.SetTriangles(t,0);
+        mesh.RecalculateNormals(); mesh.RecalculateBounds();
+        return mesh;
+    }
+
+    private static Vector2 Point(Slice s,int i)
+    {
+        float hx=s.Width*.5f,hy=s.Height*.5f;
+        float r=Mathf.Clamp(s.Radius,.001f,Mathf.Min(hx,hy));
+        if(Mathf.Abs(hx-hy)<.0001f && r>=hx-.0001f)
+        {
+            float angle=i*(2*Mathf.PI/Ring);
+            return new Vector2(Mathf.Cos(angle),Mathf.Sin(angle))*r;
+        }
+        int corner=i/Corners,step=i%Corners;
+        float a=(corner+(float)step/(Corners-1))*Mathf.PI*.5f;
+        float x=(corner==0 || corner==3)?hx-r:-(hx-r);
+        float y=(corner<2)?hy-r:-(hy-r);
+        return new Vector2(x+Mathf.Cos(a)*r,y+Mathf.Sin(a)*r);
+    }
+
+    private static void AddCap(Slice s,bool forward,List<Vector3> v,List<Vector2> uv,List<int> t)
+    {
+        int center=v.Count;
+        v.Add(new Vector3(0,0,s.Depth)); uv.Add(new Vector2(.5f,.5f));
+        for(int i=0;i<Ring;++i)
+        {
+            Vector2 p=Point(s,i); v.Add(new Vector3(p.x,p.y,s.Depth));
+            uv.Add(new Vector2(p.x/s.Width+.5f,p.y/s.Height+.5f));
+            int a=center+1+i,b=center+1+(i+1)%Ring;
+            t.Add(center);t.Add(forward?a:b);t.Add(forward?b:a);
+        }
+    }
+}
+#endif
