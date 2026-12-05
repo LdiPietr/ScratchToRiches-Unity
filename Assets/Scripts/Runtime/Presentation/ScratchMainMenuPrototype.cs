@@ -42,6 +42,7 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
     [Range(0f, 1f)] public float foregroundSideLight = .55f;
     [Range(.05f, .35f)] public float smokeExtinction = .095f;
     [Range(0f, 1f)] public float keyEdgeHighlight = .26f;
+    public Transform practicalFixture;
     public Vector3 lampPosition = new Vector3(.45f, 5.65f, -2.35f);
     public Vector3 lampTarget = new Vector3(.05f, 2.20f, -.32f);
     [Range(10f, 100f)] public float lampAngle = 43f;
@@ -289,6 +290,11 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
         activeLampTarget = lampTarget + new Vector3(swing * lampSweepAmplitudeX, swayY * lampSweepAmplitudeY, 0f);
         activeLampAngle = lampAngle;
         Vector3 actualLamp = lampPosition + new Vector3(swing * lampPhysicalSwing, 0f, 0f);
+        if (practicalFixture != null)
+        {
+            Quaternion tilt = Quaternion.FromToRotation(lampTarget - lampPosition, activeLampTarget - actualLamp);
+            practicalFixture.SetPositionAndRotation(actualLamp, tilt);
+        }
         Shader.SetGlobalVector(LampId, new Vector4(actualLamp.x, actualLamp.y, actualLamp.z, ambientIntensity));
         if (lightLevel > .2f)
         {
@@ -824,6 +830,9 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
         Check("LOW_KEY_LIGHT_CONFIGURED", ambientIntensity <= .03f && diffuseFill <= .10f && beamIntensity <= 1f);
         report.Add("LAMP offsets: " + minLampOffset.ToString("F3") + " / " + maxLampOffset.ToString("F3"));
         Check("LAMP_SETTLED_DIRECTION", Vector3.Distance(activeLampTarget, lampTarget) < .10f && Mathf.Abs(activeLampAngle - lampAngle) < 1f);
+        Check("VISIBLE_FIXTURE_AT_LAMP_ORIGIN", practicalFixture != null &&
+            Vector3.Distance(practicalFixture.position, lampPosition) < .02f &&
+            practicalFixture.GetComponentsInChildren<MeshRenderer>().Length >= 3);
         yield return Shot(folder, "02_reveal");
         Check("SMOKE_FOREGROUND_PRESENT", nearRoomHaze != null && nearRoomHaze.gameObject.activeSelf && nearRoomDepth < hazeNearDepth && hazeNearDepth < hazeFrontDepth && roomSmokeDensity > .1f);
         Check("UPPER_HAZE_CONFIGURED", upperSmokeAccumulation > .1f && smokeInBeam > .1f);

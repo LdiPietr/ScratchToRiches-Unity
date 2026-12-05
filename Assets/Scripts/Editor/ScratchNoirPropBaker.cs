@@ -139,6 +139,35 @@ internal static class ScratchNoirPropBaker
         if(bowl!=null) bowl.GetComponent<MeshRenderer>().sharedMaterial=ceramic;
         director.airCurrent = new Vector2(.175f,-.062f);
         director.lampTarget = new Vector3(-.10f,2.20f,-.65f);
+        // The beam begins at a tangible overhead fixture, not at a free-floating apex.
+        var fixture=ReplaceGeneratedGroup(room,"Overhead practical - baked");
+        Vector3 lightMouth=room.InverseTransformPoint(director.lampPosition);
+        fixture.localPosition=lightMouth;
+        director.practicalFixture=fixture;
+        director.lampSweepAmplitudeX=.18f;
+        director.lampSweepAmplitudeY=.026f;
+        director.lampPhysicalSwing=.035f;
+        director.lampSweepFrequency=.61f;
+        director.lampSweepDamping=1.19f;
+        Quaternion down=Quaternion.FromToRotation(Vector3.forward,(director.lampTarget-director.lampPosition).normalized);
+        var enamel=MaterialAsset("Aged dark enamel lamp shade",shader,31,new Color(.205f,.159f,.117f));
+        var opal=MaterialAsset("Warm dim lamp diffuser",shader,32,new Color(.79f,.54f,.30f));
+        Make("Spun pendant shade",fixture,Vector3.zero,down,
+            MeshAsset("Noir pendant open shade",Annulus(
+                new Slice(-.314f,.22f,.22f,.11f),new Slice(-.278f,.30f,.30f,.15f),
+                new Slice(-.176f,.47f,.47f,.235f),new Slice(-.040f,.65f,.65f,.325f),
+                new Slice(0,.68f,.68f,.34f),new Slice(.007f,.63f,.63f,.315f),
+                new Slice(-.015f,.58f,.58f,.29f),new Slice(-.100f,.44f,.44f,.22f))),enamel);
+        var warmLip=MaterialAsset("Warm inner pendant rim",shader,32,new Color(.50f,.32f,.16f));
+        Make("Warm inner edge of the shade",fixture,Vector3.zero,down,
+            MeshAsset("Noir pendant warm inner rim",Annulus(
+                new Slice(.011f,.627f,.627f,.3135f),new Slice(.013f,.616f,.616f,.308f),
+                new Slice(-.002f,.598f,.598f,.299f))),warmLip);
+        Make("Recessed lamp diffuser",fixture,Vector3.zero,down,
+            MeshAsset("Noir pendant diffuser",Profile(new Slice(-.095f,.436f,.436f,.218f),
+                new Slice(-.070f,.442f,.442f,.221f),new Slice(-.064f,.43f,.43f,.215f))),opal);
+        Make("Pendant cable",fixture,new Vector3(.047f,1.03f,-.12f),Quaternion.identity,
+            MeshAsset("Noir pendant cable",SoftBlock(.035f,1.55f,.035f,.012f)),enamel);
         director.lampAngle = 35.2f;
         director.smokeSourceStrength = .98f;
         director.blackSeconds=.65f;

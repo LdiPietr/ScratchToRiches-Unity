@@ -39,22 +39,47 @@ Shader "Scratchaholic/Prototype CRT Surface"
             float hash(float2 p){return frac(sin(dot(p,float2(127.1,311.7)))*43758.5453);}
             float noise(float2 p){float2 i=floor(p),f=frac(p); f=f*f*(3-2*f);
                 return lerp(lerp(hash(i),hash(i+float2(1,0)),f.x),lerp(hash(i+float2(0,1)),hash(i+1),f.x),f.y);}
+            // Same practical fixture for solid surfaces, dust and smoke. Penumbra is in
+            // angular space, not a directional overlay pasted across the shot.
+            float practicalMask(float cosine, float cutoff, float edge)
+            {
+                return smoothstep(cutoff-edge,cutoff+edge*.72,cosine);
+            }
+            float practicalGain(float distanceSquared)
+            {
+                return 1.65/(1+.038*distanceSquared);
+            }
+            float practicalVisibility(float3 sampleWorld, float3 lamp)
+            {
+                // Approximate the authored opaque cabinet and table in the volume integration.
+                // This stops the beam shining through either object, with a soft transition at their edges.
+                float3 d=sampleWorld-lamp;
+                float tvT=(-.905-lamp.z)/max(.001,d.z);
+                float2 hitTV=(lamp+d*tvT).xy;
+                float cabinet=(1-smoothstep(1.98,2.13,abs(hitTV.x)))
+                    *smoothstep(.48,.60,hitTV.y)*(1-smoothstep(3.21,3.37,hitTV.y));
+                float underTV=smoothstep(-.905,-.75,sampleWorld.z)*cabinet*step(.01,d.z)*step(tvT,1);
+                float tableT=(lamp.y-.50)/max(.001,-d.y);
+                float2 hitTable=(lamp+d*tableT).xz;
+                float table=(1-smoothstep(2.51,2.69,abs(hitTable.x)))
+                    *(1-smoothstep(1.37,1.53,abs(hitTable.y-.015)));
+                float underTable=(1-smoothstep(.34,.50,sampleWorld.y))*table*step(.01,-d.y)*step(tableT,1);
+                return (1-.92*underTV)*(1-.91*underTable);
+            }
             float volumeScatter(float3 p, float4 lamp, float4 target, float softness, float feather, float turbulence, float irregularity, float clock)
             {
                 float3 d=p-lamp.xyz;
                 float dist=max(.01,length(d));
                 float3 axis=normalize(target.xyz-lamp.xyz);
                 float forward=dot(d/dist,axis);
-                float longitudinal=smoothstep(.04,.40,dot(d,axis))*(1-smoothstep(5.2,8.0,dot(d,axis)));
+                float axial=dot(d,axis);
+                float longitudinal=smoothstep(.013,.24,axial)*(1-smoothstep(5.40,7.40,axial));
                 float density=noise(p.xy*.8+p.z*.47+float2(clock*.013,-clock*.032));
                 float detail=noise(p.xy*2.7-p.z*.8+float2(-clock*.024,clock*.019));
-                // Disturb only the atmospheric edge, not the physical light on the cabinet.
-                float raggedEdge=(density-.5)*softness*.60*irregularity;
-                float featherScale=_ScratchIntroActive>.5 ? max(1,_ScratchIntroAtmospherePolish.z) : 1.4;
-                float cone=smoothstep(target.w-softness*featherScale-raggedEdge,target.w+softness*.6-raggedEdge,forward);
-                float core=pow(saturate(cone),max(.5,feather*.65));
-                float pockets=.42+.85*density+.31*detail;
-                return core*longitudinal*lerp(1,pockets,turbulence)/(1+.055*dist*dist);
+                float opticalEdge=clamp(softness*.29,.016,.029);
+                float scatter=practicalMask(forward,target.w+(density-.5)*opticalEdge*.18*irregularity,opticalEdge);
+                float pockets=.65+.61*density+.14*detail;
+                return scatter*longitudinal*lerp(1,pockets,turbulence*.67)*practicalGain(dist*dist)*practicalVisibility(p,lamp.xyz);
             }
             // The same analytic plume is used for the near-source ribbon and dispersed room smoke.
             float3 plumeCentre(float height, float clock, float2 current, float4 plume)
@@ -156,12 +181,12 @@ Shader "Scratchaholic/Prototype CRT Surface"
                     float light=_ScratchIntroLighting.x;
                     float cone=volumeScatter(p3,_ScratchIntroLamp,_ScratchIntroTarget,max(.005,_ScratchIntroBeam.x),max(.5,_ScratchIntroBeam.z),_ScratchIntroAtmosphere.w,air.z,_ScratchIntroFx.x);
                     float edge=smoothstep(0,.08,uv.x)*smoothstep(0,.08,1-uv.x)*smoothstep(0,.08,1-uv.y);
-                    float3 toPlume=normalize(p3-_ScratchIntroLamp.xyz);
-                    float3 shaftAxis=normalize(_ScratchIntroTarget.xyz-_ScratchIntroLamp.xyz);
-                    float cut=smoothstep(_ScratchIntroTarget.w-.011,_ScratchIntroTarget.w+.010,dot(toPlume,shaftAxis));
+                    // The same optical edge lights the wisp and the solid surfaces.
+
+
                     float powered=lerp(1,.22,smoothstep(.12,.90,_ScratchIntroFx.y));
-                    float a=nearSmoke*source.w*plume.w*light*(.080+cone*cut*3.75)*powered*(1-smoothstep(1.64,2.54,h))*edge;
-                    return fixed4(_Color.rgb*_ScratchIntroNoir.rgb,saturate(a));
+                    float a=nearSmoke*source.w*plume.w*light*(.060+cone*1.72)*powered*(1-smoothstep(1.64,2.54,h))*edge;
+                    return fixed4(lerp(_Color.rgb*.67,float3(.77,.68,.56),saturate(cone)) * _ScratchIntroNoir.rgb,saturate(a));
                 }
                 if(_Mode>9.5 && _Mode<10.5) {
                     float4 cinema=_ScratchIntroCinema;
@@ -184,10 +209,24 @@ Shader "Scratchaholic/Prototype CRT Surface"
                 float fill = _ScratchIntroActive > .5 ? _ScratchIntroBeam.y : .09;
                 float feather = _ScratchIntroActive > .5 ? max(.5,_ScratchIntroBeam.z) : 2.4;
                 // A narrow initial cone retains its direction; softness increases as it opens.
-                softness *= lerp(.24,1,saturate((1-targetData.w)/.105));
+
                 float3 l=normalize(lampData.xyz-i.world);
                 float3 lampAxis=normalize(targetData.xyz-lampData.xyz);
-                float cone=smoothstep(targetData.w-softness,targetData.w+softness*.35,dot(-l,lampAxis));
+                float3 fromLamp=i.world-lampData.xyz;
+                float cone=practicalMask(dot(-l,lampAxis),targetData.w,clamp(softness*.29,.016,.029))
+                    *practicalGain(dot(fromLamp,fromLamp))*practicalVisibility(i.world,lampData.xyz);
+                if(_Mode>=30.5 && _Mode<31.5)
+                {
+                    float3 normal=normalize(i.normal);
+                    float band=1-smoothstep(.04,.55,abs(normal.y));
+                    float patina=.86+.19*noise(i.world.xz*43+i.world.xy*.25);
+                    return fixed4(_Color.rgb*lighting.x*patina*(.104+.145*band),1);
+                }
+                if(_Mode>=31.5 && _Mode<32.5)
+                {
+                    float center=1-smoothstep(.08,.51,length(p));
+                    return fixed4(_Color.rgb*lighting.x*(.47+.45*center),1);
+                }
                 if(_Mode<.5 || (_Mode>=20.5 && _Mode<30.5)) {
                     float3 n=normalize(i.normal);
                     float3 v=normalize(_WorldSpaceCameraPos-i.world);
@@ -289,6 +328,11 @@ Shader "Scratchaholic/Prototype CRT Surface"
                     float onBay=smoothstep(1.19,1.33,i.world.x)*(1-smoothstep(1.94,2.06,i.world.x));
                     float bounced=.23*exp(-dot(keyBounce,keyBounce))*onBay * (1-smoothstep(-.86,-.73,i.world.z));
                     lit+=bounced*saturate(-n.z*.55+.45);
+                    float2 tableBounce=(i.world.xz-float2(-.37,-.43))/float2(2.24,1.55);
+                    float bouncePool=exp(-dot(tableBounce,tableBounce)*1.3);
+                    float nearTable=(1-smoothstep(1.35,1.94,i.world.y));
+                    float footLift=exp(-pow((abs(i.world.x)-2.11)*.87,2)-pow((i.world.z+.64)*.66,2));
+                    lit+=nearTable*(bouncePool*.135+footLift*.082);
                     float3 shaded=max(0,baseTone*(lit+grain)*noir.rgb+noir.rgb*(spec+rim));
                     return fixed4(shaded*lighting.x,1);
                 }
@@ -380,10 +424,10 @@ Shader "Scratchaholic/Prototype CRT Surface"
                         float spill=exp(-dot(sideOffset,sideOffset)*1.25);
                         spill*=smoothstep(-15,-9,samplePos.z)*(1-smoothstep(-3.2,-1.5,samplePos.z));
                         float streak=noise(float2(samplePos.x*.72+samplePos.z*.23-fx.x*.035,samplePos.y*1.24+samplePos.z*.14));
-                        sideSmokeLit+=suspended*spill*smoothstep(.28,.78,streak)*contrast.y;
+                        sideSmokeLit+=suspended*spill*smoothstep(.28,.78,streak)*contrast.y*.12;
                         float3 offset=(samplePos-float3(-.2,3.1,-.5))*float3(.22,.26,.30);
                         float falloff=exp(-dot(offset,offset)*2.1);
-                        veil+=falloff*(.48+.52*noise(samplePos.xy*.65+samplePos.z*.4+fx.x*.013))*dz;
+                        veil+=falloff*(.64+.36*noise(samplePos.xy*.65+samplePos.z*.4+fx.x*.013))*scatter*dz;
                     }
                     float3 dustPos=camera+ray*((lerp(nearZ,farZ,.36)-camera.z)/ray.z);
                     float3 dustPos2=camera+ray*((lerp(nearZ,farZ,.75)-camera.z)/ray.z);
@@ -398,9 +442,9 @@ Shader "Scratchaholic/Prototype CRT Surface"
                     float screenMask=1-smoothstep(.78,1.16,max(screenUV.x,screenUV.y));
                     dust*=1-polish.y*screenMask;
                     float boundsFade=smoothstep(0,.15,uv.x)*smoothstep(0,.15,1-uv.x)*smoothstep(0,.15,uv.y)*smoothstep(0,.15,1-uv.y);
-                    float shaft=sum*.086*lighting.w;
+                    float shaft=sum*.064*lighting.w;
                     float haze=veil*.020*atmosphere.x;
-                    float litSmoke=smokeVolume*.30*depths.w;
+                    float litSmoke=smokeVolume*.19*depths.w;
                     // Faint foreground veil, confined to the lit volume rather than an overall brightness lift.
                     float foreground=0;
                     if(_Mode>8.5) {
@@ -411,7 +455,7 @@ Shader "Scratchaholic/Prototype CRT Surface"
                     // Extinction and scattering are distinct: accumulated smoke dims the background,
                     // while the oscillating lamp picks out lighter clouds inside it.
                     float roomAlpha=(1-exp(-oldSmoke*room.y*contrast.z))*boundsFade;
-                    float roomLit=saturate((oldSmokeLit*3.1+sideSmokeLit*2.7)/max(.001,oldSmoke)*contrast.x);
+                    float roomLit=saturate((oldSmokeLit*2.35+sideSmokeLit)/max(.001,oldSmoke)*contrast.x);
                     // Extinction stays independent of voltage; only the illuminated smoke radiates.
                     float3 smokeTint=lerp(float3(.92,.82,.70)*noir.w,float3(.58,.47,.35),roomLit)*lighting.x;
                     float baseAlpha=saturate((shaft+haze+litSmoke+foreground)*lighting.x*boundsFade);
