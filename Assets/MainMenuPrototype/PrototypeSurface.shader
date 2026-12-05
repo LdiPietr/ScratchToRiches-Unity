@@ -22,7 +22,7 @@ Shader "Scratchaholic/Prototype CRT Surface"
             #include "UnityCG.cginc"
             fixed4 _Color;
             float _Mode, _SurfaceDetail;
-            float _ScratchIntroActive;
+            float _ScratchIntroActive, _ScratchIntroHandoff;
             float4 _ScratchIntroLighting, _ScratchIntroLamp, _ScratchIntroTarget, _ScratchIntroFx, _ScratchIntroBeam;
             float4 _ScratchIntroAtmosphere, _ScratchIntroVolume, _ScratchIntroCRT, _ScratchIntroCinema, _ScratchIntroAir;
             float4 _ScratchIntroAtmospherePolish, _ScratchIntroScreenRegion;
@@ -148,7 +148,10 @@ Shader "Scratchaholic/Prototype CRT Surface"
                     float grain=(hash(floor(i.pos.xy*.7)+floor(cinema.w*24.0)*float2(11.0,17.0))-.5)*cinema.y;
                     float a=saturate(v+abs(grain))*cinema.z;
                     float tone=grain>0 && v<.008 ? .32 : 0;
-                    return fixed4(tone,tone,tone,a);
+                    float fade=saturate(_ScratchIntroHandoff);
+                    float opacity=fade+a*(1-fade);
+                    float color=tone*a*(1-fade)/max(opacity,.0001);
+                    return fixed4(color,color,color,opacity);
                 }
                 float4 lighting = _ScratchIntroActive > .5 ? _ScratchIntroLighting : float4(1,1.35,.82,.78);
                 float4 contrast = _ScratchIntroActive > .5 ? _ScratchIntroChiaroscuro : float4(1.35,.55,.095,.26);

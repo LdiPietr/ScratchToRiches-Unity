@@ -45,6 +45,12 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
     public static bool EnglishSelected { get; private set; }
     public static event System.Action LanguageChanged;
     public static event System.Action AudioSettingsChanged;
+    private static bool startupTitleRequested;
+    internal static void RequestStartupTitle() => startupTitleRequested = true;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStartupTitle() => startupTitleRequested = false;
+
     public bool ShowingTitle => atTitle && IsOpen;
     public int LanguageIndex => language;
     public int GetVolume(int i) => volume[i];
@@ -124,7 +130,27 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
         if (!IsQA && Read("DisplayConfigured",0)!=0) ApplyDisplay();
         ApplyGameLanguage();
         Refresh();
+        if (startupTitleRequested)
+        {
+            startupTitleRequested = false;
+            ShowStartupTitle();
+        }
     }
+
+    private void ShowStartupTitle()
+    {
+        if (!enabled || IsOpen) return;
+        closing=false; IsOpen=true;
+        oldTimeScale=Time.timeScale; ownsPause=true; Time.timeScale=0f;
+        overlay.transform.SetAsLastSibling();
+        overlay.SetActive(true);
+        curtain.anchoredPosition=Vector2.zero;
+        curtainGroup.interactable=true;
+        Cursor.visible=true;
+        ShowTitle();
+        EventSystem.current?.SetSelectedGameObject(null);
+    }
+
     private int NearestResolution()
     {
         int best=0;

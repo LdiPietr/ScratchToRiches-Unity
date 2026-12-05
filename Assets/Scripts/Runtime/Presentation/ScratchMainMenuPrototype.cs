@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using TMPro;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 #if UNITY_EDITOR
 using UnityEditor.Recorder;
 using UnityEditor.Recorder.Input;
@@ -11,7 +12,7 @@ using UnityEditor.Recorder.Input;
 /// <summary>Isolated TV intro proof of concept. All scene geometry and UI are editor-baked.</summary>
 public sealed class ScratchMainMenuPrototype : MonoBehaviour
 {
-    public enum Phase { Black, LightOn, RevealHold, Approach, Power, Boot, Title, Zoom, Menu }
+    public enum Phase { Black, LightOn, RevealHold, Approach, Power, Boot, Title, Zoom, Menu, Handoff }
     [Header("Baked references")]
     public Camera view;
     public Transform tvCentre, screenCentre;
@@ -138,6 +139,10 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
     private float delayDisplacement;
     private bool qa;
     private bool qaReady;
+    private float handoffCover;
+    private bool handoffStarted;
+    private const float HandoffSeconds = .28f;
+    private const string GameScenePath = "Assets/Scenes/ScratchToRiches.unity";
     private float qaClock;
 #if UNITY_EDITOR
     private RecorderController qaRecorder;
@@ -183,6 +188,7 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
     private static readonly int AtmosphereId = Shader.PropertyToID("_ScratchIntroAtmosphere");
     private static readonly int VolumeId = Shader.PropertyToID("_ScratchIntroVolume");
     private static readonly int CrtId = Shader.PropertyToID("_ScratchIntroCRT");
+    private static readonly int HandoffId = Shader.PropertyToID("_ScratchIntroHandoff");
     private static readonly int CinemaId = Shader.PropertyToID("_ScratchIntroCinema");
     private static readonly int ActiveId = Shader.PropertyToID("_ScratchIntroActive");
     private bool oldCursor;
@@ -239,6 +245,7 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
 #endif
         Cursor.visible = oldCursor;
         Shader.SetGlobalFloat(ActiveId, 0f);
+        Shader.SetGlobalFloat(HandoffId, 0f);
         Shader.SetGlobalVector(FxId, Vector4.zero);
         Shader.SetGlobalVector(CinemaId, Vector4.zero);
         Shader.SetGlobalVector(AirId, Vector4.zero);
@@ -336,7 +343,8 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
         cinematicOverlay.localScale = new Vector3(2f * halfHeight * view.aspect * 1.01f, 2f * halfHeight * 1.01f, 1f);
         Shader.SetGlobalVector(CinemaId, new Vector4(vignetteStrength, filmGrain,
             lightLevel * smokeOpacity, qaClock));
-        bool visible = lightLevel > .001f && smokeOpacity > .001f;
+        Shader.SetGlobalFloat(HandoffId, handoffCover);
+        bool visible = handoffCover > .001f || (lightLevel > .001f && smokeOpacity > .001f);
         if (cinematicOverlay.gameObject.activeSelf != visible) cinematicOverlay.gameObject.SetActive(visible);
     }
 
@@ -590,14 +598,16 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
                 titleAlpha *= 1f - crtFlicker * settle * (.5f + .5f * Mathf.Sin(elapsed * 53f));
                 SetAlpha(titleLabels, titleAlpha);
                 prompt.alpha = titleAlpha * (.8f + .2f * Mathf.Sin(elapsed * 2f));
-                if (!qa && Input.anyKeyDown && titleAlpha > .95f) StartZoom();
+                if (!qa && titleAlpha > .95f &&
+                    (Input.anyKeyDown || (Input.touchCount > 0 && Input.GetTouch(0).phase == TouchPhase.Began))) StartZoom();
                 break;
             case Phase.Zoom:
                 float z = Mathf.Clamp01(elapsed / Mathf.Max(.1f, zoomSeconds));
                 smokeOpacity = 1f - Smooth(Mathf.Clamp01(z / .78f));
                 float overlap = Mathf.Clamp01(zoomCrossfade);
                 titleAlpha = 1f - Smooth(z / Mathf.Max(.15f, 1f - overlap * .35f));
-                menuAlpha = overlap > .001f ? Smooth((z - (1f - overlap * .5f)) / Mathf.Max(.001f, overlap * .5f)) * .65f : 0f;
+                menuAlpha = qa && overlap > .001f ? Smooth((z - (1f - overlap * .5f)) / Mathf.Max(.001f, overlap * .5f)) * .65f : 0f;
+                if (!qa) handoffCover = Smooth((z - .84f) / .16f) * .68f;
                 SetAlpha(menuLabels, menuAlpha);
                 SetAlpha(titleLabels, titleAlpha);
                 foreach (var label in controlsCanvas.GetComponentsInChildren<TMP_Text>(true))
@@ -605,10 +615,18 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
                 if (Move(zoomSeconds, zoomCurve))
                 {
                     titleGroup.SetActive(false);
-                    menuGroup.SetActive(true);
+                    menuGroup.SetActive(qa);
                     physicalControls.SetActive(false);
-                    Cursor.visible = true;
-                    Enter(Phase.Menu);
+                    Cursor.visible = qa;
+                    Enter(qa ? Phase.Menu : Phase.Handoff);
+                }
+                break;
+            case Phase.Handoff:
+                handoffCover = Mathf.Lerp(.68f, 1f, Smooth(elapsed / HandoffSeconds));
+                if (!handoffStarted && handoffCover >= 1f)
+                {
+                    handoffStarted = true;
+                    StartCoroutine(LoadGameMenu());
                 }
                 break;
             case Phase.Menu:
@@ -621,6 +639,24 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
         Shader.SetGlobalVector(CrtId, new Vector4(crtFlicker, crtWarmup, qaClock, 0f));
         UpdateCinematicOverlay();
         ProjectText();
+    }
+
+    private IEnumerator LoadGameMenu()
+    {
+        // Present one fully covered frame before changing scenes.
+        yield return null;
+        int gameScene = SceneUtility.GetBuildIndexByScenePath(GameScenePath);
+        if (gameScene < 0)
+        {
+            Debug.LogError("Scratchaholic intro: gameplay scene is missing from this build profile.");
+            handoffCover = 0f;
+            menuGroup.SetActive(true);
+            Cursor.visible = true;
+            Enter(Phase.Menu);
+            yield break;
+        }
+        ScratchOptionsMenu.RequestStartupTitle();
+        SceneManager.LoadSceneAsync(gameScene, LoadSceneMode.Single);
     }
 
     private IEnumerator WaitQA(float seconds)

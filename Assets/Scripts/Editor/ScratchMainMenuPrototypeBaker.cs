@@ -20,6 +20,28 @@ internal static class ScratchMainMenuPrototypeBaker
     [MenuItem("Tools/Scratch to Riches/Main Menu Prototype/3 - Run visual QA")]
     private static void RunQA() { Play(true); }
 
+    [MenuItem("Tools/Scratch to Riches/Main Menu Prototype/4 - Build Windows intro verification")]
+    private static void BuildWindowsIntroVerification()
+    {
+        var scenes = System.Array.FindAll(EditorBuildSettings.scenes, scene => scene.enabled);
+        if (scenes.Length < 2 || scenes[0].path != ScenePath ||
+            !System.Array.Exists(scenes, scene => scene.path == "Assets/Scenes/ScratchToRiches.unity"))
+        {
+            Debug.LogError("Intro build requires the baked menu first and the gameplay scene enabled.");
+            return;
+        }
+        var folder = Path.Combine(Path.GetTempPath(), "ScratchaholicIntroQA", System.DateTime.Now.ToString("yyyyMMdd_HHmmss"));
+        Directory.CreateDirectory(folder);
+        var build = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+        {
+            scenes = System.Array.ConvertAll(scenes, scene => scene.path),
+            locationPathName = Path.Combine(folder, "ScratchaholicIntroQA.exe"),
+            target = BuildTarget.StandaloneWindows64,
+            options = BuildOptions.Development
+        });
+        Debug.Log($"Scratchaholic intro Windows build: {build.summary.result} | {build.summary.outputPath}");
+    }
+
     private static bool OpenSavedScene(bool reloadForQa = false)
     {
         if (EditorApplication.isPlayingOrWillChangePlaymode) return false;
