@@ -3006,9 +3006,13 @@ MonoBehaviour:
   beamWidth: 12
   beamDepth: 0.85
   hazeDensity: 0.38
-  dustIntensity: 0.52
-  dustSpeed: 0.24
-  shaftTurbulence: 0.35
+  dustIntensity: 0.7
+  dustSpeed: 0.32
+  shaftTurbulence: 0.68
+  dustSize: 1.35
+  beamIrregularity: 0.62
+  smokeInBeam: 0.48
+  airCurrent: {x: 0.18, y: 0.075}
   hazeFrontDepth: -1.45
   hazeNearDepth: -5.8
   diffuseFill: 0.09
@@ -3032,9 +3036,9 @@ MonoBehaviour:
   breathingOffset: {x: 0.012, y: 0.022}
   breathingRotation: {x: 0.1, y: 0.06, z: 0.04}
   breathingBlendSeconds: 1.15
-  smokeDensity: 0.6
+  smokeDensity: 0.82
   smokeSpeed: 0.9
-  smokeDrift: {x: 0.32, y: 0.65}
+  smokeDrift: {x: 0.48, y: 0.55}
   smokeRotation: 7
   bootSeconds: 1.4
   zoomSeconds: 2.8
@@ -4733,8 +4737,8 @@ Transform:
   serializedVersion: 2
   m_GameObject: {fileID: 1187}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -2.35, y: 3.55, z: -1.05}
-  m_LocalScale: {x: 1.65, y: 3, z: 1}
+  m_LocalPosition: {x: -2.15, y: 3.8, z: -1.15}
+  m_LocalScale: {x: 1.9, y: 2.65, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1022}
@@ -4799,8 +4803,8 @@ Transform:
   serializedVersion: 2
   m_GameObject: {fileID: 1195}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -1.45, y: 4.35, z: 0.4}
-  m_LocalScale: {x: 2, y: 2.65, z: 1}
+  m_LocalPosition: {x: -1.28, y: 4.55, z: -0.65}
+  m_LocalScale: {x: 2.5, y: 2.05, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1022}
@@ -4865,8 +4869,8 @@ Transform:
   serializedVersion: 2
   m_GameObject: {fileID: 1203}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 1.8, y: 3.65, z: -0.15}
-  m_LocalScale: {x: 1.55, y: 2.6, z: 1}
+  m_LocalPosition: {x: 0.85, y: 3.95, z: -0.35}
+  m_LocalScale: {x: 2.1, y: 2.1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1022}
@@ -4898,8 +4902,8 @@ Transform:
   serializedVersion: 2
   m_GameObject: {fileID: 1207}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 3.95, z: 1.2}
-  m_LocalScale: {x: 2.2, y: 2.8, z: 1}
+  m_LocalPosition: {x: -0.3, y: 4.2, z: 1.05}
+  m_LocalScale: {x: 2.65, y: 2.25, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1022}
