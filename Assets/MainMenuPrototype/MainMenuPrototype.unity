@@ -2992,34 +2992,34 @@ MonoBehaviour:
   blackSeconds: 1
   lightFadeSeconds: 6.2
   revealHoldSeconds: 1.2
-  lightIntensity: 2.15
-  ambientIntensity: 0.075
+  lightIntensity: 1.35
+  ambientIntensity: 0.028
   lampPosition: {x: -2.3, y: 5.9, z: -2.5}
-  lampTarget: {x: 0, y: 1.75, z: -0.32}
-  lampAngle: 53
+  lampTarget: {x: -0.55, y: 1.85, z: -0.32}
+  lampAngle: 46
   lampStartTarget: {x: -3.8, y: 4.1, z: -0.32}
   lampStartAngle: 16
-  lampEdgeSoftness: 0.115
+  lampEdgeSoftness: 0.095
   beamLength: 6.4
   beamWidth: 6.2
   beamDepth: 0.85
-  diffuseFill: 0.23
+  diffuseFill: 0.09
   beamFeather: 2.4
-  beamIntensity: 0.65
+  beamIntensity: 0.95
   approachDistance: 36
   startOffset: {x: -3.2, y: 1.2}
   cameraFov: 40
-  approachSeconds: 6.5
+  approachSeconds: 9
   framingPadding: 1.12
   apparentSpeedCompensation: 0.94
   walkingArc: {x: 0.72, y: -0.16}
-  walkingFrequency: 1.35
+  walkingFrequency: 0.85
   walkingSway: {x: 0.085, y: 0.042}
   walkingRotation: {x: 0.23, y: 0.32, z: 0.22}
   walkingIrregularity: 0.42
-  headDrift: 0.48
-  smokeDensity: 0.25
-  smokeSpeed: 1.1
+  headDrift: 0.35
+  smokeDensity: 0.6
+  smokeSpeed: 0.9
   smokeDrift: {x: 0.32, y: 0.65}
   smokeRotation: 7
   bootSeconds: 1.4
