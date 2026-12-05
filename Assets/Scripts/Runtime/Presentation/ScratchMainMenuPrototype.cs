@@ -140,9 +140,7 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
     private float delayDisplacement;
     private bool qa;
     private bool qaReady;
-    private float handoffCover;
     private bool handoffStarted;
-    private const float HandoffSeconds = .16f;
     private AsyncOperation preloadedMenu;
     private const string GameScenePath = "Assets/Scenes/ScratchToRiches.unity";
     private float qaClock;
@@ -353,8 +351,8 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
         cinematicOverlay.localScale = new Vector3(2f * halfHeight * view.aspect * 1.01f, 2f * halfHeight * 1.01f, 1f);
         Shader.SetGlobalVector(CinemaId, new Vector4(vignetteStrength, filmGrain,
             lightLevel * smokeOpacity, qaClock));
-        Shader.SetGlobalFloat(HandoffId, handoffCover);
-        bool visible = handoffCover > .001f || (lightLevel > .001f && smokeOpacity > .001f);
+        Shader.SetGlobalFloat(HandoffId, 0f);
+        bool visible = lightLevel > .001f && smokeOpacity > .001f;
         if (cinematicOverlay.gameObject.activeSelf != visible) cinematicOverlay.gameObject.SetActive(visible);
     }
 
@@ -627,7 +625,6 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
                 float overlap = Mathf.Clamp01(zoomCrossfade);
                 titleAlpha = 1f - Smooth(z / Mathf.Max(.15f, 1f - overlap * .35f));
                 menuAlpha = qa && overlap > .001f ? Smooth((z - (1f - overlap * .5f)) / Mathf.Max(.001f, overlap * .5f)) * .65f : 0f;
-                if (!qa) handoffCover = Smooth((z - .84f) / .16f) * .68f;
                 SetAlpha(menuLabels, menuAlpha);
                 SetAlpha(titleLabels, titleAlpha);
                 if (titleOrnament != null) titleOrnament.alpha = titleAlpha;
@@ -643,8 +640,8 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
                 }
                 break;
             case Phase.Handoff:
-                handoffCover = Mathf.Lerp(.68f, 1f, Smooth(elapsed / HandoffSeconds));
-                if (!handoffStarted && handoffCover >= 1f)
+                // Hold the lit phosphor until the destination can replace it.
+                if (!handoffStarted && (preloadedMenu == null || preloadedMenu.progress >= .9f))
                 {
                     handoffStarted = true;
                     StartCoroutine(LoadGameMenu());
@@ -664,13 +661,12 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
 
     private IEnumerator LoadGameMenu()
     {
-        // Present one fully covered frame before changing scenes.
+        // Present the final phosphor frame before activating the authored menu.
         yield return null;
         int gameScene = SceneUtility.GetBuildIndexByScenePath(GameScenePath);
         if (gameScene < 0)
         {
             Debug.LogError("Scratchaholic intro: gameplay scene is missing from this build profile.");
-            handoffCover = 0f;
             menuGroup.SetActive(true);
             Cursor.visible = true;
             Enter(Phase.Menu);
