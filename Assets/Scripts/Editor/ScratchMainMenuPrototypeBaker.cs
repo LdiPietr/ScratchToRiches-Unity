@@ -20,7 +20,7 @@ internal static class ScratchMainMenuPrototypeBaker
     [MenuItem("Tools/Scratch to Riches/Main Menu Prototype/3 - Run visual QA")]
     private static void RunQA() { Play(true); }
 
-    private static bool OpenSavedScene()
+    private static bool OpenSavedScene(bool reloadForQa = false)
     {
         if (EditorApplication.isPlayingOrWillChangePlaymode) return false;
         if (!File.Exists(ScenePath))
@@ -28,7 +28,7 @@ internal static class ScratchMainMenuPrototypeBaker
             Debug.LogError("Missing committed prototype scene. Pull Main-Menu; no scene generation is performed.");
             return false;
         }
-        if (SceneManager.GetActiveScene().path != ScenePath || SceneManager.sceneCount != 1)
+        if (reloadForQa || SceneManager.GetActiveScene().path != ScenePath || SceneManager.sceneCount != 1)
         {
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return false;
             EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
@@ -38,7 +38,7 @@ internal static class ScratchMainMenuPrototypeBaker
 
     private static void Play(bool qa)
     {
-        if (!OpenSavedScene()) return;
+        if (!OpenSavedScene(reloadForQa: qa)) return;
         if (SceneManager.GetActiveScene().isDirty)
         {
             Debug.LogError("Save the prototype scene before testing.");

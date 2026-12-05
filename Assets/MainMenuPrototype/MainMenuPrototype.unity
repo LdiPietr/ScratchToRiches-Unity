@@ -2676,8 +2676,8 @@ MonoBehaviour:
   nearRoomHaze: {fileID: 1258}
   cinematicOverlay: {fileID: 1219}
   blackSeconds: 1
-  lightFadeSeconds: 6.2
-  revealHoldSeconds: 1.2
+  lightFadeSeconds: 4.8
+  revealHoldSeconds: 0.95
   lightIntensity: 1.35
   ambientIntensity: 0.022
   lampTint: {r: 1, g: 0.85, b: 0.67, a: 1}
@@ -2688,12 +2688,12 @@ MonoBehaviour:
   smokeHighlight: 1.35
   foregroundSideLight: 0.55
   smokeExtinction: 0.095
-  keyEdgeHighlight: 0.26
+  keyEdgeHighlight: 0.38
   lampPosition: {x: 0.45, y: 5.65, z: -2.35}
   lampTarget: {x: 0.05, y: 2.2, z: -0.32}
   lampAngle: 43
   lampIgnitionSeconds: 3.2
-  lampSwingSeconds: 5.8
+  lampSwingSeconds: 4.4
   lampSweepAmplitudeX: 0.04
   lampSweepAmplitudeY: 0.01
   lampSweepFrequency: 0.18
@@ -2711,7 +2711,7 @@ MonoBehaviour:
   dustPopulation: 0.075
   dustScreenClear: 0.8
   atmosphereEdgeFeather: 1.4
-  foregroundMist: 0.46
+  foregroundMist: 0.33
   roomSmokeDensity: 1.65
   upperSmokeAccumulation: 0.85
   nearRoomDepth: -20
@@ -2722,13 +2722,13 @@ MonoBehaviour:
   airCurrent: {x: 0.1, y: 0.045}
   hazeFrontDepth: -2.4
   hazeNearDepth: -7.5
-  diffuseFill: 0.075
+  diffuseFill: 0.085
   beamFeather: 2.4
-  beamIntensity: 0.78
-  approachDistance: 36
+  beamIntensity: 0.69
+  approachDistance: 30
   startOffset: {x: -3.2, y: 1.2}
   cameraFov: 40
-  approachSeconds: 9.6
+  approachSeconds: 8.8
   approachStartDelay: 0.35
   framingPadding: 1.12
   approachCurve:
@@ -2824,7 +2824,7 @@ MonoBehaviour:
   breathingBlendSeconds: 1.15
   smokeDensity: 0.82
   smokeSpeed: 0.9
-  smokeSourceStrength: 0.55
+  smokeSourceStrength: 0.78
   smokeRiseSpeed: 0.36
   smokeCurl: 0.34
   smokeSpread: 0.34
