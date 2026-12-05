@@ -74,19 +74,20 @@ Shader "Scratchaholic/Prototype CRT Surface"
                     clip(a-.01); return fixed4(0,0,0,a);
                 }
                 if(_Mode<5.5) {
-                    float edge=pow(saturate(1-4*dot(p,p)),1.6);
-                    float seed=hash(floor(i.world.xz*1.7));
+                    float edge=pow(saturate(1-4*dot(p,p)),2.6);
+                    // Continuous object-space variation: never hash a per-pixel world grid.
+                    float seed=sin(unity_ObjectToWorld._m03*1.7+unity_ObjectToWorld._m23*2.9)*.5+.5;
                     float2 flow=uv+float2(fx.x*.018,-fx.x*.065);
                     float curl=noise(float2(flow.y*3.4,fx.x*.08+seed*3))*1.5-.75;
                     flow.x+=curl*.30;
                     float2 warp=float2(noise(flow*3.8+17),noise(flow*4.5-9))-.5;
                     float n=noise(flow*float2(5.8,2.4)+warp*2.7)*.67+noise(flow*float2(13,6)+warp*3)*.33;
-                    float filaments=pow(saturate(1-abs(n-.55)*3.0),5);
-                    float mist=smoothstep(.30,.85,n)*.22;
+                    float filaments=pow(saturate(1-abs(n-.55)*3.5),4);
+                    float mist=smoothstep(.34,.85,n)*.12;
                     float3 direction=normalize(i.world-lampData.xyz);
                     float cone=smoothstep(targetData.w-.14,targetData.w+.03,dot(direction,normalize(targetData.xyz-lampData.xyz)));
-                    float a=saturate(edge*(filaments*.23+mist)*lighting.x*lighting.z*(.22+cone*.78));
-                    clip(a-.008); return fixed4(_Color.rgb,a);
+                    float a=saturate(edge*(filaments*.17+mist)*lighting.x*lighting.z*(.12+cone*.88));
+                    return fixed4(_Color.rgb,a);
                 }
                 if(_Mode<6.5) {
                     float width=lerp(.49,.075,uv.y);
