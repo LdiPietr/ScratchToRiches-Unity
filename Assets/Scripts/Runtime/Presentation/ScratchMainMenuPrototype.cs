@@ -228,7 +228,7 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
         float half = Mathf.Tan(view.fieldOfView * Mathf.Deg2Rad * .5f);
         // Cover the viewport, rather than letterbox a 4:3 physical screen.
         float distance = Mathf.Min(screenHeight * .5f / half,
-            screenWidth * .5f / (half * view.aspect)) * .96f;
+            screenWidth * .5f / (half * view.aspect)) * .90f;
         Begin(Phase.Zoom, screenCentre.position + Vector3.back * distance, Quaternion.identity);
     }
 
@@ -278,9 +278,9 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
                 float t = Mathf.Clamp01(elapsed / Mathf.Max(.01f, bootSeconds));
                 crtLevel = Smooth(t);
                 powerLevel = 1f;
-                bootFlash = Mathf.Sin(t * Mathf.PI) * .65f;
-                bootLine.transform.localScale = new Vector3(Mathf.Lerp(.04f, 1f, Smooth(t)),
-                    Mathf.Lerp(.025f, 1f, Smooth((t - .2f) / .8f)), 1f);
+                bootFlash = Mathf.Sin(t * Mathf.PI) * .95f;
+                // The shader expands the illuminated line on the curved glass itself.
+                bootLine.transform.localScale = new Vector3(Mathf.Lerp(.06f, 1f, Smooth(t * 3f)), 1f, 1f);
                 if (t >= 1f)
                 {
                     bootLine.SetActive(false);
@@ -371,6 +371,13 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
         string folder = Path.Combine(Application.persistentDataPath, "MainMenuPrototypeQA",
             System.DateTime.Now.ToString("yyyyMMdd_HHmmss"));
         Directory.CreateDirectory(folder);
+        var meshFilters = GetComponentsInChildren<MeshFilter>(true);
+        Check("BAKED_MESH_REFERENCES", meshFilters.Length > 0 && System.Array.TrueForAll(meshFilters, filter => filter.sharedMesh != null));
+        Mesh glassMesh = screen.GetComponent<MeshFilter>().sharedMesh;
+        Check("CURVED_CRT_GLASS", glassMesh != null && glassMesh.vertexCount > 100 && glassMesh.bounds.size.z > .02f);
+        var cabinet = tvCentre.parent.Find("CRT cabinet/Front casing");
+        var cabinetMesh = cabinet != null ? cabinet.GetComponent<MeshFilter>().sharedMesh : null;
+        Check("ROUNDED_CABINET", cabinetMesh != null && cabinetMesh.vertexCount > 100);
         Vector3 initialPosition = view.transform.position;
         // Hold the first frame for capture even when blackSeconds is set to zero.
         Check("INITIAL_LIGHT_OFF", Current == Phase.Black && lightLevel == 0f);
@@ -396,7 +403,9 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
         Check("OUTSIDE_CLICK_IGNORED", !TryPower(new Vector3(-1000, -1000)));
         Vector3 point = view.WorldToScreenPoint(powerButton.bounds.center);
         Check("POWER_HIT", point.z > 0 && TryPower(point));
-        yield return new WaitForSecondsRealtime(bootSeconds * .5f);
+        yield return new WaitForSecondsRealtime(bootSeconds * .22f);
+        yield return Shot(folder, "03a_crt_line");
+        yield return new WaitForSecondsRealtime(bootSeconds * .28f);
         yield return Shot(folder, "03b_crt_boot");
         yield return WaitForPhase(Phase.Title, bootSeconds + 3f);
         Check("TITLE_VISIBLE", titleGroup.activeSelf && screen.sharedMaterial == screenOn);
