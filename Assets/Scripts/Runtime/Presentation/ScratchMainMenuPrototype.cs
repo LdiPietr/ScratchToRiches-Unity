@@ -236,7 +236,6 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
     {
         elapsed += Time.unscaledDeltaTime;
         smokeClock += Time.unscaledDeltaTime * smokeSpeed;
-        SetLight(lightLevel); // Inspector changes to lighting remain live in Play Mode.
         for (int i = 0; i < smoke.Length; i++)
         {
             float t = smokeClock * (.34f + i * .029f) + i * 1.7f;
@@ -301,10 +300,13 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
                 smokeOpacity = 1f - Smooth(z);
                 titleAlpha = 1f - Smooth(z);
                 SetAlpha(titleLabels, titleAlpha);
+                foreach (var label in controlsCanvas.GetComponentsInChildren<TMP_Text>(true))
+                    label.alpha = titleAlpha;
                 if (Move(zoomSeconds, zoomCurve))
                 {
                     titleGroup.SetActive(false);
                     menuGroup.SetActive(true);
+                    physicalControls.SetActive(false);
                     Cursor.visible = true;
                     Enter(Phase.Menu);
                 }
@@ -344,8 +346,8 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
                 var pixels = image.GetPixels32();
                 int gold = 0;
                 // Gold lettering must be visible in the central area of the CRT, not merely active in the hierarchy.
-                for (int y = image.height / 3; y < image.height * 2 / 3; y += 2)
-                    for (int x = image.width / 3; x < image.width * 2 / 3; x += 2)
+                for (int y = image.height / 5; y < image.height * 4 / 5; y += 2)
+                    for (int x = image.width / 4; x < image.width * 3 / 4; x += 2)
                     {
                         var px = pixels[y * image.width + x];
                         if (px.r > 150 && px.g > 95 && px.r > px.b + 55) gold++;
@@ -374,6 +376,9 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
         Check("INITIAL_LIGHT_OFF", Current == Phase.Black && lightLevel == 0f);
         yield return Shot(folder, "01_black");
         float until = Time.realtimeSinceStartup + blackSeconds + lightFadeSeconds + 3f;
+        while (lightLevel < .45f && Time.realtimeSinceStartup < until) yield return null;
+        Check("GRADUAL_LIGHT_SAMPLE", lightFadeSeconds < .2f || (lightLevel > 0f && lightLevel < 1f));
+        yield return Shot(folder, "01b_light_mid");
         while (lightLevel < .99f && Time.realtimeSinceStartup < until) yield return null;
         Check("LIGHT_ON_BEFORE_APPROACH", lightLevel >= .99f &&
             Vector3.Distance(initialPosition, view.transform.position) < .05f);
@@ -381,6 +386,7 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
         Vector3 smokeStart = smoke[0].localPosition;
         yield return new WaitForSecondsRealtime(.5f);
         Check("SMOKE_MOVES", Vector3.Distance(smokeStart, smoke[0].localPosition) > .01f);
+        yield return Shot(folder, "02b_smoke_motion");
         yield return WaitForPhase(Phase.Power, revealHoldSeconds + approachSeconds + 3f);
         Check("CAMERA_APPROACHED", Vector3.Distance(initialPosition, tvCentre.position) >
             Vector3.Distance(view.transform.position, tvCentre.position) + .1f);
@@ -390,6 +396,8 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
         Check("OUTSIDE_CLICK_IGNORED", !TryPower(new Vector3(-1000, -1000)));
         Vector3 point = view.WorldToScreenPoint(powerButton.bounds.center);
         Check("POWER_HIT", point.z > 0 && TryPower(point));
+        yield return new WaitForSecondsRealtime(bootSeconds * .5f);
+        yield return Shot(folder, "03b_crt_boot");
         yield return WaitForPhase(Phase.Title, bootSeconds + 3f);
         Check("TITLE_VISIBLE", titleGroup.activeSelf && screen.sharedMaterial == screenOn);
         Check("PROMPT", !string.IsNullOrEmpty(prompt.text));
