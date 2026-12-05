@@ -46,8 +46,8 @@ public sealed partial class ScratchGameManager
             return match.IsMatch ? $"{win} x{match.Multiplier} - {match.Symbol}" :
                 "CERCA I SIMBOLI UGUALI!";
         if (match.IsMatch)
-            return $"{win} x{match.Multiplier} +{ticketPayout} MONETE";
-        return ticketPayout > 0 ? $"PREMIO DI CONSOLAZIONE! +{ticketPayout}" :
+            return $"{win} x{match.Multiplier} {ticketPayout} MONETE";
+        return ticketPayout > 0 ? $"PREMIO DI CONSOLAZIONE! {ticketPayout}" :
             "PECCATO! RITENTA!";
     }
 
@@ -62,7 +62,7 @@ public sealed partial class ScratchGameManager
         if (demoCapstoneActive && !demoFinished)
             return FormatFinalChallenge();
         if (!ticketActive)
-            return $"+{ticketPayout} monete! Scegli il prossimo biglietto o apri i potenziamenti.";
+            return $"{ticketPayout} monete! Scegli il prossimo biglietto o apri i potenziamenti.";
 
         string ticket = $"{TicketDisplayName(currentTicketKind)} {CurrentGridSide}x{CurrentGridSide} - {MaxScratches} caselle!";
         if (InspectionUnlocked)
