@@ -26,6 +26,7 @@ Shader "Scratchaholic/Prototype CRT Surface"
             float4 _ScratchIntroLighting, _ScratchIntroLamp, _ScratchIntroTarget, _ScratchIntroFx, _ScratchIntroBeam;
             float4 _ScratchIntroAtmosphere, _ScratchIntroVolume, _ScratchIntroCRT, _ScratchIntroCinema, _ScratchIntroAir;
             float4 _ScratchIntroAtmospherePolish, _ScratchIntroScreenRegion;
+            float4 _ScratchIntroSmokeSource, _ScratchIntroPlume;
             struct appdata { float4 vertex:POSITION; float3 normal:NORMAL; float2 uv:TEXCOORD0; };
             struct v2f { float4 pos:SV_POSITION; float2 uv:TEXCOORD0; float3 world:TEXCOORD1; float3 normal:TEXCOORD2; };
             v2f vert(appdata v) {
@@ -52,22 +53,40 @@ Shader "Scratchaholic/Prototype CRT Surface"
                 float pockets=.42+.85*density+.31*detail;
                 return core*longitudinal*lerp(1,pockets,turbulence)/(1+.055*dist*dist);
             }
-            // A continuous, advected smoke field above the CRT; no visible sprite boundary.
+            // The same analytic plume is used for the near-source ribbon and dispersed room smoke.
+            float3 plumeCentre(float height, float clock, float2 current, float4 plume)
+            {
+                float age=height/max(.05,plume.x);
+                float t=clock-age;
+                float curlRamp=1-exp(-height*1.7);
+                return float3(current.x*age+plume.y*curlRamp*(sin(t*.72+height*1.4)+.35*sin(t*1.31-height*2.4)),
+                    height, .13*curlRamp*sin(t*.58+height*1.8));
+            }
+            float sourceSmoke(float3 p, float clock, float2 current, float4 source, float4 plume)
+            {
+                float3 q=p-source.xyz;
+                float h=q.y;
+                if(h<0 || h>5.5) return 0;
+                float3 c=plumeCentre(h,clock,current,plume);
+                float width=.022+plume.z*h*.45;
+                float2 radial=(q.xz-c.xz)/max(.02,width);
+                float core=exp(-dot(radial,radial)*1.8);
+                float n=noise(float2(q.x*4.4+q.z*3.1,h*2.3-clock*plume.x));
+                float strand=exp(-pow((n-.53)*3.1,2));
+                return core*lerp(.35,1,strand)*smoothstep(.01,.08,h)*(1-smoothstep(3.0,5.5,h));
+            }
             float upperSmoke(float3 p, float clock, float2 current)
             {
-                float3 q=p;
-                q.x-=clock*current.x;
-                q.y-=clock*current.y;
-                float bend=sin(q.y*1.35+q.z*.9+clock*.12)*.54;
-                bend+=.20*sin(q.y*2.15-q.z*.65-clock*.09);
-                float2 uv=float2(q.x*.65+bend+q.z*.42,q.y*1.18-q.z*.57);
-                float warp=noise(uv*.72+float2(12.1,3.8));
-                float sheet=noise(uv*float2(1.45,2.0)+warp*1.65);
-                float ridge=(sheet-.53)*4.5;
-                float ridges=exp(-ridge*ridge)*smoothstep(.20,.75,warp);
-                float3 local=(p-float3(-1.0,4.0,-.55))*float3(.40,.58,.47);
-                float envelope=exp(-dot(local,local)*1.5)*smoothstep(2.6,3.35,p.y);
-                return ridges*envelope;
+                float4 source=_ScratchIntroSmokeSource;
+                float4 plume=_ScratchIntroPlume;
+                float h=p.y-source.y;
+                float3 q=p-source.xyz;
+                float3 c=plumeCentre(max(0,h),clock,current,plume);
+                float width=.10+plume.z*max(0,h)*.8;
+                float2 radial=(q.xz-c.xz)/max(.1,width);
+                float dispersed=exp(-dot(radial,radial)*.85);
+                float n=noise(float2(q.x*1.5+q.z*.9,h*1.4-clock*plume.x));
+                return dispersed*(.25+.75*n)*smoothstep(.65,1.8,h)*(1-smoothstep(3.4,5.5,h))*source.w;
             }
             float dustMotes(float2 p, float clock, float sizeScale, float population)
             {
@@ -86,6 +105,25 @@ Shader "Scratchaholic/Prototype CRT Surface"
             }
             fixed4 frag(v2f i):SV_Target {
                 float2 uv=i.uv; float2 p=uv-.5;
+                if(_Mode>11.5) {
+                    float glow=_ScratchIntroLighting.x*_ScratchIntroVolume.w;
+                    float flicker=.88+.12*sin(_ScratchIntroFx.x*3.4);
+                    return fixed4(_Color.rgb*glow*flicker,1);
+                }
+                if(_Mode>10.5) {
+                    float4 source=_ScratchIntroSmokeSource;
+                    float4 plume=_ScratchIntroPlume;
+                    float4 air=_ScratchIntroAir;
+                    float3 p3=i.world;
+                    p3.z=source.z;
+                    float h=p3.y-source.y;
+                    float nearSmoke=sourceSmoke(p3,_ScratchIntroFx.x,air.xy,source,plume);
+                    float light=_ScratchIntroLighting.x;
+                    float cone=volumeScatter(p3,_ScratchIntroLamp,_ScratchIntroTarget,max(.005,_ScratchIntroBeam.x),max(.5,_ScratchIntroBeam.z),_ScratchIntroAtmosphere.w,air.z,_ScratchIntroFx.x);
+                    float edge=smoothstep(0,.08,uv.x)*smoothstep(0,.08,1-uv.x)*smoothstep(0,.08,1-uv.y);
+                    float a=nearSmoke*source.w*plume.w*light*(.13+cone*.85)*(1-smoothstep(1.4,2.45,h))*edge;
+                    return fixed4(_Color.rgb,saturate(a));
+                }
                 if(_Mode>9.5) {
                     float4 cinema=_ScratchIntroCinema;
                     float v=smoothstep(.23,.72,length(p*float2(1.0,1.05)))*cinema.x;
@@ -208,7 +246,7 @@ Shader "Scratchaholic/Prototype CRT Surface"
                     float boundsFade=smoothstep(0,.15,uv.x)*smoothstep(0,.15,1-uv.x)*smoothstep(0,.15,uv.y)*smoothstep(0,.15,1-uv.y);
                     float shaft=sum*.086*lighting.w;
                     float haze=veil*.022*atmosphere.x;
-                    float litSmoke=smokeVolume*.34*depths.w;
+                    float litSmoke=smokeVolume*.30*depths.w;
                     // Faint foreground veil, confined to the lit volume rather than an overall brightness lift.
                     float foreground=0;
                     if(_Mode>8.5) {
