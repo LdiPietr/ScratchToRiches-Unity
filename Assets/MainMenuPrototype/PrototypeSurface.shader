@@ -16,7 +16,7 @@ Shader "Scratchaholic/Prototype CRT Surface"
         Pass
         {
             CGPROGRAM
-            #pragma target 3.0
+            #pragma target 3.5
             #pragma vertex vert
             #pragma fragment frag
             #include "UnityCG.cginc"
@@ -120,9 +120,10 @@ Shader "Scratchaholic/Prototype CRT Surface"
                     flow.x+=curl*.30;
                     float2 warp=float2(noise(flow*3.8+17),noise(flow*4.5-9))-.5;
                     float n=noise(flow*float2(5.8,2.4)+warp*2.7)*.67+noise(flow*float2(13,6)+warp*3)*.33;
-                    float filaments=pow(saturate(1-abs(n-.55)*4.2),4);
-                    float mist=smoothstep(.36,.88,n)*.09;
-                    float a=saturate(edge*(filaments*.135+mist)*lighting.x*lighting.z*(.12+cone*.88));
+                    float filamentWidth=lerp(4.0,5.4,noise(flow*2.0+seed));
+                    float filaments=pow(saturate(1-abs(n-.55)*filamentWidth),4.4);
+                    float mist=smoothstep(.36,.88,n)*.055;
+                    float a=saturate(edge*(filaments*.145+mist)*lighting.x*lighting.z*(.06+cone*.94));
                     return fixed4(_Color.rgb,a);
                 }
                 if((_Mode>5.5 && _Mode<6.5) || _Mode>8.5) {
@@ -140,7 +141,7 @@ Shader "Scratchaholic/Prototype CRT Surface"
                     float dz=(farZ-nearZ)/12.0;
                     float sum=0;
                     float veil=0;
-                    [unroll] for(int j=0;j<12;j++) {
+                    [loop] for(int j=0;j<12;j++) {
                         float z=nearZ+(j+.5)*dz;
                         float3 samplePos=camera+ray*((z-camera.z)/ray.z);
                         float scatter=volumeScatter(samplePos,lampData,targetData,softness,feather,atmosphere.w,fx.x);
