@@ -29,17 +29,21 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
     [Min(0f)] public float blackSeconds = 1f;
     [Min(.05f)] public float lightFadeSeconds = 6.2f;
     [Min(0f)] public float revealHoldSeconds = 1.2f;
-    [Range(0f, 3f)] public float lightIntensity = .90f;
+    [Range(0f, 3f)] public float lightIntensity = 1.30f;
     [Range(0f, .5f)] public float ambientIntensity = .009f;
     [Header("Psychological noir lighting")]
     public Color lampTint = new Color(.78f, .90f, .86f, 1f);
     [Range(0f, .3f)] public float lampInstability = .13f;
     [Range(.05f, 1f)] public float lampBreathingFrequency = .23f;
-    [Range(0f, .3f)] public float lampDropDepth = .12f;
+    [Range(0f, .3f)] public float lampDropDepth = .24f;
     [Range(.01f, .2f)] public float shadowFloor = .035f;
-    public Vector3 lampPosition = new Vector3(-1.35f, 5.7f, -1.4f);
-    public Vector3 lampTarget = new Vector3(-.65f, 2.15f, -.32f);
-    [Range(10f, 100f)] public float lampAngle = 35f;
+    [Range(0f, 2f)] public float smokeHighlight = 1.20f;
+    [Range(0f, 1f)] public float foregroundSideLight = .52f;
+    [Range(.05f, .35f)] public float smokeExtinction = .135f;
+    [Range(0f, 1f)] public float keyEdgeHighlight = .38f;
+    public Vector3 lampPosition = new Vector3(-1.65f, 5.7f, -2.85f);
+    public Vector3 lampTarget = new Vector3(-.75f, 2.15f, -.32f);
+    [Range(10f, 100f)] public float lampAngle = 37f;
     [Min(.05f)] public float lampIgnitionSeconds = 3.8f;
     [Min(.1f)] public float lampSwingSeconds = 5.8f;
     [Range(0f, 4f)] public float lampSweepAmplitudeX = .16f;
@@ -73,7 +77,7 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
     public float hazeNearDepth = -7.5f;
     [Range(0f, 1f)] public float diffuseFill = .035f;
     [Range(.5f, 4f)] public float beamFeather = 2.4f;
-    [Range(0f, 3f)] public float beamIntensity = .38f;
+    [Range(0f, 3f)] public float beamIntensity = .48f;
     public AnimationCurve lightCurve = AnimationCurve.EaseInOut(0f, 0f, 1f, 1f);
     [Header("02 - Camera approach")]
     [Min(1f)] public float approachDistance = 36f;
@@ -172,6 +176,7 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
     private static readonly int ScreenRegionId = Shader.PropertyToID("_ScratchIntroScreenRegion");
     private static readonly int SourceId = Shader.PropertyToID("_ScratchIntroSmokeSource");
     private static readonly int PlumeId = Shader.PropertyToID("_ScratchIntroPlume");
+    private static readonly int ChiaroscuroId = Shader.PropertyToID("_ScratchIntroChiaroscuro");
     private static readonly int NoirId = Shader.PropertyToID("_ScratchIntroNoir");
     private static readonly int RoomSmokeId = Shader.PropertyToID("_ScratchIntroRoomSmoke");
     private static readonly int AirId = Shader.PropertyToID("_ScratchIntroAir");
@@ -239,6 +244,7 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
         Shader.SetGlobalVector(AirId, Vector4.zero);
         Shader.SetGlobalVector(RoomSmokeId, Vector4.zero);
         Shader.SetGlobalVector(NoirId, Vector4.zero);
+        Shader.SetGlobalVector(ChiaroscuroId, Vector4.zero);
         Shader.SetGlobalVector(SourceId, Vector4.zero);
         Shader.SetGlobalVector(PlumeId, Vector4.zero);
         Shader.SetGlobalVector(AtmospherePolishId, Vector4.zero);
@@ -252,7 +258,10 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
         float clock = Mathf.Max(0f, qaClock - blackSeconds);
         float breathing = .5f + .5f * Mathf.Sin(clock * lampBreathingFrequency * 2f * Mathf.PI + .35f);
         float irregular = Mathf.PerlinNoise(clock * .48f, 8.31f);
-        float sag = Mathf.Pow(Mathf.Max(0f, Mathf.Sin(clock * .77f + 1.2f) * Mathf.Sin(clock * .31f + .8f)), 5f);
+        // Two isolated, smooth voltage drops; aperiodic, never a strobe.
+        float dipA = Mathf.Exp(-Mathf.Pow((clock - 4.65f) / .32f, 2f));
+        float dipB = Mathf.Exp(-Mathf.Pow((clock - 12.35f) / .44f, 2f));
+        float sag = Mathf.Max(dipA, dipB);
         float modulation = Mathf.Clamp01(1f - lampInstability * (.30f * breathing + .70f * irregular) - lampDropDepth * sag);
         if (lightLevel > .99f)
         {
@@ -260,6 +269,7 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
             maxLampModulation = Mathf.Max(maxLampModulation, modulation);
         }
         Shader.SetGlobalVector(NoirId, new Vector4(lampTint.r, lampTint.g, lampTint.b, shadowFloor));
+        Shader.SetGlobalVector(ChiaroscuroId, new Vector4(smokeHighlight, foregroundSideLight, smokeExtinction, keyEdgeHighlight));
         Shader.SetGlobalVector(LightingId, new Vector4(lightLevel * modulation, lightIntensity, smokeDensity * smokeOpacity, beamIntensity * smokeOpacity));
         float swingT = Mathf.Clamp01(lampSwingClock / Mathf.Max(.1f, lampSwingSeconds));
         float damping = Mathf.Exp(-lampSweepDamping * lampSwingClock) * (1f - Smooth(swingT));
@@ -792,7 +802,8 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
         Check("OFF_SCREEN", screen.sharedMaterial == screenOff && !titleGroup.activeSelf);
         Check("CURSOR_VISIBLE", Cursor.visible);
         yield return WaitQA(powerFadeSeconds + .7f);
-        Check("LAMP_BOUNDED_INSTABILITY", minLampModulation >= .65f && maxLampModulation <= 1f && (lampInstability + lampDropDepth < .001f || maxLampModulation - minLampModulation > .015f));
+        Check("CHIAROSCURO_CONFIGURED", ambientIntensity <= .015f && lightIntensity >= 1.1f && smokeHighlight > .5f && foregroundSideLight > .1f && smokeExtinction < .21f);
+        Check("LAMP_BOUNDED_INSTABILITY", minLampModulation >= .60f && maxLampModulation <= 1f && (lampInstability + lampDropDepth < .001f || maxLampModulation - minLampModulation > .015f));
         report.Add("LAMP modulation min/max: " + minLampModulation.ToString("F3") + " / " + maxLampModulation.ToString("F3"));
         Check("STANDING_BREATH", breathingFrequency <= .001f || breathingOffset.sqrMagnitude < .000001f || maxBreathingOffset > .001f);
         yield return Shot(folder, "03_power");
@@ -839,7 +850,7 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
         int fails = report.FindAll(s => s.StartsWith("FAIL")).Count;
         report.Add("TOTAL: " + report.FindAll(s => s.StartsWith("PASS")).Count + " PASS, " + fails + " FAIL");
         report.Add("Resolution: " + Screen.width + "x" + Screen.height);
-        report.Add("Intro: black=" + blackSeconds + "; fade=" + lightFadeSeconds + "; hold=" + revealHoldSeconds + "; distance=" + approachDistance + "; approach=" + approachSeconds + "; intensity=" + lightIntensity + "; smoke=" + smokeDensity + "; stepsHz=" + walkingFrequency + "; ambient=" + ambientIntensity + "; beam=" + beamIntensity + "; haze=" + hazeDensity + "; dust=" + dustIntensity + "; breathingHz=" + breathingFrequency + "; vignette=" + vignetteStrength + "; grain=" + filmGrain + "; smokeInBeam=" + smokeInBeam + "; beamIrregularity=" + beamIrregularity + "; dustSize=" + dustSize + "; dustPopulation=" + dustPopulation + "; dustScreenClear=" + dustScreenClear + "; atmosphereEdgeFeather=" + atmosphereEdgeFeather + "; foregroundMist=" + foregroundMist + "; approachDelay=" + approachStartDelay + "; roomSmoke=" + roomSmokeDensity + "; upperSmoke=" + upperSmokeAccumulation + "; lampSwing=" + lampSwingSeconds + "; walkingRamp=" + walkingRampIn + "; sourceStrength=" + smokeSourceStrength + "; instability=" + lampInstability + "; sag=" + lampDropDepth + "; shadowFloor=" + shadowFloor);
+        report.Add("Intro: black=" + blackSeconds + "; fade=" + lightFadeSeconds + "; hold=" + revealHoldSeconds + "; distance=" + approachDistance + "; approach=" + approachSeconds + "; intensity=" + lightIntensity + "; smoke=" + smokeDensity + "; stepsHz=" + walkingFrequency + "; ambient=" + ambientIntensity + "; beam=" + beamIntensity + "; haze=" + hazeDensity + "; dust=" + dustIntensity + "; breathingHz=" + breathingFrequency + "; vignette=" + vignetteStrength + "; grain=" + filmGrain + "; smokeInBeam=" + smokeInBeam + "; beamIrregularity=" + beamIrregularity + "; dustSize=" + dustSize + "; dustPopulation=" + dustPopulation + "; dustScreenClear=" + dustScreenClear + "; atmosphereEdgeFeather=" + atmosphereEdgeFeather + "; foregroundMist=" + foregroundMist + "; approachDelay=" + approachStartDelay + "; roomSmoke=" + roomSmokeDensity + "; upperSmoke=" + upperSmokeAccumulation + "; lampSwing=" + lampSwingSeconds + "; walkingRamp=" + walkingRampIn + "; sourceStrength=" + smokeSourceStrength + "; instability=" + lampInstability + "; sag=" + lampDropDepth + "; shadowFloor=" + shadowFloor + "; smokeHighlight=" + smokeHighlight + "; foregroundSideLight=" + foregroundSideLight + "; smokeExtinction=" + smokeExtinction + "; keyEdgeHighlight=" + keyEdgeHighlight);
         File.WriteAllLines(Path.Combine(folder, "report.txt"), report);
         Debug.Log("Main Menu prototype QA: " + folder + " | " + report[report.Count - 3]);
 #if UNITY_EDITOR
