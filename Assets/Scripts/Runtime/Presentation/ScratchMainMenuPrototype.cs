@@ -20,7 +20,8 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
     public Material screenOff, screenOn, glowOff, glowOn;
     public GameObject titleGroup, menuGroup, bootLine, scanlines;
     public TMP_Text prompt, powerHint;
-    public Transform[] smoke;
+    public Transform smokeSource, cigarEmber;
+    public Transform cigarPlume;
     public Transform lightShaft;
     public Transform foregroundHaze;
     public Transform cinematicOverlay;
@@ -63,20 +64,23 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
     [Min(1f)] public float approachDistance = 36f;
     public Vector2 startOffset = new Vector2(-3.2f, 1.2f);
     [Range(15f, 80f)] public float cameraFov = 40f;
-    [Min(.1f)] public float approachSeconds = 9f;
+    [Min(.1f)] public float approachSeconds = 10.2f;
+    [Min(0f)] public float approachStartDelay = .75f;
+    [Range(1f, 2.5f)] public float approachStartEase = 1.5f;
     [Range(1.02f, 2f)] public float framingPadding = 1.12f;
     public AnimationCurve approachCurve = AnimationCurve.EaseInOut(0f, 0f, 1f, 1f);
     [Tooltip("0 = linear distance; 1 = uniform apparent subject size for the selected curve.")]
-    [Range(0f, 1f)] public float apparentSpeedCompensation = .94f;
+    [Range(0f, 1f)] public float apparentSpeedCompensation = .40f;
     [Header("Human camera movement")]
     public Vector2 walkingArc = new Vector2(.72f, -.16f);
-    [Min(0f)] public float walkingFrequency = .85f;
+    [Min(0f)] public float walkingFrequency = .78f;
+    [Range(.05f, .5f)] public float walkingRampIn = .28f;
     public Vector2 walkingSway = new Vector2(.085f, .042f);
     public Vector3 walkingRotation = new Vector3(.23f, .32f, .22f);
     [Range(0f, 1f)] public float walkingIrregularity = .42f;
     [Range(0f, 2f)] public float headDrift = .35f;
-    [Range(0f, 1f)] public float stepHesitation = .09f;
-    [Range(0f, 1f)] public float weightTransfer = .30f;
+    [Range(0f, 1f)] public float stepHesitation = .12f;
+    [Range(0f, 1f)] public float weightTransfer = .24f;
     [Header("Standing camera / breathing")]
     [Range(0f, .5f)] public float breathingFrequency = .22f;
     public Vector2 breathingOffset = new Vector2(.012f, .022f);
@@ -85,8 +89,10 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
     [Header("03 - Smoke")]
     [Range(0f, 3f)] public float smokeDensity = .82f;
     [Range(0f, 3f)] public float smokeSpeed = .9f;
-    public Vector2 smokeDrift = new Vector2(.48f, .55f);
-    [Range(0f, 45f)] public float smokeRotation = 7f;
+    [Range(0f, 2f)] public float smokeSourceStrength = .75f;
+    [Range(.05f, 1f)] public float smokeRiseSpeed = .42f;
+    [Range(0f, .8f)] public float smokeCurl = .28f;
+    [Range(.05f, .8f)] public float smokeSpread = .22f;
     [Header("04 - CRT and final zoom")]
     [Min(.1f)] public float bootSeconds = 1.4f;
     [Min(.1f)] public float zoomSeconds = 2.8f;
@@ -107,7 +113,8 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
     private float elapsed;
     private Vector3 from, to;
     private Quaternion rotationFrom, rotationTo;
-    private Vector3[] smokeHome;
+    private float earlyApproachProgress = -1f;
+    private float delayDisplacement;
     private bool qa;
     private bool qaReady;
     private float qaClock;
@@ -143,6 +150,8 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
     private static readonly int BeamId = Shader.PropertyToID("_ScratchIntroBeam");
     private static readonly int AtmospherePolishId = Shader.PropertyToID("_ScratchIntroAtmospherePolish");
     private static readonly int ScreenRegionId = Shader.PropertyToID("_ScratchIntroScreenRegion");
+    private static readonly int SourceId = Shader.PropertyToID("_ScratchIntroSmokeSource");
+    private static readonly int PlumeId = Shader.PropertyToID("_ScratchIntroPlume");
     private static readonly int AirId = Shader.PropertyToID("_ScratchIntroAir");
     private static readonly int AtmosphereId = Shader.PropertyToID("_ScratchIntroAtmosphere");
     private static readonly int VolumeId = Shader.PropertyToID("_ScratchIntroVolume");
@@ -157,8 +166,6 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
     {
         oldCursor = Cursor.visible;
         Cursor.visible = false;
-        smokeHome = new Vector3[smoke.Length];
-        for (int i = 0; i < smoke.Length; i++) smokeHome[i] = smoke[i].localPosition;
         bool english = ScratchLocalization.English;
         prompt.text = english ? "PRESS ANY KEY TO START" : "PREMI UN TASTO PER INIZIARE";
         powerHint.text = english ? "SWITCH ON" : "ACCENDI";
@@ -208,6 +215,8 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
         Shader.SetGlobalVector(FxId, Vector4.zero);
         Shader.SetGlobalVector(CinemaId, Vector4.zero);
         Shader.SetGlobalVector(AirId, Vector4.zero);
+        Shader.SetGlobalVector(SourceId, Vector4.zero);
+        Shader.SetGlobalVector(PlumeId, Vector4.zero);
         Shader.SetGlobalVector(AtmospherePolishId, Vector4.zero);
         Shader.SetGlobalVector(ScreenRegionId, Vector4.zero);
     }
@@ -228,6 +237,16 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
             dustIntensity * smokeOpacity, dustSpeed, shaftTurbulence));
         Shader.SetGlobalVector(VolumeId, new Vector4(hazeNearDepth, hazeFrontDepth, beamDepth, smokeInBeam * smokeOpacity));
         Shader.SetGlobalVector(AirId, new Vector4(airCurrent.x, airCurrent.y, beamIrregularity, dustSize));
+        Vector3 source = smokeSource != null ? smokeSource.position : Vector3.zero;
+        Shader.SetGlobalVector(SourceId, new Vector4(source.x, source.y, source.z, smokeSource != null ? smokeSourceStrength * smokeOpacity : 0f));
+        Shader.SetGlobalVector(PlumeId, new Vector4(smokeRiseSpeed, smokeCurl, smokeSpread, smokeDensity));
+        if (cigarPlume != null)
+        {
+            // Fixed authored proxy, aligned to the actual ember; no runtime mesh generation.
+            cigarPlume.position = source + new Vector3(.35f, 1.25f, -.06f);
+            bool visible = smokeOpacity > .001f && smokeSource != null;
+            if (cigarPlume.gameObject.activeSelf != visible) cigarPlume.gameObject.SetActive(visible);
+        }
         Shader.SetGlobalVector(AtmospherePolishId, new Vector4(dustPopulation, dustScreenClear,
             atmosphereEdgeFeather, foregroundMist * smokeOpacity));
         Shader.SetGlobalVector(ScreenRegionId, new Vector4(screenCentre.position.x, screenCentre.position.y,
@@ -341,12 +360,22 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
 
     private bool Move(float duration, AnimationCurve curve)
     {
-        float t = Mathf.Clamp01(elapsed / Mathf.Max(.01f, duration));
-        float ease = t >= 1f ? 1f : curve == null ? t * t * (3f - 2f * t) : Mathf.Clamp01(curve.Evaluate(t));
+        bool walking = Current == Phase.Approach;
+        float movingTime = walking ? Mathf.Max(0f, elapsed - approachStartDelay) : elapsed;
+        float t = Mathf.Clamp01(movingTime / Mathf.Max(.01f, duration));
+        if (walking && elapsed <= approachStartDelay)
+        {
+            delayDisplacement = Mathf.Max(delayDisplacement, Vector3.Distance(from, view.transform.position));
+            view.transform.SetPositionAndRotation(from, rotationFrom);
+            return false;
+        }
+        // Delay + time remapping give a genuinely slow world-space start, even with perspective compensation.
+        float curveT = walking ? Mathf.Pow(t, approachStartEase) : t;
+        float ease = t >= 1f ? 1f : curve == null ? Smooth(curveT) : Mathf.Clamp01(curve.Evaluate(curveT));
         if (Current == Phase.Approach)
         {
             // Gentle unevenness in pace, with zero endpoint displacement.
-            float rhythm = Mathf.Sin(2f * Mathf.PI * t) * Mathf.Sin(Mathf.PI * t);
+            float rhythm = Mathf.Sin(2f * Mathf.PI * t) * Mathf.Sin(Mathf.PI * t) * Smooth(t / .35f);
             ease = Mathf.Clamp01(ease + rhythm * stepHesitation * .25f);
         }
         float distanceProgress = ease;
@@ -361,6 +390,7 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
                 float depth = 1f / Mathf.Lerp(1f / startDepth, 1f / endDepth, ease);
                 float perceptualProgress = Mathf.Clamp01((startDepth - depth) / (startDepth - endDepth));
                 distanceProgress = Mathf.Lerp(ease, perceptualProgress, apparentSpeedCompensation);
+                if (earlyApproachProgress < 0f && t >= .20f) earlyApproachProgress = distanceProgress;
                 if (apparentMidProgress < 0f && t >= .5f)
                 {
                     float actualDepth = Mathf.Lerp(startDepth, endDepth, distanceProgress);
@@ -373,9 +403,11 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
         if (Current == Phase.Approach && t < 1f)
         {
             // Arc is independent of the footstep motion. All offsets vanish at both ends.
-            float envelope = Mathf.Sin(Mathf.PI * t);
-            float stepEnvelope = Smooth(t / .12f) * Smooth((1f - t) / .16f);
-            float phase = elapsed * walkingFrequency * Mathf.PI * 2f;
+            float envelope = Mathf.Pow(Mathf.Sin(Mathf.PI * t), 2f);
+            float stepEnvelope = Smooth(t / Mathf.Max(.05f, walkingRampIn)) * Smooth((1f - t) / .22f);
+            float rampTime = Mathf.Max(.05f, duration * walkingRampIn);
+            float stepTime = movingTime < rampTime ? .5f * movingTime * movingTime / rampTime : movingTime - .5f * rampTime;
+            float phase = stepTime * walkingFrequency * Mathf.PI * 2f;
             float irregular = Mathf.Sin(phase * .37f + .8f) * walkingIrregularity;
             float sway = Mathf.Sin(phase * .5f + irregular);
             float bob = Mathf.Sin(phase + irregular);
@@ -387,8 +419,8 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
             maxApproachDeviation = Mathf.Max(maxApproachDeviation, Vector3.Distance(lastApproachBase, position));
             // Head orientation is not mechanically locked to the TV: the gaze drifts
             // slowly on top of the smaller, independent footstep oscillation.
-            float gazeX = Mathf.Sin(elapsed * .82f + .3f) * headDrift * stepEnvelope;
-            float gazeY = Mathf.Sin(elapsed * .57f + 1.4f) * headDrift * .45f * stepEnvelope;
+            float gazeX = Mathf.Sin(movingTime * .82f + .3f) * headDrift * stepEnvelope;
+            float gazeY = Mathf.Sin(movingTime * .57f + 1.4f) * headDrift * .45f * stepEnvelope;
             rotation = Quaternion.LookRotation(tvCentre.position - position, Vector3.up) *
                 Quaternion.Euler(walkingRotation.x * bob * stepEnvelope + gazeY,
                     walkingRotation.y * sway * stepEnvelope + gazeX, walkingRotation.z * sway * stepEnvelope);
@@ -440,15 +472,6 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
         qaClock += delta;
         elapsed += delta;
         smokeClock += delta * smokeSpeed;
-        for (int i = 0; i < smoke.Length; i++)
-        {
-            float t = smokeClock * (.34f + i * .029f) + i * 1.7f;
-            // Uncorrelated, slow eddies rather than six cards moving in unison.
-            float drift = Mathf.Sin(t * .72f + i * .83f);
-            smoke[i].localPosition = smokeHome[i] + new Vector3((drift + .23f * Mathf.Sin(t * 1.31f + i)) * smokeDrift.x,
-                (Mathf.Sin(t * .48f + i) + .12f * Mathf.Cos(t * 1.1f)) * smokeDrift.y, Mathf.Sin(t * .43f + i) * .11f);
-            smoke[i].localRotation = Quaternion.Euler(0, 0, Mathf.Sin(t * .6f) * smokeRotation);
-        }
 
         if (Current == Phase.Power || Current == Phase.Boot || Current == Phase.Title)
             ApplyStandingBreath(delta);
@@ -688,17 +711,25 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
             Vector3.Distance(initialPosition, view.transform.position) < .05f);
         Check("LIGHT_SWEEP_FINAL", Vector3.Distance(activeLampTarget, lampTarget) < .10f && Mathf.Abs(activeLampAngle - lampAngle) < 1f);
         yield return Shot(folder, "02_reveal");
-        Vector3 smokeStart = smoke[0].localPosition;
+        Check("SMOKE_SOURCE_PRESENT", smokeSource != null && cigarEmber != null && cigarPlume != null &&
+            Vector3.Distance(smokeSource.position, cigarEmber.position) < .06f);
+        Check("SMOKE_SOURCE_OUTSIDE_TV", smokeSource != null && Mathf.Abs(smokeSource.position.x - tvCentre.position.x) > 2.05f && smokeSource.position.y < screenCentre.position.y - .8f);
+        float smokeStart = smokeClock;
         yield return WaitQA(.5f);
-        Check("SMOKE_MOVES", Vector3.Distance(smokeStart, smoke[0].localPosition) > .01f);
+        Check("SMOKE_ANIMATION_CLOCK", smokeSpeed <= 0f || smokeClock > smokeStart);
         yield return Shot(folder, "02b_smoke_motion");
-        float walkDeadline = qaClock + revealHoldSeconds + approachSeconds + 3f;
+        float walkDeadline = qaClock + revealHoldSeconds + approachStartDelay + approachSeconds + 3f;
         while (Current != Phase.Approach && qaClock < walkDeadline) yield return null;
-        while (Current == Phase.Approach && elapsed < approachSeconds * .33f && qaClock < walkDeadline) yield return null;
+        while (Current == Phase.Approach && elapsed < approachStartDelay + approachSeconds * .20f && qaClock < walkDeadline) yield return null;
+        yield return Shot(folder, "02c_first_steps");
+        while (Current == Phase.Approach && elapsed < approachStartDelay + approachSeconds * .33f && qaClock < walkDeadline) yield return null;
         yield return Shot(folder, "02c_walk_early");
-        while (Current == Phase.Approach && elapsed < approachSeconds * .67f && qaClock < walkDeadline) yield return null;
+        while (Current == Phase.Approach && elapsed < approachStartDelay + approachSeconds * .67f && qaClock < walkDeadline) yield return null;
         yield return Shot(folder, "02d_walk_late");
-        yield return WaitForPhase(Phase.Power, revealHoldSeconds + approachSeconds + 3f);
+        yield return WaitForPhase(Phase.Power, revealHoldSeconds + approachStartDelay + approachSeconds + 3f);
+        Check("APPROACH_DELAY_STILL", delayDisplacement < .01f);
+        Check("APPROACH_START_IS_SLOW", earlyApproachProgress >= 0f && earlyApproachProgress <= .18f);
+        report.Add("CAMERA world progress at 20%: " + earlyApproachProgress.ToString("F3"));
         Check("HUMAN_CAMERA_PATH", (walkingArc.sqrMagnitude + walkingSway.sqrMagnitude < .0001f) || maxApproachDeviation > .01f);
         Check("CAMERA_SETTLES", Quaternion.Angle(standingRotation, Quaternion.identity) < .05f &&
             Vector3.Distance(view.transform.position, standingPosition) < .04f);
@@ -728,7 +759,7 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
         yield return Shot(folder, "05_zoom");
         yield return WaitForPhase(Phase.Menu, zoomSeconds + 3f);
         Check("MENU_VISIBLE", menuGroup.activeSelf && !titleGroup.activeSelf);
-        Check("ATMOSPHERE_CLEARS_CRT", smokeOpacity <= .001f && (foregroundHaze == null || !foregroundHaze.gameObject.activeSelf));
+        Check("ATMOSPHERE_CLEARS_CRT", smokeOpacity <= .001f && (foregroundHaze == null || !foregroundHaze.gameObject.activeSelf) && (cigarPlume == null || !cigarPlume.gameObject.activeSelf));
         Check("CINEMATIC_OVERLAY_CLEARS", cinematicOverlay != null && !cinematicOverlay.gameObject.activeSelf);
         Vector3 bottomLeft = view.WorldToViewportPoint(screenCentre.position +
             new Vector3(-screenWidth * .5f, -screenHeight * .5f, 0));
@@ -753,7 +784,7 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
         int fails = report.FindAll(s => s.StartsWith("FAIL")).Count;
         report.Add("TOTAL: " + report.FindAll(s => s.StartsWith("PASS")).Count + " PASS, " + fails + " FAIL");
         report.Add("Resolution: " + Screen.width + "x" + Screen.height);
-        report.Add("Intro: black=" + blackSeconds + "; fade=" + lightFadeSeconds + "; hold=" + revealHoldSeconds + "; distance=" + approachDistance + "; approach=" + approachSeconds + "; intensity=" + lightIntensity + "; smoke=" + smokeDensity + "; stepsHz=" + walkingFrequency + "; ambient=" + ambientIntensity + "; beam=" + beamIntensity + "; haze=" + hazeDensity + "; dust=" + dustIntensity + "; breathingHz=" + breathingFrequency + "; vignette=" + vignetteStrength + "; grain=" + filmGrain + "; smokeInBeam=" + smokeInBeam + "; beamIrregularity=" + beamIrregularity + "; dustSize=" + dustSize + "; dustPopulation=" + dustPopulation + "; dustScreenClear=" + dustScreenClear + "; atmosphereEdgeFeather=" + atmosphereEdgeFeather + "; foregroundMist=" + foregroundMist);
+        report.Add("Intro: black=" + blackSeconds + "; fade=" + lightFadeSeconds + "; hold=" + revealHoldSeconds + "; distance=" + approachDistance + "; approach=" + approachSeconds + "; intensity=" + lightIntensity + "; smoke=" + smokeDensity + "; stepsHz=" + walkingFrequency + "; ambient=" + ambientIntensity + "; beam=" + beamIntensity + "; haze=" + hazeDensity + "; dust=" + dustIntensity + "; breathingHz=" + breathingFrequency + "; vignette=" + vignetteStrength + "; grain=" + filmGrain + "; smokeInBeam=" + smokeInBeam + "; beamIrregularity=" + beamIrregularity + "; dustSize=" + dustSize + "; dustPopulation=" + dustPopulation + "; dustScreenClear=" + dustScreenClear + "; atmosphereEdgeFeather=" + atmosphereEdgeFeather + "; foregroundMist=" + foregroundMist + "; approachDelay=" + approachStartDelay + "; startEase=" + approachStartEase + "; walkingRamp=" + walkingRampIn + "; sourceStrength=" + smokeSourceStrength);
         File.WriteAllLines(Path.Combine(folder, "report.txt"), report);
         Debug.Log("Main Menu prototype QA: " + folder + " | " + report[report.Count - 3]);
 #if UNITY_EDITOR
