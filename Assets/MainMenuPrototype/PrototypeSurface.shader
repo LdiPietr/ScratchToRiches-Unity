@@ -150,11 +150,11 @@ Shader "Scratchaholic/Prototype CRT Surface"
                     float tone=grain>0 && v<.008 ? .32 : 0;
                     return fixed4(tone,tone,tone,a);
                 }
-                float4 lighting = _ScratchIntroActive > .5 ? _ScratchIntroLighting : float4(1,1.15,.82,.42);
-                float4 contrast = _ScratchIntroActive > .5 ? _ScratchIntroChiaroscuro : float4(1.20,.52,.135,.38);
-                float4 noir = _ScratchIntroActive > .5 ? _ScratchIntroNoir : float4(.98,.76,.50,.03);
-                float4 lampData = _ScratchIntroActive > .5 ? _ScratchIntroLamp : float4(.45,5.65,-2.35,.008);
-                float4 targetData = _ScratchIntroActive > .5 ? _ScratchIntroTarget : float4(.05,2.20,-.32,.958820);
+                float4 lighting = _ScratchIntroActive > .5 ? _ScratchIntroLighting : float4(1,1.35,.82,.78);
+                float4 contrast = _ScratchIntroActive > .5 ? _ScratchIntroChiaroscuro : float4(1.35,.55,.095,.26);
+                float4 noir = _ScratchIntroActive > .5 ? _ScratchIntroNoir : float4(1,.85,.67,.065);
+                float4 lampData = _ScratchIntroActive > .5 ? _ScratchIntroLamp : float4(.45,5.65,-2.35,.022);
+                float4 targetData = _ScratchIntroActive > .5 ? _ScratchIntroTarget : float4(.05,2.20,-.32,.930418);
                 float4 fx = _ScratchIntroActive > .5 ? _ScratchIntroFx : float4(0,1,1,1);
                 float softness = _ScratchIntroActive > .5 ? max(.005,_ScratchIntroBeam.x) : .095;
                 float fill = _ScratchIntroActive > .5 ? _ScratchIntroBeam.y : .09;
@@ -179,7 +179,7 @@ Shader "Scratchaholic/Prototype CRT Surface"
                     // Grain cannot illuminate unlit surfaces. Preserve a very small amount of silhouette detail.
                     float grain=(noise(i.world.xy*170+i.world.z*39)-.5)*.065*_SurfaceDetail*lit;
                     float mono=dot(_Color.rgb,float3(.299,.587,.114));
-                    float3 baseTone=lerp(_Color.rgb,float3(mono,mono,mono),.35);
+                    float3 baseTone=lerp(_Color.rgb,float3(mono,mono,mono),.15);
                     float3 shaded=max(0,baseTone*(lit+grain)*noir.rgb+noir.rgb*(spec+rim));
                     return fixed4(shaded*lighting.x,1);
                 }
@@ -187,7 +187,7 @@ Shader "Scratchaholic/Prototype CRT Surface"
                     float reflection=exp(-pow((uv.x-.26)*4.0,2)-pow((uv.y-.78)*5.8,2))*.073;
                     float edge=pow(saturate(length(p)*1.6),3);
                     float sheen=exp(-pow((uv.x+.22*uv.y-.42)*8,2))*exp(-pow((uv.y-.78)*3,2))*.018;
-                    return fixed4((_Color.rgb*(1-edge*.5)*(lampData.w+cone*.48)+(reflection+sheen)*lighting.y*cone*.58)*noir.rgb*lighting.x,1);
+                    return fixed4((_Color.rgb*(1-edge*.5)*(lampData.w+cone*.68)+(reflection+sheen)*lighting.y*cone*.82)*noir.rgb*lighting.x,1);
                 }
                 if(_Mode<2.5) {
                     float4 crt=_ScratchIntroActive>.5 ? _ScratchIntroCRT : float4(.065,.16,0,0);
@@ -200,11 +200,11 @@ Shader "Scratchaholic/Prototype CRT Surface"
                     grain+=sweep;
                     grain+=sin(crt.z*53.0+uv.y*8.0)*crt.x*.12*unstable;
                     float reflection=exp(-pow((uv.x-.26)*4.0,2)-pow((uv.y-.78)*5.8,2))*.073;
-                    float3 off=(float3(.030,.029,.026)*(lampData.w+cone*.48)+reflection*lighting.y*cone*.58)*noir.rgb*lighting.x;
+                    float3 off=(float3(.030,.029,.026)*(lampData.w+cone*.68)+reflection*lighting.y*cone*.82)*noir.rgb*lighting.x;
                     float lockOn=1-crt.x*unstable*(.5+.5*sin(crt.z*41.0));
                     return fixed4(lerp(off,(_Color.rgb*vignette+grain)*lockOn,fx.y),1);
                 }
-                if(_Mode<3.5) return fixed4(_Color.rgb*noir.rgb*lighting.x*(lampData.w+cone*.48),_Color.a);
+                if(_Mode<3.5) return fixed4(_Color.rgb*noir.rgb*lighting.x*(lampData.w+cone*.68),_Color.a);
                 if(_Mode<4.5) {
                     float a=step(.73,frac(uv.y*128))*.19;
                     clip(a-.01); return fixed4(0,0,0,a);
@@ -289,9 +289,9 @@ Shader "Scratchaholic/Prototype CRT Surface"
                     float screenMask=1-smoothstep(.78,1.16,max(screenUV.x,screenUV.y));
                     dust*=1-polish.y*screenMask;
                     float boundsFade=smoothstep(0,.15,uv.x)*smoothstep(0,.15,1-uv.x)*smoothstep(0,.15,uv.y)*smoothstep(0,.15,1-uv.y);
-                    float shaft=sum*.066*lighting.w;
-                    float haze=veil*.013*atmosphere.x;
-                    float litSmoke=smokeVolume*.24*depths.w;
+                    float shaft=sum*.086*lighting.w;
+                    float haze=veil*.020*atmosphere.x;
+                    float litSmoke=smokeVolume*.30*depths.w;
                     // Faint foreground veil, confined to the lit volume rather than an overall brightness lift.
                     float foreground=0;
                     if(_Mode>8.5) {
@@ -304,13 +304,13 @@ Shader "Scratchaholic/Prototype CRT Surface"
                     float roomAlpha=(1-exp(-oldSmoke*room.y*contrast.z))*boundsFade;
                     float roomLit=saturate((oldSmokeLit*3.1+sideSmokeLit*2.7)/max(.001,oldSmoke)*contrast.x);
                     // Extinction stays independent of voltage; only the illuminated smoke radiates.
-                    float3 smokeTint=lerp(float3(.92,.77,.62)*noir.w,float3(.43,.32,.22),roomLit)*lighting.x;
+                    float3 smokeTint=lerp(float3(.92,.82,.70)*noir.w,float3(.58,.47,.35),roomLit)*lighting.x;
                     float baseAlpha=saturate((shaft+haze+litSmoke+foreground)*lighting.x*boundsFade);
                     float dustAlpha=saturate(dust*lighting.x*boundsFade);
                     float a=1-(1-roomAlpha)*(1-baseAlpha)*(1-dustAlpha);
-                    float3 shaftTint=lerp(_Color.rgb,float3(.56,.45,.34),.78)*noir.rgb;
+                    float3 shaftTint=lerp(_Color.rgb,float3(.70,.56,.39),.72)*noir.rgb;
                     float3 premul=smokeTint*roomAlpha+shaftTint*baseAlpha*(1-roomAlpha);
-                    premul=premul*(1-dustAlpha)+float3(.58,.45,.32)*dustAlpha;
+                    premul=premul*(1-dustAlpha)+float3(.72,.60,.44)*dustAlpha;
                     return fixed4(premul/max(.001,a),a);
                 }
                 if(_Mode<7.5) {
