@@ -54,6 +54,14 @@ internal static partial class ScratchOptionsMenuQA
         Check("L10N_APPROVED_NAMES",ScratchLocalization.TryGetSkillEnglish("C03",out string c3,out _)&&c3=="FORTUNATO"&&
             ScratchLocalization.TryGetSkillEnglish("C05",out string c5,out _)&&c5=="DORATO"&&
             ScratchLocalization.TryGetSkillEnglish("F04",out string f4,out string d4)&&f4=="Jolly"&&d4=="A jolly up your sleeve.");
+        Check("L10N_AUTOMATION_COPY",ScratchLocalization.Translate("AUTOMAZIONE progressiva")=="Progressive automation"&&
+            ScratchLocalization.Translate("Sblocca nuovi automatismi")=="Unlock new automation"&&
+            ScratchLocalization.Translate("Mantieni il controllo manuale")=="Keep manual control");
+        Check("L10N_AUTOMATION_CATALOG",all.Count(e=>e.id.StartsWith("A",StringComparison.Ordinal))==10&&
+            all.Where(e=>e.id.StartsWith("A",StringComparison.Ordinal)).All(e=>!missing.Contains(e.id)&&!mismatch.Contains(e.id)));
+        Check("PAYOUT_FORMAT_NO_PLUS",ScratchFlowPresentation.PopupAmount(0)=="0"&&
+            ScratchFlowPresentation.PopupAmount(20)=="20"&&ScratchFlowPresentation.PopupAmount(12345)==12345.ToString("N0")&&
+            ScratchFlowPresentation.PopupNet(5,10,false).Contains("-5"));
         Check("L10N_DYNAMIC_FORMAT",ScratchLocalization.Translate("SCELTE 2/3 | GRATTATE 1/3")=="PICKS 2/3 | SCRATCHES 1/3"&&
             ScratchLocalization.Translate("<color=#EAC25C>Bilancio netto: +20 monete</color>")=="<color=#EAC25C>Net balance: +20 coins</color>"&&
             ScratchLocalization.Translate("DIAMANTE")=="DIAMANTE"&&ScratchLocalization.Translate("DIAMANTE",true)=="DIAMOND");
