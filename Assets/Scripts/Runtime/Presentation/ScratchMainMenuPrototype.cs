@@ -22,6 +22,7 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
     public TMP_Text prompt, powerHint;
     public Transform[] smoke;
     public Transform lightShaft;
+    public Transform foregroundHaze;
     [Header("01 - Opening and light")]
     [Min(0f)] public float blackSeconds = 1f;
     [Min(.05f)] public float lightFadeSeconds = 6.2f;
@@ -34,9 +35,16 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
     public Vector3 lampStartTarget = new Vector3(-3.8f, 4.1f, -.32f);
     [Range(5f, 100f)] public float lampStartAngle = 16f;
     [Range(.01f, .20f)] public float lampEdgeSoftness = .095f;
-    [Min(.1f)] public float beamLength = 6.4f;
-    [Min(.1f)] public float beamWidth = 6.2f;
+    [Min(.1f)] public float beamLength = 9f;
+    [Min(.1f)] public float beamWidth = 12f;
     public float beamDepth = .85f;
+    [Header("Atmospheric scattering")]
+    [Range(0f, 1f)] public float hazeDensity = .32f;
+    [Range(0f, 1f)] public float dustIntensity = .30f;
+    [Range(0f, 2f)] public float dustSpeed = .24f;
+    [Range(0f, 1f)] public float shaftTurbulence = .35f;
+    public float hazeFrontDepth = -1.45f;
+    public float hazeNearDepth = -4.5f;
     [Range(0f, 1f)] public float diffuseFill = .09f;
     [Range(.5f, 4f)] public float beamFeather = 2.4f;
     public AnimationCurve lampSweepCurve = AnimationCurve.EaseInOut(0f, 0f, 1f, 1f);
@@ -58,6 +66,8 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
     public Vector3 walkingRotation = new Vector3(.23f, .32f, .22f);
     [Range(0f, 1f)] public float walkingIrregularity = .42f;
     [Range(0f, 2f)] public float headDrift = .35f;
+    [Range(0f, 1f)] public float stepHesitation = .09f;
+    [Range(0f, 1f)] public float weightTransfer = .30f;
     [Header("03 - Smoke")]
     [Range(0f, 3f)] public float smokeDensity = .60f;
     [Range(0f, 3f)] public float smokeSpeed = .9f;
@@ -70,6 +80,9 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
     [Min(.05f)] public float titleFadeSeconds = .85f;
     [Min(.05f)] public float menuFadeSeconds = .85f;
     [Min(.05f)] public float powerFadeSeconds = .65f;
+    [Range(0f, .20f)] public float crtFlicker = .065f;
+    [Range(0f, .5f)] public float crtWarmup = .16f;
+    [Range(0f, 1f)] public float zoomCrossfade = .65f;
     public float screenWidth = 2.94f, screenHeight = 2.16f;
     public Phase Current { get; private set; }
 
@@ -106,6 +119,9 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
     private static readonly int LampId = Shader.PropertyToID("_ScratchIntroLamp");
     private static readonly int TargetId = Shader.PropertyToID("_ScratchIntroTarget");
     private static readonly int BeamId = Shader.PropertyToID("_ScratchIntroBeam");
+    private static readonly int AtmosphereId = Shader.PropertyToID("_ScratchIntroAtmosphere");
+    private static readonly int VolumeId = Shader.PropertyToID("_ScratchIntroVolume");
+    private static readonly int CrtId = Shader.PropertyToID("_ScratchIntroCRT");
     private static readonly int ActiveId = Shader.PropertyToID("_ScratchIntroActive");
     private bool oldCursor;
     private readonly List<string> report = new List<string>();
@@ -174,19 +190,23 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
         Shader.SetGlobalVector(TargetId, new Vector4(activeLampTarget.x, activeLampTarget.y, activeLampTarget.z,
             Mathf.Cos(activeLampAngle * Mathf.Deg2Rad * .5f)));
         Shader.SetGlobalVector(BeamId, new Vector4(lampEdgeSoftness, diffuseFill * Smooth(lightSweep), beamFeather, 0f));
-        // The authored beam card follows the same moving light axis as the surface shading.
-        if (lightShaft != null)
-        {
-            Vector2 axis = new Vector2(activeLampTarget.x - lampPosition.x, activeLampTarget.y - lampPosition.y);
-            if (axis.sqrMagnitude < .0001f) axis = Vector2.down;
-            axis.Normalize();
-            lightShaft.position = new Vector3(lampPosition.x + axis.x * beamLength * .5f,
-                lampPosition.y + axis.y * beamLength * .5f, beamDepth);
-            lightShaft.rotation = Quaternion.FromToRotation(Vector3.up, new Vector3(-axis.x, -axis.y, 0f));
-            float widthRatio = Mathf.Tan(activeLampAngle * Mathf.Deg2Rad * .5f) /
-                Mathf.Max(.01f, Mathf.Tan(lampAngle * Mathf.Deg2Rad * .5f));
-            lightShaft.localScale = new Vector3(beamWidth * widthRatio, beamLength, 1f);
-        }
+        // Two baked proxy planes integrate separate world-space depth intervals.
+        // The front layer is disabled before the camera passes it during the CRT zoom.
+        Shader.SetGlobalVector(AtmosphereId, new Vector4(hazeDensity * smokeOpacity,
+            dustIntensity * smokeOpacity, dustSpeed, shaftTurbulence));
+        Shader.SetGlobalVector(VolumeId, new Vector4(hazeNearDepth, hazeFrontDepth, beamDepth, 0f));
+        UpdateHazeProxy(lightShaft, beamDepth);
+        UpdateHazeProxy(foregroundHaze, hazeFrontDepth);
+    }
+
+    private void UpdateHazeProxy(Transform proxy, float depth)
+    {
+        if (proxy == null) return;
+        proxy.position = new Vector3(0f, 3.5f, depth);
+        proxy.rotation = Quaternion.identity;
+        proxy.localScale = new Vector3(beamWidth, beamLength, 1f);
+        bool visible = smokeOpacity > .001f && view.transform.position.z < depth - .10f;
+        if (proxy.gameObject.activeSelf != visible) proxy.gameObject.SetActive(visible);
     }
 
     private static float Smooth(float value)
@@ -256,6 +276,12 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
     {
         float t = Mathf.Clamp01(elapsed / Mathf.Max(.01f, duration));
         float ease = t >= 1f ? 1f : curve == null ? t * t * (3f - 2f * t) : Mathf.Clamp01(curve.Evaluate(t));
+        if (Current == Phase.Approach)
+        {
+            // Gentle unevenness in pace, with zero endpoint displacement.
+            float rhythm = Mathf.Sin(2f * Mathf.PI * t) * Mathf.Sin(Mathf.PI * t);
+            ease = Mathf.Clamp01(ease + rhythm * stepHesitation * .25f);
+        }
         float distanceProgress = ease;
         if (Current == Phase.Approach)
         {
@@ -286,6 +312,8 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
             float irregular = Mathf.Sin(phase * .37f + .8f) * walkingIrregularity;
             float sway = Mathf.Sin(phase * .5f + irregular);
             float bob = Mathf.Sin(phase + irregular);
+            float landing = Mathf.Sin(phase * 2f + irregular + .7f) * weightTransfer * .22f;
+            bob = (bob + landing) / (1f + weightTransfer * .22f);
             lastApproachBase = position;
             position += new Vector3(walkingArc.x * envelope + walkingSway.x * sway * stepEnvelope,
                 walkingArc.y * envelope + walkingSway.y * bob * stepEnvelope, 0f);
@@ -330,6 +358,8 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
         float distance = Mathf.Min(screenHeight * .5f / half,
             screenWidth * .5f / (half * view.aspect)) * .90f;
         Begin(Phase.Zoom, screenCentre.position + Vector3.back * distance, Quaternion.identity);
+        menuGroup.SetActive(true);
+        SetAlpha(menuLabels, 0f);
     }
 
     private void Update()
@@ -384,9 +414,10 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
                 break;
             case Phase.Boot:
                 float t = Mathf.Clamp01(elapsed / Mathf.Max(.01f, bootSeconds));
-                crtLevel = Smooth(t);
+                float warm = Mathf.Clamp01((t - crtWarmup) / Mathf.Max(.01f, 1f - crtWarmup));
+                crtLevel = Smooth(warm);
                 powerLevel = 1f;
-                bootFlash = Mathf.Sin(t * Mathf.PI) * .95f;
+                bootFlash = Mathf.Sin(t * Mathf.PI) * .82f;
                 // The shader expands the illuminated line on the curved glass itself.
                 bootLine.transform.localScale = new Vector3(Mathf.Lerp(.06f, 1f, Smooth(t * 3f)), 1f, 1f);
                 if (t >= 1f)
@@ -399,14 +430,19 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
                 break;
             case Phase.Title:
                 titleAlpha = Smooth(elapsed / Mathf.Max(.05f, titleFadeSeconds));
+                float settle = 1f - titleAlpha;
+                titleAlpha *= 1f - crtFlicker * settle * (.5f + .5f * Mathf.Sin(elapsed * 53f));
                 SetAlpha(titleLabels, titleAlpha);
                 prompt.alpha = titleAlpha * (.8f + .2f * Mathf.Sin(elapsed * 2f));
                 if (!qa && Input.anyKeyDown && titleAlpha > .95f) StartZoom();
                 break;
             case Phase.Zoom:
                 float z = Mathf.Clamp01(elapsed / Mathf.Max(.1f, zoomSeconds));
-                smokeOpacity = 1f - Smooth(z);
-                titleAlpha = 1f - Smooth(z);
+                smokeOpacity = 1f - Smooth(Mathf.Clamp01(z / .78f));
+                float overlap = Mathf.Clamp01(zoomCrossfade);
+                titleAlpha = 1f - Smooth(z / Mathf.Max(.15f, 1f - overlap * .35f));
+                menuAlpha = overlap > .001f ? Smooth((z - (1f - overlap * .5f)) / Mathf.Max(.001f, overlap * .5f)) * .65f : 0f;
+                SetAlpha(menuLabels, menuAlpha);
                 SetAlpha(titleLabels, titleAlpha);
                 foreach (var label in controlsCanvas.GetComponentsInChildren<TMP_Text>(true))
                     label.alpha = titleAlpha;
@@ -420,12 +456,13 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
                 }
                 break;
             case Phase.Menu:
-                menuAlpha = Smooth(elapsed / Mathf.Max(.05f, menuFadeSeconds));
+                menuAlpha = Mathf.Lerp(zoomCrossfade > .001f ? .65f : 0f, 1f, Smooth(elapsed / Mathf.Max(.05f, menuFadeSeconds)));
                 SetAlpha(menuLabels, menuAlpha);
                 break;
         }
         SetLight(lightLevel);
         Shader.SetGlobalVector(FxId, new Vector4(smokeClock, crtLevel, bootFlash, powerLevel));
+        Shader.SetGlobalVector(CrtId, new Vector4(crtFlicker, crtWarmup, qaClock, 0f));
         ProjectText();
     }
 
@@ -554,6 +591,7 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
         Check("ROUNDED_CABINET", cabinetMesh != null && cabinetMesh.vertexCount > 100);
         Vector3 initialPosition = view.transform.position;
         // Hold the first frame for capture even when blackSeconds is set to zero.
+        Check("BAKED_ATMOSPHERE_LAYERS", lightShaft != null && foregroundHaze != null && lightShaft != foregroundHaze);
         Check("INITIAL_LIGHT_OFF", Current == Phase.Black && lightLevel == 0f);
         yield return Shot(folder, "01_black");
         qaReady = true;
@@ -612,6 +650,7 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
         yield return Shot(folder, "05_zoom");
         yield return WaitForPhase(Phase.Menu, zoomSeconds + 3f);
         Check("MENU_VISIBLE", menuGroup.activeSelf && !titleGroup.activeSelf);
+        Check("ATMOSPHERE_CLEARS_CRT", smokeOpacity <= .001f && (foregroundHaze == null || !foregroundHaze.gameObject.activeSelf));
         Vector3 bottomLeft = view.WorldToViewportPoint(screenCentre.position +
             new Vector3(-screenWidth * .5f, -screenHeight * .5f, 0));
         Vector3 topRight = view.WorldToViewportPoint(screenCentre.position +
@@ -635,7 +674,7 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
         int fails = report.FindAll(s => s.StartsWith("FAIL")).Count;
         report.Add("TOTAL: " + report.FindAll(s => s.StartsWith("PASS")).Count + " PASS, " + fails + " FAIL");
         report.Add("Resolution: " + Screen.width + "x" + Screen.height);
-        report.Add("Intro: black=" + blackSeconds + "; fade=" + lightFadeSeconds + "; hold=" + revealHoldSeconds + "; distance=" + approachDistance + "; approach=" + approachSeconds + "; intensity=" + lightIntensity + "; smoke=" + smokeDensity + "; stepsHz=" + walkingFrequency + "; ambient=" + ambientIntensity + "; beam=" + beamIntensity);
+        report.Add("Intro: black=" + blackSeconds + "; fade=" + lightFadeSeconds + "; hold=" + revealHoldSeconds + "; distance=" + approachDistance + "; approach=" + approachSeconds + "; intensity=" + lightIntensity + "; smoke=" + smokeDensity + "; stepsHz=" + walkingFrequency + "; ambient=" + ambientIntensity + "; beam=" + beamIntensity + "; haze=" + hazeDensity + "; dust=" + dustIntensity);
         File.WriteAllLines(Path.Combine(folder, "report.txt"), report);
         Debug.Log("Main Menu prototype QA: " + folder + " | " + report[report.Count - 3]);
 #if UNITY_EDITOR
