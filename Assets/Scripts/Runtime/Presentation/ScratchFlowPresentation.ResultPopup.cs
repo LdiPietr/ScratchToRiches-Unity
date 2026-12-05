@@ -145,6 +145,8 @@ public sealed partial class ScratchFlowPresentation
         }
     }
 
+    public static string PopupAmount(int payout) => payout.ToString("N0");
+
     public static string PopupNet(int payout, int cost, bool voided)
     {
         if (voided || cost == 0) return "";
@@ -178,7 +180,7 @@ public sealed partial class ScratchFlowPresentation
         }
         if (resultPopupAmount != null)
         {
-            ScratchLocalization.Set(resultPopupAmount, (payout > 0 ? "+" : "") + payout.ToString("N0"));
+            ScratchLocalization.Set(resultPopupAmount, PopupAmount(payout));
             // White base avoids multiplying the gold vertex gradient twice.
             resultPopupAmount.color = winning ? Color.white : accent;
             resultPopupAmount.enableVertexGradient = winning;
