@@ -67,7 +67,7 @@ internal static partial class ScratchOptionsMenuQA
             ScratchLocalization.Translate(name)==name&&
             ScratchLocalization.Translate(name.ToLowerInvariant())==name.ToLowerInvariant()&&
             ScratchLocalization.Translate("BIGLIETTO "+name)=="TICKET "+name&&
-            ScratchLocalization.Translate("RIACQUISTA "+name+"\n<size=24>GRATIS</size>")=="BUY AGAIN "+name+"\n<size=24>FREE</size>")));
+            ScratchLocalization.Translate("RIACQUISTA "+name+"\n<size=24>GRATIS</size>")=="BUY AGAIN "+name+"\n<size=24>FREE</size>"));
         Check("L10N_TICKET_BRANDS_MILESTONES",ScratchLocalization.Translate("COMPLETA 14 DORATI")=="COMPLETE 14 DORATO TICKETS"&&
             ScratchLocalization.Translate("biglietti dorati")=="DORATO tickets");
         Check("L10N_DYNAMIC_FORMAT",ScratchLocalization.Translate("SCELTE 2/3 | GRATTATE 1/3")=="PICKS 2/3 | SCRATCHES 1/3"&&
