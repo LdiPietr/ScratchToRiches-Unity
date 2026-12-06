@@ -44,7 +44,9 @@ public sealed class ScratchHoldToBuy : MonoBehaviour,
 
     public void OnPointerEnter(PointerEventData data)
     {
-        // Hover never changes the persistent selection.
+        // Hover gives audio feedback, but the selected details stay put.
+        if (data != null && !data.dragging && treeUI != null)
+            treeUI.PlayControlHover();
     }
 
     public void OnPointerDown(PointerEventData eventData)
@@ -94,6 +96,7 @@ public sealed class ScratchHoldToBuy : MonoBehaviour,
     public void OnPointerClick(PointerEventData data)
     {
         if (data == null || data.button != PointerEventData.InputButton.Left || treeUI == null || data.dragging) return;
+        if (!treeUI.PlayControlClick()) return;
         if (IsMapNode) treeUI.HoverSkill(stableSkillId);
         else treeUI.SelectSlot(nodeSlot);
     }

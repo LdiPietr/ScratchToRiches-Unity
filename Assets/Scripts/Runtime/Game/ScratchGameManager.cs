@@ -237,7 +237,11 @@ public sealed partial class ScratchGameManager : MonoBehaviour
         if (presentation == null) presentation = GetComponent<ScratchFlowPresentation>();
 
         if (roundActionButton != null)
+        {
             roundActionButton.onClick.AddListener(OnRoundAction);
+            roundChoiceHover.Add(roundActionButton, () => state == RoundState.Ready && !ScratchOptionsMenu.IsOpen &&
+                (presentation == null || !presentation.ShopOpen));
+        }
         else
             Debug.LogError("ScratchGameManager: RoundActionButton missing.", this);
     }
@@ -262,7 +266,10 @@ public sealed partial class ScratchGameManager : MonoBehaviour
     {
         if (roundActionButton != null)
             roundActionButton.onClick.RemoveListener(OnRoundAction);
+        roundChoiceHover.Clear();
     }
+
+    private readonly ScratchChoiceHoverBindings roundChoiceHover = new();
 
     public void ShowDemoEnding()
     {
@@ -280,6 +287,8 @@ public sealed partial class ScratchGameManager : MonoBehaviour
         // Tickets finish automatically after every selected cell is scratched.
         // Early exit used to leave chapter counters unchanged while paying
         // partial winnings, misleading human playtesters about progression.
-        if (state == RoundState.Ready) StartNewRun();
+        if (state != RoundState.Ready || ScratchOptionsMenu.IsOpen) return;
+        ScratchIntroAudio.GetOrCreate().ChoiceClick();
+        StartNewRun();
     }
 }

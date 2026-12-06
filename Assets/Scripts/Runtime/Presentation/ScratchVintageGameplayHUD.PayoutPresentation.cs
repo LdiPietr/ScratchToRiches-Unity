@@ -3,7 +3,7 @@ using UnityEngine;
 // Presentation-only balance animation. The real economy settles immediately.
 public sealed partial class ScratchVintageGameplayHUD
 {
-    private int shownWallet, walletFrom, walletTo, walletTicket, payoutCoinCount, arrivedCoins;
+    private int shownWallet, walletFrom, walletTo, walletTicket, payoutCoinCount, arrivedCoins, soundedArrivals;
     private float payoutAnimationStart, payoutFlight, payoutSpacing, arrivalPulseAt = -10f;
     private bool payoutInFlight;
     private Vector3 payoutScale, walletScale;
@@ -32,6 +32,7 @@ public sealed partial class ScratchVintageGameplayHUD
         payoutFlight = flight;
         payoutSpacing = spacing;
         arrivedCoins = 0;
+        soundedArrivals = 0;
         arrivalPulseAt = -10f;
         payoutInFlight = true;
         shownWallet = walletFrom;
@@ -80,12 +81,17 @@ public sealed partial class ScratchVintageGameplayHUD
                         Mathf.Max(.001f, payoutSpacing)), 0, payoutCoinCount);
                 if (count > arrivedCoins)
                 {
-                    if (arrivedCoins < 3 && !game.TicketVoided) ScratchIntroAudio.GetOrCreate().CoinArrived();
                     arrivedCoins = count;
+                    // A decorative coin must not sound like a credit if the displayed balance did not rise.
+                    int creditedWallet = walletFrom + (int)((long)(walletTo - walletFrom) * count / payoutCoinCount);
+                    if (creditedWallet > shownWallet && !game.TicketVoided && soundedArrivals < 3)
+                    {
+                        ScratchIntroAudio.GetOrCreate().CoinArrived();
+                        soundedArrivals++;
+                    }
+                    shownWallet = creditedWallet;
                     arrivalPulseAt = now;
                 }
-                // Integer arithmetic gives monotonic, exact counts even at int.MaxValue.
-                shownWallet = walletFrom + (int)((long)(walletTo - walletFrom) * arrivedCoins / payoutCoinCount);
                 if (arrivedCoins == payoutCoinCount) payoutInFlight = false;
             }
         }

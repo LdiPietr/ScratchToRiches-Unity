@@ -55,6 +55,20 @@ public sealed partial class ScratchSkillTreeUI : MonoBehaviour
     private int availableFocusIndex = -1;
     [SerializeField] private Button availableJumpButton;
     private ScratchFlowPresentation flow;
+    private readonly ScratchChoiceHoverBindings controlHovers = new();
+    private bool CanSoundControls() => flow != null && flow.CanSoundShopActions;
+
+    internal void PlayControlHover()
+    {
+        if (CanSoundControls()) ScratchIntroAudio.GetOrCreate().ChoiceHover();
+    }
+
+    internal bool PlayControlClick()
+    {
+        if (!CanSoundControls()) return false;
+        ScratchIntroAudio.GetOrCreate().ChoiceClick();
+        return true;
+    }
 
     private static readonly Color[] BranchColors =
     {
@@ -106,18 +120,22 @@ public sealed partial class ScratchSkillTreeUI : MonoBehaviour
             if ((!ScratchSkillTree.DemoEdition || entry.demoEligible) && !byId.ContainsKey(entry.id))
                 Debug.LogWarning("Skill requires a scene-authored card: " + entry.id, this);
 
-        nucleusButton.onClick.AddListener(GoToCore);
+        nucleusButton.onClick.AddListener(ClickCore);
         flow = game.GetComponent<ScratchFlowPresentation>();
         // The availability navigator and typography are serialized in the scene.
         if (availableJumpButton == null || pageLabel == null ||
             availableJumpButton.gameObject != pageLabel.gameObject)
         {
             Debug.LogError("Scratch radial map: missing authored availability button.", this);
-            nucleusButton.onClick.RemoveListener(GoToCore);
+            nucleusButton.onClick.RemoveListener(ClickCore);
             enabled = false;
             return;
         }
         availableJumpButton.onClick.AddListener(JumpToNextPurchase);
+        controlHovers.Add(nucleusButton, CanSoundControls);
+        controlHovers.Add(availableJumpButton, CanSoundControls);
+        controlHovers.Add(purchaseButton, CanSoundControls);
+        navigation.BindAudio(controlHovers, CanSoundControls, () => PlayControlClick());
         skills.Changed += Refresh;
         economy.Changed += Refresh;
         game.Changed += Refresh;
@@ -132,6 +150,7 @@ public sealed partial class ScratchSkillTreeUI : MonoBehaviour
 
     private void OnDestroy()
     {
+        controlHovers.Clear();
         if (purchaseButton != null) purchaseButton.onClick.RemoveListener(PurchaseSelected);
         if (availableJumpButton != null)
             availableJumpButton.onClick.RemoveListener(JumpToNextPurchase);
@@ -139,7 +158,7 @@ public sealed partial class ScratchSkillTreeUI : MonoBehaviour
         skills.Changed -= Refresh;
         economy.Changed -= Refresh;
         game.Changed -= Refresh;
-        nucleusButton.onClick.RemoveListener(GoToCore);
+        nucleusButton.onClick.RemoveListener(ClickCore);
     }
 
     private void Update()
@@ -157,6 +176,7 @@ public sealed partial class ScratchSkillTreeUI : MonoBehaviour
     public void JumpToNextPurchase()
     {
         if (purchasableIds.Count == 0) return;
+        PlayControlClick();
         int currentlySelected = purchasableIds.IndexOf(hoveredId);
         if (currentlySelected >= 0) availableFocusIndex = currentlySelected;
         availableFocusIndex = (availableFocusIndex + 1) % purchasableIds.Count;
@@ -216,7 +236,7 @@ public sealed partial class ScratchSkillTreeUI : MonoBehaviour
     public void PurchaseSelected()
     {
         if (flow == null || !flow.ShopVisible || purchaseButton == null || !purchaseButton.interactable) return;
-        if (!string.IsNullOrEmpty(hoveredId)) PurchaseHeldSkill(hoveredId);
+        if (!string.IsNullOrEmpty(hoveredId) && PlayControlClick()) PurchaseHeldSkill(hoveredId);
     }
 
 #if UNITY_EDITOR
@@ -244,7 +264,6 @@ public sealed partial class ScratchSkillTreeUI : MonoBehaviour
         if (hoveredId != id)
             ScratchManualTelemetry.Emit("SKILL_HOVER", "id=" + id);
 #endif
-        if (hoveredId != id && flow != null && flow.ShopVisible) ScratchIntroAudio.GetOrCreate().OptionStep();
         hoveredId = id;
         DrawDetails();
     }
@@ -264,6 +283,11 @@ public sealed partial class ScratchSkillTreeUI : MonoBehaviour
         branchIndex = BranchOf(id);
         if (byId.TryGetValue(id, out var node)) navigation.RevealNode(node.GetComponent<RectTransform>());
         DrawDetails();
+    }
+
+    private void ClickCore()
+    {
+        if (PlayControlClick()) GoToCore();
     }
 
     private void GoToCore()

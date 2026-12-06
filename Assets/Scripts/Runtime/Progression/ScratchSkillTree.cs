@@ -294,11 +294,11 @@ public sealed partial class ScratchSkillTree : MonoBehaviour
             game.OnDemoCapstonePurchased();
         if (game.UsesSaveSlots && !game.SaveSkillPurchase()) return false;
         var audio = ScratchIntroAudio.GetOrCreate();
-        audio.PurchaseCoin();
+        audio.SkillPurchased();
         if ((!challengeWasActive && game.DemoChallengeActive) ||
             (!hadFortunato && game.IsTicketUnlocked(ScratchGameManager.TicketKind.Fortunato)) ||
             (!hadDorato && game.IsTicketUnlocked(ScratchGameManager.TicketKind.Gold)))
-            audio.Milestone();
+            audio.Milestone(afterPurchase: true);
 #if UNITY_EDITOR
         ScratchManualTelemetry.Emit("SKILL_PURCHASED", "id=" + stableId +
             "|level=" + stableLevels[stableId] + "|price=" + paidPrice +

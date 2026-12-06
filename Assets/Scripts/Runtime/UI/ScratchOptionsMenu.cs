@@ -18,6 +18,7 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
     [SerializeField] private RectTransform curtain;
     [SerializeField] private CanvasGroup curtainGroup;
     [SerializeField] private Button[] openButtons, previousButtons, nextButtons;
+    private readonly ScratchChoiceHoverBindings optionEntryHovers = new();
     [SerializeField] private Button closeButton, mainMenuButton, exitButton, resumeButton, titleOptionsButton, titleExitButton, cancelExitButton, confirmExitButton;
     [SerializeField] private Button newGameButton;
     [SerializeField] private TMP_Text newGameLabel;
@@ -126,15 +127,26 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
             enabled=false; return;
         }
         overlay.SetActive(false);
-        foreach (var b in openButtons) b.onClick.AddListener(Open);
+        foreach (var b in openButtons)
+        {
+            b.onClick.AddListener(Open);
+            optionEntryHovers.Add(b, () => isActiveAndEnabled && !IsOpen);
+        }
         for (int i=0;i<previousButtons.Length;i++)
         {
             int row=i; previousButtons[i].onClick.AddListener(()=>Cycle(row,-1));
             nextButtons[i].onClick.AddListener(()=>Cycle(row,1));
+            optionEntryHovers.Add(previousButtons[i], CanSoundOptions);
+            optionEntryHovers.Add(nextButtons[i], CanSoundOptions);
         }
         closeButton.onClick.AddListener(Back);
         mainMenuButton.onClick.AddListener(OpenTitleFromOptions);
-        exitButton.onClick.AddListener(AskExit);
+        exitButton.onClick.AddListener(ClickExitFromOptions);
+        optionEntryHovers.Add(closeButton, CanSoundOptions);
+        optionEntryHovers.Add(mainMenuButton, CanSoundOptions);
+        optionEntryHovers.Add(exitButton, CanSoundOptions);
+        optionEntryHovers.Add(cancelExitButton, CanSoundConfirmation);
+        optionEntryHovers.Add(confirmExitButton, CanSoundConfirmation);
         if (newGameButton != null)
         {
             titleGame=GetComponent<ScratchGameManager>();
@@ -145,6 +157,10 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
             BindFoilContact(resumeButton, CanScratchTitle);
             BindFoilContact(titleOptionsButton, CanScratchTitle);
             BindFoilContact(titleExitButton, CanScratchTitle);
+            optionEntryHovers.Add(newGameButton, CanScratchTitle);
+            optionEntryHovers.Add(resumeButton, CanScratchTitle);
+            optionEntryHovers.Add(titleOptionsButton, CanScratchTitle);
+            optionEntryHovers.Add(titleExitButton, CanScratchTitle);
             resumeButton.onClick.AddListener(()=>BeginScratch(animatedResumeFoil,
                 ()=>{ if (UseSlots) ShowSlots(false); else LeaveForGameplay(); }));
             animatedFoil = AnimateFoil(titleFoil);
@@ -153,7 +169,11 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
             animatedExitFoil = AnimateFoil(titleExitFoil);
             resumeButton.interactable = false;
         }
-        else resumeButton.onClick.AddListener(Close);
+        else
+        {
+            resumeButton.onClick.AddListener(Close);
+            optionEntryHovers.Add(resumeButton, CanSoundOptions);
+        }
         titleOptionsButton.onClick.AddListener(()=>BeginScratch(animatedOptionsFoil,ShowOptions));
         titleExitButton.onClick.AddListener(()=>BeginScratch(animatedExitFoil,AskExit));
         cancelExitButton.onClick.AddListener(DismissConfirmation);
@@ -168,15 +188,20 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
             volume[i]=Mathf.Clamp(Read("Volume"+i,100),0,100);
             volumeSliders[i].SetValueWithoutNotify(volume[i]);
             volumeSliders[i].onValueChanged.AddListener(v=>SetVolume(row,Mathf.RoundToInt(v)));
-            if (i==2)
+            optionEntryHovers.Add(volumeSliders[i], CanSoundOptions);
+            // Preview once on release rather than ticking through the entire drag.
             {
                 var trigger=volumeSliders[i].GetComponent<EventTrigger>() ?? volumeSliders[i].gameObject.AddComponent<EventTrigger>();
                 var release=new EventTrigger.Entry { eventID=EventTriggerType.PointerUp };
                 release.callback.AddListener(data=>
                 {
                     if (data is PointerEventData pointer && pointer.button==PointerEventData.InputButton.Left &&
-                        IsOpen && !closing && !channelBusy && optionsPage.activeInHierarchy)
-                        ScratchIntroAudio.GetOrCreate().PreviewEffects();
+                        volumeSliders[row].isActiveAndEnabled && volumeSliders[row].IsInteractable() && CanSoundOptions())
+                    {
+                        var audio = ScratchIntroAudio.GetOrCreate();
+                        if (row==2) audio.PreviewEffects();
+                        else audio.ChoiceClick();
+                    }
                 });
                 trigger.triggers.Add(release);
             }
@@ -305,6 +330,7 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
     public void Open()
     {
         if (!enabled || IsOpen) return;
+        ScratchIntroAudio.GetOrCreate().ChoiceClick();
         atTitle=false; closing=false; IsOpen=true;
         oldTimeScale=Time.timeScale; ownsPause=true; Time.timeScale=0f;
         overlay.transform.SetAsLastSibling(); overlay.SetActive(true);
@@ -527,6 +553,7 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
     public void Close()
     {
         if(!IsOpen || closing || scratchingTitle || channelBusy || (UseSlots && atTitle) || !CheckpointOptions()) return;
+        ScratchIntroAudio.GetOrCreate().ChoiceClick();
         EndStartupBackdropMatch();
         closing=true; exitConfirm.SetActive(false);
         EventSystem.current?.SetSelectedGameObject(null);
@@ -540,7 +567,7 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
         {
             if (!slotView.TryDismissDelete())
             {
-                ScratchIntroAudio.GetOrCreate().MenuTap();
+                ScratchIntroAudio.GetOrCreate().ChoiceClick();
                 ChangeChannel(ShowTitle);
             }
             return;
@@ -576,6 +603,19 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
         if (animatedExitFoil != null) animatedExitFoil.SetFloat(ScratchProgress,0f);
     }
 
+    private bool CanSoundOptions() => IsOpen && !closing && !channelBusy && !scratchingTitle &&
+        optionsPage.activeInHierarchy && !exitConfirm.activeInHierarchy;
+
+    private bool CanSoundConfirmation() => IsOpen && !closing && !channelBusy &&
+        exitConfirm.activeInHierarchy;
+
+    private void ClickExitFromOptions()
+    {
+        if (!CanSoundOptions()) return;
+        ScratchIntroAudio.GetOrCreate().ChoiceClick();
+        AskExit();
+    }
+
     private void AskExit() => OpenConfirmation(false);
     private void OpenConfirmation(bool replace)
     {
@@ -589,7 +629,7 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
     private void DismissConfirmation()
     {
         if (channelBusy) return;
-        ScratchIntroAudio.GetOrCreate().MenuTap();
+        ScratchIntroAudio.GetOrCreate().ChoiceClick();
         var focus=confirmingNewGame ? newGameButton : titlePage.activeSelf ? titleExitButton : exitButton;
         confirmingNewGame=false;
         exitConfirm.SetActive(false);
@@ -601,6 +641,7 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
     private void ConfirmDialog()
     {
         if (!exitConfirm.activeSelf || channelBusy) return;
+        ScratchIntroAudio.GetOrCreate().ChoiceClick();
         if (!confirmingNewGame) { Quit(); return; }
         ChangeChannel(() =>
         {
@@ -657,7 +698,7 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
                 ApplyGameLanguage();
                 LanguageChanged?.Invoke(); break;
         }
-        ScratchIntroAudio.GetOrCreate().OptionStep();
+        ScratchIntroAudio.GetOrCreate().ChoiceClick();
         Save(); Refresh();
     }
     private int NearestCRT()
@@ -773,6 +814,7 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
     private void OpenTitleFromOptions()
     {
         if (channelBusy || closing || !CheckpointOptions()) return;
+        ScratchIntroAudio.GetOrCreate().ChoiceClick();
         ChangeChannel(ShowTitle);
     }
 
@@ -808,19 +850,22 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
     {
         if (channelBusy) return;
         crt.SuppressForMainMenu = false;
-        ScratchIntroAudio.GetOrCreate().MenuTap();
+        ScratchIntroAudio.GetOrCreate().ChoiceClick();
         titleGame.ResumeAfterFinale();
     }
     internal void MainMenuFromFinale()
     {
         if (channelBusy || IsOpen) return;
-        ScratchIntroAudio.GetOrCreate().MenuChannel();
+        var audio = ScratchIntroAudio.GetOrCreate();
+        audio.ChoiceClick();
+        audio.MenuChannel();
         titleGame.ResumeAfterFinale();
         ShowStartupTitle();
     }
     internal void QuitFromFinale()
     {
         if (channelBusy || IsOpen) return;
+        ScratchIntroAudio.GetOrCreate().ChoiceClick();
         // The saved finale stays under the power-off veil until the window closes.
         overlay.transform.SetAsLastSibling();
         overlay.SetActive(true);
@@ -833,6 +878,7 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
 
     private void OnDestroy()
     {
+        optionEntryHovers.Clear();
         if(ownsPause) Time.timeScale=oldTimeScale;
         if (animatedFoil != null) Destroy(animatedFoil);
         if (animatedResumeFoil != null) Destroy(animatedResumeFoil);

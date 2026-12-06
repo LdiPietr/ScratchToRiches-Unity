@@ -18,6 +18,17 @@ public sealed class ScratchRadialMapNavigation : MonoBehaviour,
     [SerializeField, Range(0.2f, 1f)] private float minimumZoom = 0.27f;
 
     private float zoom = 1f;
+    private System.Action clickSound;
+
+    internal void BindAudio(ScratchChoiceHoverBindings bindings, System.Func<bool> enabled, System.Action click)
+    {
+        bindings.Add(zoomInButton, enabled);
+        bindings.Add(zoomOutButton, enabled);
+        clickSound = click;
+    }
+
+    private void ClickZoomIn() { clickSound?.Invoke(); ZoomIn(); }
+    private void ClickZoomOut() { clickSound?.Invoke(); ZoomOut(); }
 
     private void Awake()
     {
@@ -35,8 +46,8 @@ public sealed class ScratchRadialMapNavigation : MonoBehaviour,
             enabled = false;
             return;
         }
-        if (zoomInButton != null) zoomInButton.onClick.AddListener(ZoomIn);
-        if (zoomOutButton != null) zoomOutButton.onClick.AddListener(ZoomOut);
+        if (zoomInButton != null) zoomInButton.onClick.AddListener(ClickZoomIn);
+        if (zoomOutButton != null) zoomOutButton.onClick.AddListener(ClickZoomOut);
         // Start by showing the nucleus and the first ring of ALL five
         // branches, while still keeping the icons readable.
         SetZoom(1f, Vector2.zero);
@@ -45,8 +56,8 @@ public sealed class ScratchRadialMapNavigation : MonoBehaviour,
 
     private void OnDestroy()
     {
-        if (zoomInButton != null) zoomInButton.onClick.RemoveListener(ZoomIn);
-        if (zoomOutButton != null) zoomOutButton.onClick.RemoveListener(ZoomOut);
+        if (zoomInButton != null) zoomInButton.onClick.RemoveListener(ClickZoomIn);
+        if (zoomOutButton != null) zoomOutButton.onClick.RemoveListener(ClickZoomOut);
     }
 
     // The four authored ScrollRects handle wheel and drag independently.

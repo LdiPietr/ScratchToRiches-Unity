@@ -121,7 +121,6 @@ public sealed partial class ScratchGameManager
             RefreshHud();
             return false;
         }
-        if (cost > 0) ScratchIntroAudio.GetOrCreate().PurchaseCoin();
         currentTicketId++;
         ticketNumberInRun++;
         ticketActive = true;
@@ -206,12 +205,12 @@ public sealed partial class ScratchGameManager
             "|selected=" + selectedCells.Count + "|limit=" + MaxScratches);
 #endif
         var audio = ScratchIntroAudio.GetOrCreate();
-        audio.FoilRevealed(selectedCells.Count == MaxScratches && RevealedCount == MaxScratches);
         if (symbolManager != null && cell == symbolManager.JollyCell)
         {
             audio.Jolly();
             skillTree?.OnJollyScratched();
         }
+        else audio.FoilRevealed(selectedCells.Count == MaxScratches && RevealedCount == MaxScratches);
         if (selectedCells.Count == MaxScratches && RevealedCount == MaxScratches)
             FinishTicket(RoundEndReason.AllCellsRevealed);
         else

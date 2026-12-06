@@ -13,6 +13,11 @@ Tavolo Noir and Electronic Bed are original synthesized tracks for Scratchaholic
 - Curtain: OwlStorm, *Blanket Movement 5* (CC0), https://freesound.org/people/OwlStorm/sounds/320143/
 - CRT_Off: LukaCafuka, *Switching a CRT off* (CC0), https://freesound.org/people/LukaCafuka/sounds/751516/
 - Coin, Titan, Pair, Triple, Poker, Five and Finale: Tuerer, *Coin Drop.wav* (CC0), https://freesound.org/people/Tuerer/sounds/521954/. The winning and finale motifs arrange and tune excerpts from the same coin recording.
+- Result_NoWin and Result_Refund: two distinct paper edits derived from filmfan87’s CC0 card recording above.
+- Result_ChoiceHover: trimmed filmfan87 paper brush; result choice confirmation reuses Menu_Tap.
+- Skill_Purchased is an original synthesized two-note confirmation, distinct from the interface click and wallet coin.
+- Titan_Ready is an original synthesized recharge cue; it plays only on gaining a charge.
+- Jolly_Reveal mixes an original short descending wood-like motif with filmfan87’s CC0 paper flutter. Milestone_Unlock has a separate original ascending felt tone over a muted edit of the same CC0 card source.
 - Extra foil, paper and feedback edits reuse the CC0 sources credited above.
 
 ## Dynamic scratch on the ticket
@@ -25,3 +30,19 @@ Tavolo Noir and Electronic Bed are original synthesized tracks for Scratchaholic
 Scratch_Bed1 through Scratch_Bed4 and Scratch_BedPaper are seamless edits of
 the same CC0 scratch/cardboard recordings above. The game selects one texture
 per gesture and blends foil and cardboard according to new material removed.
+
+## Audio acceptance checks
+
+- The hover is lighter than the click; a drag or disabled control plays neither.
+- Main-menu and save-slot presses retain their immediate foil contact. A held
+  deletion plays its hold layer and tear only when deletion succeeds.
+- A purchased skill has a separate confirmation. A paid ticket does not repeat
+  the click during the same action; its paper motion remains audible.
+- A Jolly uses its own cue instead of the ordinary reveal. A purchased unlock
+  sounds after the normal purchase confirmation, not on top of it.
+- A zero payout has no wallet coin. A refund or win sounds first; wallet coins
+  start when the displayed balance increases. Larger matches have more presence.
+- Titan's ready cue plays only when a charge is actually regained, not at full
+  capacity. Exit does not close the game before the CRT power-off effect.
+- Verify with an isolated slot. Keep master, music and SFX controls independent;
+  leave the approved Noir music and scratch friction untouched when checking UI.

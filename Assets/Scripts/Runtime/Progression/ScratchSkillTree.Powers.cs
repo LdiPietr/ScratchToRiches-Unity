@@ -74,6 +74,7 @@ public sealed partial class ScratchSkillTree
     public void OnCompletedScratchCell()
     {
         if (!TitanUnlocked) return;
+        int previousCharges = titanCharges;
         titanChargeProgress++;
         if (titanChargeProgress >= TitanRechargeCells)
         {
@@ -83,6 +84,7 @@ public sealed partial class ScratchSkillTree
         PlayerPrefs.SetInt(TitanProgressKey, titanChargeProgress);
         PlayerPrefs.SetInt(TitanChargesKey, titanCharges);
         PlayerPrefs.Save();
+        if (titanCharges > previousCharges) ScratchIntroAudio.GetOrCreate().TitanReady();
         Changed?.Invoke();
     }
 }

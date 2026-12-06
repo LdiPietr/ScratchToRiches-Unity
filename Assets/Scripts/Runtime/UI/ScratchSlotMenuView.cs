@@ -20,6 +20,9 @@ public sealed class ScratchSlotMenuView : MonoBehaviour
     [SerializeField] private Button finalePlay, finaleMenu, finaleQuit;
     [SerializeField] private TMP_Text finalePlayLabel, finaleMenuLabel, finaleQuitLabel, finaleTitle, finaleSubtitle, finaleRecap;
     private ScratchOptionsMenu menu;
+    private readonly ScratchChoiceHoverBindings choiceHovers = new();
+    private bool CanSoundSlots() => IsVisible && deletion == 0 && !menu.IsChangingChannel && !menu.IsScratchingTitle;
+    private bool CanSoundFinale() => !ScratchOptionsMenu.IsOpen && !menu.IsChangingChannel;
     private ScratchGameManager game;
     private bool creating;
     internal bool Creating => creating;
@@ -52,6 +55,8 @@ public sealed class ScratchSlotMenuView : MonoBehaviour
                 slotScratchMaterials[i]=foil.material=new Material(foil.material);
             slotButtons[i].onClick.AddListener(()=>Pick(number));
             ScratchOptionsMenu.BindFoilContact(slotButtons[i],()=>CanPick(number));
+            choiceHovers.Add(slotButtons[i], () => CanPick(number));
+            choiceHovers.Add(deleteButtons[i], CanSoundSlots);
             var trigger=deleteButtons[i].gameObject.AddComponent<EventTrigger>();
             AddDeleteEvent(trigger,EventTriggerType.PointerDown,data=>
             {
@@ -69,6 +74,10 @@ public sealed class ScratchSlotMenuView : MonoBehaviour
             { if (deletion==number) ResetDeleteHold(); });
         }
         backButton.onClick.AddListener(menu.NavigateBack);
+        choiceHovers.Add(backButton, CanSoundSlots);
+        choiceHovers.Add(finalePlay, CanSoundFinale);
+        choiceHovers.Add(finaleMenu, CanSoundFinale);
+        choiceHovers.Add(finaleQuit, CanSoundFinale);
         finalePlay?.onClick.AddListener(menu.ContinueFromFinale);
         finaleMenu?.onClick.AddListener(menu.MainMenuFromFinale);
         finaleQuit?.onClick.AddListener(menu.QuitFromFinale);
@@ -196,6 +205,7 @@ public sealed class ScratchSlotMenuView : MonoBehaviour
         deletion=number;
         deleteHoldInput=input;
         holdAudio=ScratchIntroAudio.GetOrCreate();
+        holdAudio.ChoiceClick();
         holdAudio.StartDeleteHold();
         subtitleBeforeDelete=subheading.text;
         subheading.text=T("Tieni premuto finché il pulsante diventa rosso.","Keep holding until the button turns red.");
@@ -334,6 +344,7 @@ public sealed class ScratchSlotMenuView : MonoBehaviour
 
     private void OnDestroy()
     {
+        choiceHovers.Clear();
         holdAudio?.StopDeleteHold();
         foreach (var material in slotScratchMaterials) if (material != null) Destroy(material);
     }

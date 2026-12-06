@@ -91,6 +91,9 @@ public sealed partial class ScratchFlowPresentation : MonoBehaviour
     public bool ShowingResult => phase == Phase.TicketResult;
     public bool CanAcknowledgeResult => !previewingResult && ShowingResult && !game.TicketActive &&
         (!HasResultPopup || (ResultPopupVisible && (rewardActionsGroup == null || rewardActionsGroup.interactable)));
+    private readonly ScratchChoiceHoverBindings choiceHovers = new();
+    private bool CanSoundResultActions() => CanAcknowledgeResult && !ScratchOptionsMenu.IsOpen;
+    internal bool CanSoundShopActions => ShopVisible && !ScratchOptionsMenu.IsOpen;
     public bool CanOpenShop => game != null && !game.TicketActive && game.WaitingForTicketChoice &&
         phase == Phase.Choosing;
     public bool ShopOpen => phase == Phase.CurtainDescending || phase == Phase.CurtainVisible || phase == Phase.CurtainAscending;
@@ -147,10 +150,15 @@ public sealed partial class ScratchFlowPresentation : MonoBehaviour
         game.Changed += HandleGameChanged;
         economy.Changed += UpdateInformation;
         continueButton.onClick.AddListener(ContinueAfterUpgrades);
-        shopButton.onClick.AddListener(OpenShop);
+        shopButton.onClick.AddListener(OpenShopFromSelection);
         nextTicketButton.onClick.AddListener(ContinueAfterResult);
         if (repeatTicketButton != null) repeatTicketButton.onClick.AddListener(RepeatAfterResult);
         if (resultUpgradesButton != null) resultUpgradesButton.onClick.AddListener(OpenUpgradesAfterResult);
+        choiceHovers.Add(nextTicketButton, CanSoundResultActions);
+        choiceHovers.Add(repeatTicketButton, CanSoundResultActions);
+        choiceHovers.Add(resultUpgradesButton, CanSoundResultActions);
+        choiceHovers.Add(continueButton, () => CanSoundShopActions);
+        choiceHovers.Add(shopButton, () => CanOpenShop && !ScratchOptionsMenu.IsOpen);
         economy.Changed += RefreshResultActions;
         if (resultSkills != null) resultSkills.Changed += RefreshResultActions;
         subscribed = true;
@@ -164,10 +172,11 @@ public sealed partial class ScratchFlowPresentation : MonoBehaviour
         game.Changed -= HandleGameChanged;
         economy.Changed -= UpdateInformation;
         continueButton.onClick.RemoveListener(ContinueAfterUpgrades);
-        shopButton.onClick.RemoveListener(OpenShop);
+        shopButton.onClick.RemoveListener(OpenShopFromSelection);
         nextTicketButton.onClick.RemoveListener(ContinueAfterResult);
         if (repeatTicketButton != null) repeatTicketButton.onClick.RemoveListener(RepeatAfterResult);
         if (resultUpgradesButton != null) resultUpgradesButton.onClick.RemoveListener(OpenUpgradesAfterResult);
+        choiceHovers.Clear();
         economy.Changed -= RefreshResultActions;
         if (resultSkills != null) resultSkills.Changed -= RefreshResultActions;
     }

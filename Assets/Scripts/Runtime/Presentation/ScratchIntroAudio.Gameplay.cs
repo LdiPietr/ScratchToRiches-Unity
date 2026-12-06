@@ -1,9 +1,12 @@
+using System.Collections;
 using UnityEngine;
 
 // Gameplay cues share the intro's persistent transport and the user's volume settings.
 public sealed partial class ScratchIntroAudio
 {
     private AudioClip cloth, powerOff, coin, foilB, foilLift, inspection, titanHit, blocked, finale;
+    private AudioClip resultNoWin, resultRefund, resultChoiceHover, skillPurchased, titanReady, jollyReveal, milestoneUnlock;
+    private float lastChoiceHover = float.NegativeInfinity;
     private AudioClip[] winMotifs;
     private AudioSource foilSource, paperSource;
     private bool poweringOff, foilGestureActive;
@@ -46,6 +49,12 @@ public sealed partial class ScratchIntroAudio
         coinContact = GameClip("Scratch_Contact"); dryFoil = GameClip("Scratch_BedPaper");
         coatedFoil = new[] { GameClip("Scratch_Bed1"), GameClip("Scratch_Bed2"), GameClip("Scratch_Bed3"), GameClip("Scratch_Bed4") };
         titanHit = GameClip("Titan"); blocked = GameClip("Blocked"); finale = GameClip("Finale");
+        resultNoWin = GameClip("Result_NoWin"); resultRefund = GameClip("Result_Refund");
+        resultChoiceHover = GameClip("Result_ChoiceHover");
+        skillPurchased = GameClip("Skill_Purchased");
+        titanReady = GameClip("Titan_Ready");
+        jollyReveal = GameClip("Jolly_Reveal");
+        milestoneUnlock = GameClip("Milestone_Unlock");
         winMotifs = new[] { GameClip("Pair"), GameClip("Triple"), GameClip("Poker"), GameClip("Five") };
     }
 
@@ -115,27 +124,57 @@ public sealed partial class ScratchIntroAudio
 
     internal void Curtain() => Play(cloth,.72f);
     internal void OptionStep() => Play(menuTap,.90f);
-    internal void PreviewEffects() => Play(coin,.70f);
+    internal void PreviewEffects() => Play(menuTap,.90f);
     internal void TicketMove() => Play(menuFlutter,.75f);
     internal void TicketSettle(ScratchGameManager.TicketKind kind) =>
         Play(ticket, kind == ScratchGameManager.TicketKind.Standard ? .60f : .83f);
-    internal void PurchaseCoin() => Play(coin,.74f);
     internal void CoinArrived() => Play(coin,.37f);
     internal void FoilRevealed(bool last) => Play(foilLift,last ? .70f : .43f);
     internal void Inspect() => Play(inspection,.65f);
     internal void Titan() => Play(titanHit,.70f);
-    internal void Jolly() => Play(winMotifs[0],.37f);
+    internal void TitanReady() => Play(titanReady,.64f);
+    internal void Jolly() => Play(jollyReveal,.76f);
     internal void SkillBlocked() => Play(blocked,.62f);
-    internal void Milestone() => Play(winMotifs[1],.54f);
+    internal void Milestone(bool afterPurchase = false)
+    {
+        if (poweringOff) return;
+        if (afterPurchase) StartCoroutine(PlayMilestoneAfterPurchase());
+        else Play(milestoneUnlock, .78f);
+    }
+
+    private IEnumerator PlayMilestoneAfterPurchase()
+    {
+        // Leave the short purchase confirmation its own space in the mix.
+        yield return new WaitForSecondsRealtime(.29f);
+        if (!poweringOff) Play(milestoneUnlock, .78f);
+    }
     internal void Finale() => Play(finale,.82f);
+
+    private AudioClip ResultCue(ScratchSymbolManager.MatchTier tier, int payout)
+    {
+        if (payout <= 0) return resultNoWin;
+        int rank = (int)tier;
+        if (rank == 0) return resultRefund;
+        return rank > 0 && rank <= winMotifs.Length ? winMotifs[rank - 1] : null;
+    }
 
     internal void Result(ScratchSymbolManager.MatchTier tier, int payout)
     {
-        if (payout <= 0) return;
-        int rank = (int)tier;
-        if (rank == 0) { Play(coin,.55f); return; }
-        if (rank <= winMotifs.Length) Play(winMotifs[rank-1],.85f);
+        float gain = payout <= 0 ? .35f : tier == ScratchSymbolManager.MatchTier.None ? .36f :
+            Mathf.Min(1f, .86f + .035f * (int)tier);
+        Play(ResultCue(tier, payout), gain);
     }
+
+    internal void ChoiceHover()
+    {
+        float now = Time.unscaledTime;
+        if (now - lastChoiceHover < .055f) return;
+        lastChoiceHover = now;
+        Play(resultChoiceHover, .74f);
+    }
+
+    internal void ChoiceClick() => Play(menuTap, .85f);
+    internal void SkillPurchased() => Play(skillPurchased, .68f);
 
     internal void PowerOff()
     {

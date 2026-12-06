@@ -156,6 +156,7 @@ public sealed partial class ScratchFlowPresentation
         if (!CanAcknowledgeResult) return;
         if (action != ResultAction.Choose && game.ShouldShowDemoEnding) return;
         if (action == ResultAction.Repeat && !game.CanChooseTicket(game.CurrentTicketKind)) return;
+        ScratchIntroAudio.GetOrCreate().ChoiceClick();
         HideResultActions();
         if (game.ShouldShowDemoEnding)
         {

@@ -6,6 +6,13 @@ using UnityEngine.UI;
 // ShopAnimation responsibility of ScratchFlowPresentation.
 public sealed partial class ScratchFlowPresentation
 {
+    private void OpenShopFromSelection()
+    {
+        if (!CanOpenShop || ScratchOptionsMenu.IsOpen) return;
+        ScratchIntroAudio.GetOrCreate().ChoiceClick();
+        OpenShop();
+    }
+
     public void OpenShop()
     {
         if (!CanOpenShop)
@@ -49,6 +56,7 @@ public sealed partial class ScratchFlowPresentation
     public void ContinueAfterUpgrades()
     {
         if (phase != Phase.CurtainVisible) return;
+        ScratchIntroAudio.GetOrCreate().ChoiceClick();
 #if UNITY_EDITOR
         ScratchManualTelemetry.Emit("SHOP_CLOSE", "from=radial_map");
 #endif

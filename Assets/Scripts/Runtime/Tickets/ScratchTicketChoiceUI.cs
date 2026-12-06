@@ -39,6 +39,7 @@ public sealed class ScratchTicketChoiceUI : MonoBehaviour
     private readonly GameObject[] locks = new GameObject[4];
 
     private UnityAction[] buttonActions;
+    private readonly ScratchChoiceHoverBindings choiceHovers = new();
     private readonly TMP_Text[] actionLabels = new TMP_Text[4];
     private readonly Image[] actionBackgrounds = new Image[4];
     private static readonly string[] UnlockIds = { "", "C03", "C05", "C07" };
@@ -93,6 +94,8 @@ public sealed class ScratchTicketChoiceUI : MonoBehaviour
             int index = i;
             buttonActions[i] = () => Choose(index);
             ticketButtons[i].onClick.AddListener(buttonActions[i]);
+            choiceHovers.Add(ticketButtons[i], () => ChoicePanelVisible && !ScratchOptionsMenu.IsOpen &&
+                (presentation == null || presentation.CanShowTicketChoices));
         }
 
         game.Changed += Refresh;
@@ -104,6 +107,7 @@ public sealed class ScratchTicketChoiceUI : MonoBehaviour
 
     private void OnDestroy()
     {
+        choiceHovers.Clear();
         if (registered)
         {
             game.Changed -= Refresh;
@@ -123,7 +127,10 @@ public sealed class ScratchTicketChoiceUI : MonoBehaviour
             (presentation != null && !presentation.CanShowTicketChoices))
             return;
 
-        game.ChooseNextTicket((ScratchGameManager.TicketKind)index);
+        var kind = (ScratchGameManager.TicketKind)index;
+        if (ScratchOptionsMenu.IsOpen || !game.CanChooseTicket(kind)) return;
+        ScratchIntroAudio.GetOrCreate().ChoiceClick();
+        game.ChooseNextTicket(kind);
         Refresh();
     }
 
