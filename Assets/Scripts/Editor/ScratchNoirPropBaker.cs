@@ -13,6 +13,9 @@ internal static class ScratchNoirPropBaker
     private const string ScenePath = "Assets/MainMenuPrototype/MainMenuPrototype.unity";
     private const int Corners = 16;
     private const int Ring = Corners * 4;
+    private const float TableWidthScale = 1.18f;
+    private const float TableFootX = 2.35f;
+    private static readonly Vector3 AshtrayBesideTV = new Vector3(-2.60f,.5f,-.59f);
 
     private readonly struct Slice
     {
@@ -73,7 +76,7 @@ internal static class ScratchNoirPropBaker
         var floor = room.Find("Floor");
         if (floor == null) throw new InvalidOperationException("Missing floor.");
         var walnut = MaterialAsset("Floor with baked prop contact",shader,24,new Color(.105f,.068f,.043f));
-        walnut.SetVector("_PropContact",new Vector4(2.35f,.25f,.91f,.86f));
+        walnut.SetVector("_PropContact",new Vector4(TableFootX*TableWidthScale,.25f,.91f,.86f));
         EditorUtility.SetDirty(walnut);
         floor.GetComponent<MeshRenderer>().sharedMaterial = walnut;
     }
@@ -204,7 +207,7 @@ internal static class ScratchNoirPropBaker
         const float width=7.20f,length=5.1f,runnerZ=-.45f;
         var carpet = ReplaceGeneratedGroup(room,"Persian carpet - baked");
         var wool = MaterialAsset("Persian carpet madder wool",shader,35,new Color(.36f,.063f,.051f));
-        wool.SetVector("_PropContact",new Vector4(2.35f,.25f,.91f,.74f));
+        wool.SetVector("_PropContact",new Vector4(TableFootX*TableWidthScale,.25f,.91f,.74f));
         EditorUtility.SetDirty(wool);
         var face = MeshAsset("Persian carpet tufted pile",SoftBlock(width,.017f,length,.0065f));
         Make("Madder-red pile and woven borders",carpet,new Vector3(0,-1.249f,runnerZ),Quaternion.identity,face,wool);
@@ -337,7 +340,7 @@ internal static class ScratchNoirPropBaker
 
 
         var ink = MaterialAsset("Warm grey control markings",shader,0,new Color(.43f,.39f,.31f));
-        const float footX=2.35f,footZ=.91f,tableZ=.25f;
+        const float footZ=.91f,tableZ=.25f;
 
 
 
@@ -406,7 +409,7 @@ internal static class ScratchNoirPropBaker
         foreach (float x in new[]{-1f,1f})
         foreach (float z in new[]{-1f,1f})
         {
-            Vector3 foot = new Vector3(x*footX,-1.253f,tableZ+z*footZ);
+            Vector3 foot = new Vector3(x*TableFootX,-1.253f,tableZ+z*footZ);
             Make("Felt floor pad",table,new Vector3(foot.x,-1.257f,foot.z),horizontal,pad,black);
             Vector3 top = new Vector3(x*2.11f,.29f,.25f+z*.69f);
             float length = Vector3.Distance(top,foot);
@@ -417,18 +420,17 @@ internal static class ScratchNoirPropBaker
             Make("Splayed tapered leg", table, foot, angle, leg, legWood);
         }
 
-        // Stage the cigar in front of the glass, with the hot end pointing inward and camera-side.
+        // Leave the screen unobstructed; only the rising smoke should cross the glass.
         var ashtray = room.Find("Ashtray and cigar");
         ScratchMainMenuPrototype director = null;
         foreach (var root in scene.GetRootGameObjects())
             if ((director = root.GetComponentInChildren<ScratchMainMenuPrototype>(true)) != null) break;
         if (ashtray == null || director == null)
             throw new InvalidOperationException("Missing authored cigar or intro controller.");
-        ashtray.localPosition = new Vector3(-1.87f,.5f,-1.115f);
+        ashtray.localPosition = AshtrayBesideTV;
         ashtray.localRotation = Quaternion.Euler(0,-145f,0);
         BakeSmokingSet(room, shader);
 
-        director.airCurrent = new Vector2(.235f,-.052f);
         Vector3 glassCentre = director.screenCentre.position;
         director.lampPosition = new Vector3(glassCentre.x,5.65f,-2.05f);
         director.lampTarget = glassCentre;
@@ -568,17 +570,6 @@ internal static class ScratchNoirPropBaker
 
         Make("Recess floor behind the controls",details,new Vector3(controlX,controlMid,-.853f),Quaternion.identity,
             MeshAsset("CRT inset control faceplate",SoftBlock(.542f,2.248f,.031f,.050f)),black);
-        var led=tv.Find("Power LED");
-        if(led!=null)
-        {
-            led.localPosition=new Vector3(controlX+.169f,1.036f,-.920f);
-            led.localScale=new Vector3(.040f,.024f,.046f);
-        }
-        var power=tv.Find("Clickable power button");
-        if(power==null) throw new InvalidOperationException("Missing physical power control.");
-        power.localPosition=new Vector3(controlX,.945f,-.950f);
-        power.localScale=new Vector3(.263f,.142f,.098f);
-
         // Real slit geometry recessed into the panel, not a flat printed grille.
         Make("Speaker slot shadow bed",details,new Vector3(controlX,slotY,-.877f),Quaternion.identity,
             MeshAsset("CRT grille frame",SoftBlock(.454f,.625f,.029f,.034f)),black);
@@ -628,11 +619,97 @@ internal static class ScratchNoirPropBaker
         var ventMesh=MeshAsset("Rear moulding vent",SoftBlock(1.32f,.026f,.024f,.012f));
         for(int i=0;i<5;i++)
             Make("Rear air slot",details,new Vector3(0,2.09f+.099f*i,1.404f),Quaternion.identity,ventMesh,black);
+        StageTableAndPower(room,tv,director,shader);
         // Serialized scene and mesh assets are the runtime source of truth.
         EditorSceneManager.MarkSceneDirty(scene);
         EditorSceneManager.SaveScene(scene);
         AssetDatabase.SaveAssets();
         Debug.Log("Scratchaholic hero props baked: vintage CRT fascia, walnut coffee table and foreground cigar staging.");
+    }
+
+    [MenuItem("Tools/Scratch to Riches/Main Menu Prototype/12 - Bake side table staging and power switch")]
+    private static void BakeTableAndSwitch()
+    {
+        if (EditorApplication.isPlayingOrWillChangePlaymode || !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+        var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+        var intro = Array.Find(scene.GetRootGameObjects(), go => go.name == "Main Menu Prototype");
+        var room = intro != null ? intro.transform.Find("Dark room") : null;
+        var tv = intro != null ? intro.transform.Find("CRT cabinet") : null;
+        var director = intro != null ? intro.GetComponentInChildren<ScratchMainMenuPrototype>(true) : null;
+        var shader = Shader.Find("Scratchaholic/Prototype CRT Surface");
+        if (room == null || tv == null || director == null || shader == null)
+            throw new InvalidOperationException("Missing the authored CRT, set or intro director.");
+
+        StageTableAndPower(room,tv,director,shader);
+        EditorSceneManager.MarkSceneDirty(scene);
+        EditorSceneManager.SaveScene(scene);
+        AssetDatabase.SaveAssets();
+    }
+
+    private static void StageTableAndPower(Transform room, Transform tv, ScratchMainMenuPrototype director, Shader shader)
+    {
+        var top=room.Find("Tabletop");
+        var table=room.Find("Walnut coffee table - baked");
+        var tray=room.Find("Ashtray and cigar");
+        var power=tv.Find("Clickable power button");
+        var led=tv.Find("Power LED");
+        if (top == null || table == null || tray == null || power == null || led == null)
+            throw new InvalidOperationException("Missing the authored table, smoking set or power assembly.");
+
+        top.localScale=new Vector3(TableWidthScale,1.27f,1f);
+        table.localScale=new Vector3(TableWidthScale,1f,1f);
+        tray.localPosition=AshtrayBesideTV;
+        director.airCurrent=new Vector2(.29f,-.136f);
+
+        // Update the contact shadows without rebaking/replacing the rest of the set.
+        foreach (var renderer in room.GetComponentsInChildren<MeshRenderer>())
+        {
+            var material=renderer.sharedMaterial;
+            if (material == null || !material.HasProperty("_PropContact")) continue;
+            var contact=material.GetVector("_PropContact");
+            if (contact.w <= 0f) continue;
+            contact.x=TableFootX*TableWidthScale;
+            material.SetVector("_PropContact",contact);
+            EditorUtility.SetDirty(material);
+        }
+
+        // Match the cabinet moulding: a recessed shadow gap, matte face and ink on the panel,
+        // not an oversized protruding button with a UI label floating over it.
+        const float x=1.605f, y=.947f;
+        var hardware=ReplaceGeneratedGroup(tv,"Recessed mains switch - baked");
+        director.powerHardware=hardware;
+        var rubber=AssetDatabase.LoadAssetAtPath<Material>(Root+"/Rubber and shadow channels.mat");
+        var fascia=AssetDatabase.LoadAssetAtPath<Material>(Root+"/Smoked brushed CRT fascia.mat");
+        var key=MaterialAsset("Moulded CRT power key",shader,25,new Color(.30f,.271f,.217f));
+        var ink=MaterialAsset("CRT power legend ink",shader,0,new Color(.67f,.60f,.48f));
+        var seat=MeshAsset("CRT power socket lip",Annulus(
+            new Slice(.006f,.412f,.230f,.035f),new Slice(-.007f,.398f,.215f,.032f),
+            new Slice(-.006f,.353f,.175f,.025f),new Slice(.018f,.341f,.163f,.021f)));
+        Make("Chamfered switch seat",hardware,new Vector3(x,y,-.912f),Quaternion.identity,seat,fascia);
+        Make("Shadow inside switch seat",hardware,new Vector3(x,y,-.873f),Quaternion.identity,
+            MeshAsset("CRT power socket backing",SoftBlock(.351f,.184f,.024f,.025f)),rubber);
+
+        power.localPosition=new Vector3(x,y,-.895f);
+        power.localScale=Vector3.one;
+        Assign(power,MeshAsset("Rounded CRT power plunger",Profile(
+            new Slice(-.025f,.293f,.116f,.023f),new Slice(-.020f,.310f,.132f,.028f),
+            new Slice(-.009f,.327f,.146f,.027f),new Slice(.019f,.329f,.148f,.027f))),key);
+        var hit=power.GetComponent<BoxCollider>();
+        hit.size=new Vector3(.43f,.245f,.13f);
+        hit.center=Vector3.zero;
+
+        // A separate inset standby jewel, aligned with the printed legend, not the switch face.
+        led.localPosition=new Vector3(x+.210f,1.090f,-.901f);
+        led.localScale=Vector3.one;
+        Assign(led,MeshAsset("CRT standby jewel lens",Profile(
+            new Slice(-.014f,.026f,.026f,.013f),new Slice(-.009f,.038f,.038f,.019f),
+            new Slice(.006f,.038f,.038f,.019f))),director.glowOff);
+        Make("Standby jewel recess",hardware,led.localPosition,Quaternion.identity,
+            MeshAsset("CRT standby jewel surround",Annulus(
+                new Slice(.004f,.064f,.064f,.032f),new Slice(-.012f,.056f,.056f,.028f),
+                new Slice(-.011f,.040f,.040f,.020f),new Slice(.005f,.040f,.040f,.020f))),rubber);
+        Make("Printed I O on the fascia",hardware,new Vector3(x,1.087f,-.917f),Quaternion.identity,
+            MeshAsset("CRT power I O legend",Legend("I  O",.012f)),ink);
     }
 
     private static void AddTitleOrnament(RectTransform parent,string objectName,Vector2 position,Vector2 size,float rotation,Color tint)

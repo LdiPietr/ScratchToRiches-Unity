@@ -23,7 +23,11 @@ Material:
   m_LockedProperties: 
   m_SavedProperties:
     serializedVersion: 3
-    m_TexEnvs: []
+    m_TexEnvs:
+    - _CRTBrandTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
     - _Mode: 24
@@ -31,6 +35,6 @@ Material:
     - _ZWrite: 1
     m_Colors:
     - _Color: {r: 0.105, g: 0.068, b: 0.043, a: 1}
-    - _PropContact: {r: 2.35, g: 0.25, b: 0.91, a: 0.86}
+    - _PropContact: {r: 2.7729998, g: 0.25, b: 0.91, a: 0.86}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

@@ -19,6 +19,7 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
     public Transform tvCentre, screenCentre;
     public Renderer screen, powerGlow;
     public Collider powerButton;
+    public Transform powerHardware;
     public Material screenOff, screenOn, glowOff, glowOn;
     public GameObject titleGroup, menuGroup, bootLine, scanlines;
     public TMP_Text prompt, powerHint;
@@ -567,6 +568,7 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
         Cursor.visible = false;
         powerHint.gameObject.SetActive(false);
         powerGlow.sharedMaterial = glowOn;
+        if (powerHardware != null) powerButton.transform.localPosition += Vector3.forward * .014f;
         screen.sharedMaterial = screenOn;
         crtLevel = 0f;
         bootFlash = 0f;
@@ -636,15 +638,15 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
                     standingClock = 0f;
                     Enter(Phase.Power);
                     Cursor.visible = true;
-                    physicalControls.SetActive(true);
-                    powerHint.gameObject.SetActive(true);
+                    physicalControls.SetActive(powerHardware == null);
+                    powerHint.gameObject.SetActive(powerHardware == null);
                     powerHint.alpha = 0f;
                     powerGlow.sharedMaterial = glowOn;
                 }
                 break;
             case Phase.Power:
                 bool hover = HitPower(Input.mousePosition);
-                powerLevel = Smooth(elapsed / Mathf.Max(.05f, powerFadeSeconds)) * (hover ? 1f : .65f + .35f * Mathf.Sin(elapsed * 2f));
+                powerLevel = Smooth(elapsed / Mathf.Max(.05f, powerFadeSeconds)) * (hover ? .84f : .56f);
                 powerHint.alpha = Smooth(elapsed / Mathf.Max(.05f, powerFadeSeconds));
                 if (!qa && Input.GetMouseButtonDown(0)) TryPower(Input.mousePosition);
                 else if (!qa && (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.JoystickButton0)))
@@ -890,10 +892,9 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
         Check("UPPER_HAZE_CONFIGURED", upperSmokeAccumulation > .1f && smokeInBeam > .1f);
         Check("SMOKE_SOURCE_PRESENT", smokeSource != null && cigarEmber != null && cigarPlume != null &&
             Vector3.Distance(smokeSource.position, cigarEmber.position) < .06f);
-        Check("SMOKE_BEGINS_IN_FRONT_OF_GLASS", smokeSource != null &&
-            smokeSource.position.z < screenCentre.position.z - .18f &&
+        Check("SMOKE_BEGINS_LOW_BESIDE_GLASS", smokeSource != null &&
             smokeSource.position.y < screenCentre.position.y - screenHeight * .5f &&
-            Mathf.Abs(smokeSource.position.x - screenCentre.position.x) < screenWidth * .5f);
+            smokeSource.position.x < screenCentre.position.x - screenWidth * .5f);
         if (smokeSource != null)
         {
             Transform tray = cigarEmber != null ? cigarEmber.parent : null;
@@ -902,17 +903,37 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
             Check("CIGAR_TILTS_INTO_ASH_WELL", body != null && body.localPosition.y - tip.y > .035f &&
                 new Vector2(tip.x,tip.z).magnitude < .18f && tip.y > .056f &&
                 Vector3.Angle(body.localRotation*Vector3.forward,Vector3.right) > 8f);
-            Check("ASHTRAY_LEFT_AND_DRAFT_TOWARD_BEAM", tray != null && tray.localPosition.x <= -1.80f &&
-                airCurrent.x >= .21f && airCurrent.x <= .29f && Mathf.Abs(airCurrent.y) < .09f);
+            var room = tray != null ? tray.parent : null;
+            var bowl = tray != null ? tray.Find("Ceramic ashtray")?.GetComponent<MeshFilter>() : null;
+            var top = room != null ? room.Find("Tabletop")?.GetComponent<MeshRenderer>() : null;
+            var cabinetFace = screenCentre.parent.Find("Front casing")?.GetComponent<MeshRenderer>();
+            bool adjacent = false;
+            if (bowl != null && top != null && cabinetFace != null)
+            {
+                // A rotated square bounding box exaggerates the footprint of a round bowl.
+                var bowlBounds = new Bounds(bowl.transform.position,Vector3.zero);
+                foreach (Vector3 vertex in bowl.sharedMesh.vertices)
+                    bowlBounds.Encapsulate(bowl.transform.TransformPoint(vertex));
+                adjacent = bowlBounds.max.x < cabinetFace.bounds.min.x - .10f &&
+                    bowlBounds.min.x > top.bounds.min.x + .18f &&
+                    bowlBounds.min.z > top.bounds.min.z + .18f &&
+                    Mathf.Abs(bowlBounds.min.y - top.bounds.max.y) < .03f;
+                report.Add($"ASH clearance from cabinet={cabinetFace.bounds.min.x-bowlBounds.max.x:F3}, " +
+                    $"table left/front={bowlBounds.min.x-top.bounds.min.x:F3}/{bowlBounds.min.z-top.bounds.min.z:F3}, " +
+                    $"base offset={bowlBounds.min.y-top.bounds.max.y:F3}");
+            }
+            Check("ASHTRAY_BESIDE_CABINET_AND_SUPPORTED",adjacent);
             Vector3 ember = smokeSource.position;
             Vector3 axis = (lampTarget - lampPosition).normalized;
             float cutoff = Mathf.Cos(lampAngle * Mathf.Deg2Rad * .5f);
-            Vector3 mid = ember + new Vector3(airCurrent.x, smokeRiseSpeed, airCurrent.y) * 4.5f;
+            Vector3 mid = ember + new Vector3(airCurrent.x, smokeRiseSpeed, airCurrent.y) * 5.5f;
             float midCos=Vector3.Dot((mid-lampPosition).normalized,axis);
             float midGain=1f/(1f+.038f*(mid-lampPosition).sqrMagnitude);
             float emberGain=1f/(1f+.038f*(ember-lampPosition).sqrMagnitude);
             Check("LAMP_INTERSECTS_CIGAR_PLUME", midCos > cutoff &&
                 midGain >= emberGain*1.24f && mid.z < screenCentre.position.z);
+            Check("DRAFT_CARRIES_SMOKE_ACROSS_GLASS", mid.x > screenCentre.position.x-screenWidth*.5f &&
+                mid.y > screenCentre.position.y-screenHeight*.5f && mid.z < screenCentre.position.z-.08f);
         }
         float smokeStart = smokeClock;
         yield return WaitQA(.5f);
@@ -953,9 +974,13 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
         report.Add("LAMP modulation min/max: " + minLampModulation.ToString("F3") + " / " + maxLampModulation.ToString("F3"));
         Check("STANDING_BREATH", breathingFrequency <= .001f || breathingOffset.sqrMagnitude < .000001f || maxBreathingOffset > .001f);
         yield return Shot(folder, "03_power");
+        Check("PHYSICAL_POWER_SWITCH_WITHOUT_OVERLAY", powerHardware != null &&
+            powerHardware.GetComponentsInChildren<MeshRenderer>().Length == 4 && !physicalControls.activeSelf);
         Check("OUTSIDE_CLICK_IGNORED", !TryPower(new Vector3(-1000, -1000)));
         Vector3 point = view.WorldToScreenPoint(powerButton.bounds.center);
+        float restDepth = powerButton.transform.localPosition.z;
         Check("POWER_HIT", point.z > 0 && TryPower(point));
+        Check("SWITCH_SEATS_ON_PRESS", powerButton.transform.localPosition.z > restDepth + .01f);
         yield return WaitQA(bootSeconds * .22f);
         yield return Shot(folder, "03a_crt_line");
         yield return WaitQA(bootSeconds * .28f);
