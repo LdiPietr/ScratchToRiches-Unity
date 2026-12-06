@@ -7,6 +7,7 @@ Shader "Scratchaholic/Prototype CRT Surface"
         _SurfaceDetail ("Surface detail", Range(0,1)) = .65
         [Toggle] _ZWrite ("Write depth", Float) = 1
         _PropContact ("Prop contact layout", Vector) = (0,0,0,0)
+        _CRTBrandTex ("CRT phosphor source", 2D) = "black" {}
     }
     SubShader
     {
@@ -23,6 +24,9 @@ Shader "Scratchaholic/Prototype CRT Surface"
             #include "UnityCG.cginc"
             fixed4 _Color;
             float _Mode, _SurfaceDetail;
+            float _ScratchIntroBrandOpacity;
+            sampler2D _CRTBrandTex;
+            float4 _CRTBrandTex_TexelSize;
             float4 _PropContact;
             float _ScratchIntroActive, _ScratchIntroHandoff, _ScratchIntroPhosphorMatch;
             float4 _ScratchIntroLighting, _ScratchIntroLamp, _ScratchIntroTarget, _ScratchIntroFx, _ScratchIntroBeam;
@@ -101,11 +105,15 @@ Shader "Scratchaholic/Prototype CRT Surface"
                 float age=height/max(.05,plume.x);
                 float t=clock-age;
                 float curlRamp=1-exp(-height*1.35);
-                float carry=age*(.66+.34*smoothstep(.15,.80,height));
-                float curl = .67*sin(t*.72+height*1.4)+.23*sin(t*1.31-height*2.4)
-                    +.09*sin(t*2.21-height*4.3);
-                return float3(current.x*carry+plume.y*curlRamp*curl,
-                    height, current.y*carry + .105*curlRamp*sin(t*.58+height*1.8));
+                float lift = smoothstep(.10,.74,height);
+                float carry=age*(.43+.57*lift);
+                // The draft gathers with height and travels with the puff's birth time.
+                // A fixed source means the first wisps lift instead of sliding on the bowl.
+                float gust=sin(t*.94+.22)+.38*sin(t*1.85+1.6)+.22*sin(t*2.8-height*.74);
+                float curl=.60*sin(t*.72+height*1.4)+.25*sin(t*1.31-height*2.4)
+                    +.10*sin(t*2.21-height*4.3);
+                return float3((current.x+.056*lift*gust)*carry+plume.y*curlRamp*curl,
+                    height, (current.y+.021*lift*sin(t*1.17+.4))*carry+.082*curlRamp*sin(t*.58+height*1.8));
             }
             float sourceSmoke(float3 p, float clock, float2 current, float4 source, float4 plume)
             {
@@ -200,6 +208,25 @@ Shader "Scratchaholic/Prototype CRT Surface"
                                 float crescent=exp(-pow((reflected.y-lampDir.y)*13.0,2.0))*
                     exp(-pow((reflected.x-lampDir.x)*3.1,2.0));
                 return (pow(alignment,24)*.063+pow(alignment,80)*.066+oval*.031+crescent*.039+sky+shoulder)*cone;
+            }
+
+            // Recover only the light-producing strokes from the branding artwork.
+            // Dark outlines and shadows have no separate opacity on the tube.
+            float3 brandPhosphor(float2 q)
+            {
+                float2 edge=min(q,1-q);
+                if (min(edge.x,edge.y)<=0) return 0;
+                float2 dx=float2(_CRTBrandTex_TexelSize.x,0)*1.25;
+                float2 dy=float2(0,_CRTBrandTex_TexelSize.y)*.86;
+                float4 rgba=tex2D(_CRTBrandTex,q);
+                float3 nearby=(tex2D(_CRTBrandTex,q+dx).rgb+tex2D(_CRTBrandTex,q-dx).rgb+
+                    tex2D(_CRTBrandTex,q+dy).rgb+tex2D(_CRTBrandTex,q-dy).rgb)*.25;
+                float3 signal=rgba.rgb*rgba.a;
+                float ink=smoothstep(.10,.83,dot(signal,float3(.299,.587,.114)));
+                float fringe=smoothstep(.19,.89,dot(nearby,float3(.299,.587,.114)))*rgba.a;
+                float warm=smoothstep(.13,.41,signal.r-signal.g)*(1-ink);
+                return float3(.77,.675,.462)*ink+float3(.37,.155,.066)*warm*
+                    smoothstep(.18,.47,signal.r)+float3(.12,.068,.024)*fringe;
             }
 
             fixed4 frag(v2f i):SV_Target {
@@ -617,6 +644,14 @@ Shader "Scratchaholic/Prototype CRT Surface"
                     // CRT green to the substantially lighter, less saturated UI curtain.
                     float3 menuGreen=float3(.133,.238,.201)*lerp(.91,1.04,vignette);
                     phosphor=lerp(phosphor,menuGreen+grain*.25,match);
+                    float brand=_ScratchIntroBrandOpacity*_ScratchIntroActive;
+                    if (brand>.002) {
+                        // Surface UV follows the authored curved glass, not a HUD rectangle.
+                        float2 signUV=(uv-float2(.50,.515))/float2(.675,.142)+.5;
+                        float sweepMask=.85+.15*smoothstep(.12,.82,frac(uv.y*128.0));
+                        float videoSoftness=lerp(.96,.75,saturate(reflection*2.7));
+                        phosphor+=brandPhosphor(signUV)*brand*sweepMask*videoSoftness*lerp(.62,1,vignette);
+                    }
                     return fixed4(lerp(off,phosphor,fx.y),1);
                 }
                 if(_Mode<3.5) return fixed4(_Color.rgb*noir.rgb*lighting.x*(lampData.w+cone*.68),_Color.a);

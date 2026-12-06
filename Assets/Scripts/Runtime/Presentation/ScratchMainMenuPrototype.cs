@@ -187,6 +187,8 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
     private static readonly int BeamId = Shader.PropertyToID("_ScratchIntroBeam");
     private static readonly int AtmospherePolishId = Shader.PropertyToID("_ScratchIntroAtmospherePolish");
     private static readonly int ScreenRegionId = Shader.PropertyToID("_ScratchIntroScreenRegion");
+    private static readonly int BrandOpacityId = Shader.PropertyToID("_ScratchIntroBrandOpacity");
+    private static readonly int BrandTextureId = Shader.PropertyToID("_CRTBrandTex");
     private static readonly int SourceId = Shader.PropertyToID("_ScratchIntroSmokeSource");
     private static readonly int PlumeId = Shader.PropertyToID("_ScratchIntroPlume");
     private static readonly int ChiaroscuroId = Shader.PropertyToID("_ScratchIntroChiaroscuro");
@@ -225,7 +227,11 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
         menuRect = (RectTransform)menuGroup.transform;
         titleLabels = titleGroup.GetComponentsInChildren<TMP_Text>(true);
         if (crtBrand != null)
+        {
             foreach (var label in titleLabels) label.enabled = false;
+            // Keep the baked sprite reference, but only the tube's material renders it.
+            crtBrand.enabled = false;
+        }
         titleOrnament = titleGroup.transform.Find("CRT typographic rule")?.GetComponent<CanvasGroup>();
         menuLabels = menuGroup.GetComponentsInChildren<TMP_Text>(true);
         powerCentre = powerButton.bounds.center;
@@ -274,6 +280,7 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
         Shader.SetGlobalVector(PlumeId, Vector4.zero);
         Shader.SetGlobalVector(AtmospherePolishId, Vector4.zero);
         Shader.SetGlobalVector(ScreenRegionId, Vector4.zero);
+        Shader.SetGlobalFloat(BrandOpacityId, 0f);
     }
 
     private float LampModulation(float clock)
@@ -416,6 +423,7 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
 
     private void ApplyBrandOpacity(float alpha)
     {
+        Shader.SetGlobalFloat(BrandOpacityId, alpha);
         SetAlpha(titleLabels, alpha);
         if (crtBrand != null)
         {
@@ -894,6 +902,8 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
             Check("CIGAR_TILTS_INTO_ASH_WELL", body != null && body.localPosition.y - tip.y > .035f &&
                 new Vector2(tip.x,tip.z).magnitude < .18f && tip.y > .056f &&
                 Vector3.Angle(body.localRotation*Vector3.forward,Vector3.right) > 8f);
+            Check("ASHTRAY_LEFT_AND_DRAFT_TOWARD_BEAM", tray != null && tray.localPosition.x <= -1.80f &&
+                airCurrent.x >= .21f && airCurrent.x <= .29f && Mathf.Abs(airCurrent.y) < .09f);
             Vector3 ember = smokeSource.position;
             Vector3 axis = (lampTarget - lampPosition).normalized;
             float cutoff = Mathf.Cos(lampAngle * Mathf.Deg2Rad * .5f);
@@ -958,10 +968,8 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
         yield return WaitForPhase(Phase.Zoom, BrandHoldSeconds + .6f);
         yield return WaitQA(zoomSeconds * .45f);
         yield return Shot(folder, "05_zoom");
-        Vector3 projectedGlass = view.WorldToScreenPoint(screenCentre.position);
-        Vector2 canvasSize = ((RectTransform)screenCanvas.transform).rect.size;
-        Vector2 localGlass = (Vector2)projectedGlass - canvasSize*.5f;
-        Check("LOGO_LOCKED_TO_GLASS", Vector2.Distance(titleRect.anchoredPosition,localGlass) < .75f);
+        Check("LOGO_RENDERED_BY_CRT_NOT_UI", crtBrand != null && !crtBrand.enabled &&
+            crtBrand.sprite != null && screenOn.GetTexture(BrandTextureId) is Texture2D bakedBrand && bakedBrand.width > 128);
         yield return WaitForPhase(Phase.Menu, zoomSeconds + 3f);
         Check("MENU_VISIBLE", menuGroup.activeSelf && !titleGroup.activeSelf);
         Check("ATMOSPHERE_CLEARS_CRT", smokeOpacity <= .001f && (foregroundHaze == null || !foregroundHaze.gameObject.activeSelf) && (cigarPlume == null || !cigarPlume.gameObject.activeSelf) && (nearRoomHaze == null || !nearRoomHaze.gameObject.activeSelf));

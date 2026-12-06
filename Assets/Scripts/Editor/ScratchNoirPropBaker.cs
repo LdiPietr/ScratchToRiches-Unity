@@ -189,6 +189,12 @@ internal static class ScratchNoirPropBaker
         foreach (var old in intro.titleGroup.GetComponentsInChildren<UnityEngine.UI.Image>(true))
             if (old != image && old.sprite == sprite) old.gameObject.SetActive(false);
         intro.crtBrand = image;
+        image.enabled = false;
+        if (intro.screenOn == null) throw new InvalidOperationException("Missing CRT glass material.");
+        var sourceTexture = AssetDatabase.LoadAssetAtPath<Texture2D>(AssetDatabase.GetAssetPath(sprite));
+        if (sourceTexture == null) throw new InvalidOperationException("Missing original CRT logo texture.");
+        intro.screenOn.SetTexture("_CRTBrandTex",sourceTexture);
+        EditorUtility.SetDirty(intro.screenOn);
         EditorSceneManager.MarkSceneDirty(scene);
         EditorSceneManager.SaveScene(scene);
     }
@@ -418,11 +424,11 @@ internal static class ScratchNoirPropBaker
             if ((director = root.GetComponentInChildren<ScratchMainMenuPrototype>(true)) != null) break;
         if (ashtray == null || director == null)
             throw new InvalidOperationException("Missing authored cigar or intro controller.");
-        ashtray.localPosition = new Vector3(-1.51f,.5f,-1.16f);
+        ashtray.localPosition = new Vector3(-1.87f,.5f,-1.115f);
         ashtray.localRotation = Quaternion.Euler(0,-145f,0);
         BakeSmokingSet(room, shader);
 
-        director.airCurrent = new Vector2(.175f,-.062f);
+        director.airCurrent = new Vector2(.235f,-.052f);
         Vector3 glassCentre = director.screenCentre.position;
         director.lampPosition = new Vector3(glassCentre.x,5.65f,-2.05f);
         director.lampTarget = glassCentre;
