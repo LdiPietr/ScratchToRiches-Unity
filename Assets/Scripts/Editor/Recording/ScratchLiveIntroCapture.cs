@@ -10,6 +10,8 @@ using UnityEngine.SceneManagement;
 internal static class ScratchLiveIntroCapture
 {
     private const string RunKey = "Scratchaholic.LiveIntroCapture";
+    private const string MenuOnlyKey = "Scratchaholic.LiveMenuOnly";
+    private static bool menuOnly;
     private const string IntroPath = "Assets/MainMenuPrototype/MainMenuPrototype.unity";
     private const string GamePath = "Assets/Scenes/ScratchToRiches.unity";
     private const BindingFlags InstancePrivate = BindingFlags.Instance | BindingFlags.NonPublic;
@@ -17,7 +19,9 @@ internal static class ScratchLiveIntroCapture
     private static double started, entered;
     private static int stage;
     private static bool outgoingSignal, incomingSignal, incomingPixelsMatch, channelBandCaptured;
-    private static UnityEngine.UI.Button menuNewGame, menuResume;
+    private static UnityEngine.UI.Button menuNewGame, menuResume, menuOptions, menuExit;
+    private static bool menuChannelSeen, quitSignalled;
+    private static UnityEngine.UI.Image menuSignal;
     private static ScratchOptionsMenu routeMenu;
     private static UnityEngine.UI.RawImage menuFoil;
     private static string folder;
@@ -40,11 +44,38 @@ internal static class ScratchLiveIntroCapture
         }
     }
 
+    [MenuItem("Tools/Scratch to Riches/Main Menu Prototype/10 - Capture CRT menu actions")]
+    private static void StartMenuOnly()
+    {
+        if (EditorApplication.isPlayingOrWillChangePlaymode || ScratchGameFeelPrefs.Active ||
+            ScratchGameFeelPrefs.IsolatedPreview || SceneManager.GetActiveScene().isDirty) return;
+        int language=PlayerPrefs.GetInt("STR_Options_Language",0);
+        ScratchGameFeelPrefs.BeginPreview();
+        ScratchGameFeelPrefs.SetInt("STR_Options_Language",language);
+        ScratchGameFeelPrefs.SetInt("STR_M5_Wallet",500);
+        SessionState.SetBool(RunKey,true);
+        SessionState.SetBool(MenuOnlyKey,true);
+        try
+        {
+            UnityEditor.SceneManagement.EditorSceneManager.OpenScene(GamePath);
+            EditorApplication.EnterPlaymode();
+        }
+        catch
+        {
+            SessionState.EraseBool(RunKey);
+            SessionState.EraseBool(MenuOnlyKey);
+            ScratchGameFeelPrefs.EndPreview();
+            throw;
+        }
+    }
+
     private static void OnPlayMode(PlayModeStateChange state)
     {
         if (state == PlayModeStateChange.EnteredPlayMode && SessionState.GetBool(RunKey, false))
         {
             SessionState.EraseBool(RunKey);
+            menuOnly=SessionState.GetBool(MenuOnlyKey,false);
+            SessionState.EraseBool(MenuOnlyKey);
             entered = started = EditorApplication.timeSinceStartup;
             stage = 0;
             outgoingSignal = incomingSignal = incomingPixelsMatch = channelBandCaptured = false;
@@ -65,17 +96,47 @@ internal static class ScratchLiveIntroCapture
         try
         {
             double now = EditorApplication.timeSinceStartup;
-            if (now - started > 65) { Finish(false, "Timed out in stage " + stage); return; }
+            if (now - started > 90) { Finish(false, "Timed out in stage " + stage); return; }
             var scene = SceneManager.GetActiveScene();
             switch (stage)
             {
                 case 0:
-                    if (scene.path != IntroPath) { Finish(false, "Wrong scene"); return; }
+                    if (scene.path != (menuOnly ? GamePath : IntroPath)) { Finish(false, "Wrong scene"); return; }
+                    if (menuOnly && now-started < .65) return;
                     folder = Path.Combine(Application.persistentDataPath, "LiveIntroQA", DateTime.Now.ToString("yyyyMMdd_HHmmss"));
                     recorder = new ScratchAutoplayMovieRecorder();
-                    if (!recorder.Start(folder, 1080, 30, false, "Scratchaholic_intro_menu_reale", 5f, false))
+                    if (!recorder.Start(folder, 1080, 30, false, menuOnly ? "Scratchaholic_cambio_canale_CRT" :
+                        "Scratchaholic_intro_menu_reale", 5f, false))
                     { Finish(false, recorder.LastError); return; }
-                    stage = 1;
+                    if (menuOnly)
+                    {
+                        routeMenu=UnityEngine.Object.FindAnyObjectByType<ScratchOptionsMenu>();
+                        if (routeMenu == null) { Finish(false,"Missing authored menu"); return; }
+                        routeMenu.Open();
+                        typeof(ScratchOptionsMenu).GetMethod("ShowTitle",InstancePrivate).Invoke(routeMenu,null);
+                        foreach (var button in routeMenu.GetComponentsInChildren<UnityEngine.UI.Button>(true))
+                        {
+                            if (button.name=="NewGame") menuNewGame=button;
+                            else if (button.name=="ContinueGame") menuResume=button;
+                            else if (button.name=="TitleOptions") menuOptions=button;
+                            else if (button.name=="TitleExit") menuExit=button;
+                        }
+                        if (menuNewGame == null || menuResume == null || menuOptions == null || menuExit == null)
+                        { Finish(false,"Missing title buttons"); return; }
+                        menuFoil=menuNewGame.transform.Find("Classico silver foil")?.GetComponent<UnityEngine.UI.RawImage>();
+                        menuSignal=routeMenu.transform.Find("OptionsOverlay/OptionsCurtain/Channel arrival veil")?.
+                            GetComponent<UnityEngine.UI.Image>();
+                        if (menuFoil == null || menuSignal == null)
+                        { Finish(false,"Missing title foil or CRT veil"); return; }
+                        menuChannelSeen=quitSignalled=false;
+                        entered=now;
+                        stage=22;
+                    }
+                    else stage = 1;
+                    break;
+                case 22:
+                    if (now-entered < .75) return;
+                    stage=7;
                     break;
                 case 1:
                 case 2:
@@ -168,6 +229,10 @@ internal static class ScratchLiveIntroCapture
                     { Finish(false,"The new game label must fit inside the cell in both languages"); return; }
                     menuNewGame = newGame;
                     menuResume = resume;
+                    menuOptions = options;
+                    menuExit = quit;
+                    menuSignal = veil;
+                    menuChannelSeen = quitSignalled = false;
                     routeMenu = menu;
                     menuFoil = printed.Find("NewGame/Classico silver foil")?.GetComponent<UnityEngine.UI.RawImage>();
                     if (menuFoil == null || !menuFoil.material.shader.isSupported ||
@@ -196,7 +261,16 @@ internal static class ScratchLiveIntroCapture
                     stage = 10;
                     break;
                 case 10:
+                    if (routeMenu.IsChangingChannel)
+                    {
+                        if (!menuChannelSeen && MenuSignalVisible())
+                            ScreenCapture.CaptureScreenshot(Path.Combine(folder,"continue_channel.png"));
+                        if (!MenuSignalVisible()) return;
+                        menuChannelSeen = true;
+                        return;
+                    }
                     if (now-entered < 2.45) return;
+                    if (!menuChannelSeen) { Finish(false,"Continue did not change channels"); return; }
                     var resumeChoice=routeMenu.GetComponent<ScratchTicketChoiceUI>();
                     var resumeGame=routeMenu.GetComponent<ScratchGameManager>();
                     var wallet=routeMenu.GetComponent<ScratchEconomyManager>();
@@ -239,7 +313,7 @@ internal static class ScratchLiveIntroCapture
                     stage=6;
                     break;
                 case 6:
-                    if (now-entered < 1.35) return;
+                    if (now-entered < 1.50 || routeMenu.IsChangingChannel) return;
                     var dialog=routeMenu.transform.Find("OptionsOverlay/OptionsCurtain/ExitConfirmation");
                     var testWallet=routeMenu.GetComponent<ScratchEconomyManager>();
                     if (!dialog.gameObject.activeInHierarchy || testWallet.Coins!=500)
@@ -266,7 +340,79 @@ internal static class ScratchLiveIntroCapture
                     routeMenu.Open();
                     if (routeMenu.GetComponent<ScratchFlowPresentation>().ScratchCursorRequested)
                     { Finish(false,"Scratch coin remained active in Options"); return; }
-                    Finish(true,"Continue resumes saved ticket selection; New Game holds the scratch and confirms before opening a fresh Classico; coin cursor only while scratching");
+                    typeof(ScratchOptionsMenu).GetMethod("ShowTitle",InstancePrivate).Invoke(routeMenu,null);
+                    entered=now;
+                    stage=15;
+                    break;
+                case 15:
+                    if (now-entered < .6) return;
+                    menuChannelSeen=false;
+                    menuOptions.onClick.Invoke();
+                    entered=now;
+                    stage=16;
+                    break;
+                case 16:
+                    if (routeMenu.IsChangingChannel)
+                    {
+                        if (!menuChannelSeen && MenuSignalVisible())
+                            ScreenCapture.CaptureScreenshot(Path.Combine(folder,"options_channel.png"));
+                        if (!MenuSignalVisible()) return;
+                        menuChannelSeen=true;
+                        return;
+                    }
+                    if (now-entered < 2.45) return;
+                    var optionsPage=routeMenu.transform.Find("OptionsOverlay/OptionsCurtain/OptionsPage");
+                    if (!menuChannelSeen || !optionsPage.gameObject.activeInHierarchy)
+                    { Finish(false,"Options did not appear under the channel change"); return; }
+                    typeof(ScratchOptionsMenu).GetMethod("Back",InstancePrivate).Invoke(routeMenu,null);
+                    entered=now;
+                    stage=17;
+                    break;
+                case 17:
+                    if (now-entered < .60 || routeMenu.IsChangingChannel) return;
+                    menuChannelSeen=false;
+                    menuExit.onClick.Invoke();
+                    entered=now;
+                    stage=18;
+                    break;
+                case 18:
+                    if (routeMenu.IsChangingChannel)
+                    {
+                        if (!menuChannelSeen && MenuSignalVisible())
+                            ScreenCapture.CaptureScreenshot(Path.Combine(folder,"exit_channel.png"));
+                        if (!MenuSignalVisible()) return;
+                        menuChannelSeen=true;
+                        return;
+                    }
+                    if (now-entered < 2.45) return;
+                    var exitDialog=routeMenu.transform.Find("OptionsOverlay/OptionsCurtain/ExitConfirmation");
+                    if (!menuChannelSeen || !exitDialog.gameObject.activeInHierarchy)
+                    { Finish(false,"Exit did not tune to the confirmation screen"); return; }
+                    typeof(ScratchOptionsMenu).GetField("quitForChannelQA",InstancePrivate).SetValue(routeMenu,
+                        (Action)(()=>quitSignalled=true));
+                    typeof(ScratchOptionsMenu).GetMethod("ConfirmDialog",InstancePrivate).Invoke(routeMenu,null);
+                    entered=now;
+                    stage=19;
+                    break;
+                case 19:
+                    var power=menuSignal.material.GetVector("_Signal");
+                    if (!routeMenu.IsChangingChannel || power.y < .9f)
+                    { Finish(false,"Quit bypassed CRT power-off"); return; }
+                    if (power.x >= .55f && power.x < .79f)
+                    { ScreenCapture.CaptureScreenshot(Path.Combine(folder,"poweroff_line.png")); stage=20; }
+                    else if (quitSignalled) { Finish(false,"Quit did not show a power-off line"); return; }
+                    break;
+                case 20:
+                    if (!quitSignalled) return;
+                    if (menuSignal.material.GetVector("_Signal").x < .999f || now-entered < .54)
+                    { Finish(false,"Quit was called before the signal went black"); return; }
+                    ScreenCapture.CaptureScreenshot(Path.Combine(folder,"poweroff_black.png"));
+                    entered=now;
+                    stage=21;
+                    break;
+                case 21:
+                    if (now-entered < .3) return;
+                    Finish(true,"Continue and New Game lead to the correct game screens; Options and Exit change channel; CRT goes black before quit");
                     break;
             }
         }
@@ -292,6 +438,9 @@ internal static class ScratchLiveIntroCapture
         }
         finally { UnityEngine.Object.Destroy(frame); }
     }
+
+    private static bool MenuSignalVisible() => menuSignal.gameObject.activeInHierarchy &&
+        menuSignal.material.HasProperty("_Signal") && menuSignal.material.GetVector("_Signal").x is > .25f and < .75f;
 
     private static void Finish(bool pass, string detail)
     {

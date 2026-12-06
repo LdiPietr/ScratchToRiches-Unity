@@ -30,7 +30,15 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
     public bool AcceptingStartupInput => ShowingTitle && startupBackdropMatch == null;
     internal static readonly Color StartupSignalColor = new Color32(38,67,54,255);
     private static readonly int ScratchProgress = Shader.PropertyToID("_ScratchProgress");
-    private Material animatedFoil, animatedResumeFoil, animatedOptionsFoil, animatedExitFoil;
+    private Material animatedFoil, animatedResumeFoil, animatedOptionsFoil, animatedExitFoil, channelMaterial;
+    private Material originalSignalMaterial;
+    private Color originalSignalColor;
+    private bool channelBusy, leavingUnderSignal;
+    private static readonly int ChannelSignal = Shader.PropertyToID("_Signal");
+#if UNITY_EDITOR
+    private System.Action quitForChannelQA;
+#endif
+    public bool IsChangingChannel => channelBusy;
     private ScratchGameManager titleGame;
     private bool confirmingNewGame;
     private bool HasRun => Read("StartedGame",0)==1 || (titleGame != null && titleGame.HasSavedProgress);
@@ -129,7 +137,7 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
         {
             titleGame=GetComponent<ScratchGameManager>();
             newGameButton.onClick.AddListener(StartNewGame);
-            resumeButton.onClick.AddListener(()=>BeginScratch(animatedResumeFoil,Close));
+            resumeButton.onClick.AddListener(()=>BeginScratch(animatedResumeFoil,LeaveForGameplay));
             animatedFoil = AnimateFoil(titleFoil);
             animatedResumeFoil = AnimateFoil(titleResumeFoil);
             animatedOptionsFoil = AnimateFoil(titleOptionsFoil);
@@ -257,7 +265,7 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
     }
     private void Update()
     {
-        if (IsOpen && !closing && startupBackdropMatch == null && Input.GetKeyDown(KeyCode.Escape)) Back();
+        if (IsOpen && !closing && !channelBusy && startupBackdropMatch == null && Input.GetKeyDown(KeyCode.Escape)) Back();
     }
     public void Open()
     {
@@ -294,15 +302,20 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
         curtain.anchoredPosition=end;
         motion=null;
         if(opening) curtainGroup.interactable=true;
-        else
-        {
-            overlay.SetActive(false); curtain.anchoredPosition=Vector2.zero;
-            if(ownsPause) Time.timeScale=oldTimeScale;
-            ownsPause=false; IsOpen=false; closing=false; atTitle=false; waitingAtStartup=false;
-            crt.SuppressForMainMenu = false;
-            Save();
-        }
+        else FinishClose();
     }
+
+    private void FinishClose()
+    {
+        overlay.SetActive(false);
+        curtain.gameObject.SetActive(true);
+        curtain.anchoredPosition=Vector2.zero;
+        if(ownsPause) Time.timeScale=oldTimeScale;
+        ownsPause=false; IsOpen=false; closing=false; atTitle=false; waitingAtStartup=false;
+        crt.SuppressForMainMenu = false;
+        Save();
+    }
+
     private static Material AnimateFoil(RawImage foil)
     {
         if (foil == null) return null;
@@ -323,12 +336,24 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
         if (!titleGame.StartClassicoFromTitle(replace)) { ResetTitleFoils(); return; }
         Write("StartedGame",1);
         Save();
-        Close();
+        LeaveForGameplay();
+    }
+
+    private void LeaveForGameplay()
+    {
+        if (!channelBusy) { Close(); return; }
+        leavingUnderSignal = true;
+        crt.SuppressForMainMenu = false;
+        curtain.gameObject.SetActive(false);
+        Cursor.visible = true;
+        // Start the reveal on the actual destination, not on a sliding duplicate menu.
+        if (ownsPause) Time.timeScale = oldTimeScale;
+        ownsPause = false;
     }
 
     private void BeginScratch(Material foil, System.Action action)
     {
-        if (!ShowingTitle || !titlePage.activeSelf || closing || scratchingTitle || startupBackdropMatch != null || exitConfirm.activeSelf) return;
+        if (!ShowingTitle || !titlePage.activeSelf || closing || channelBusy || scratchingTitle || startupBackdropMatch != null || exitConfirm.activeSelf) return;
         StartCoroutine(ScratchAndEnter(foil,action));
     }
 
@@ -348,14 +373,104 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
         // Let the player see the finished scratch on the stationary ticket before leaving.
         yield return new WaitForSecondsRealtime(1f);
         scratchingTitle = false;
-        curtainGroup.interactable = true;
-        action();
-        if (foil != null && foil != animatedFoil) foil.SetFloat(ScratchProgress,0f);
+        ChangeChannel(() =>
+        {
+            action();
+            // The foil stays fully scratched until the picture is covered.
+            if (foil != null && foil != animatedFoil) foil.SetFloat(ScratchProgress,0f);
+        });
+    }
+
+    private bool PrepareChannelVeil()
+    {
+        if (startupSignalVeil == null) return false;
+        if (channelMaterial == null)
+        {
+            var shader = Resources.Load<Shader>("ScratchMenuChannel");
+            if (shader == null || !shader.isSupported) return false;
+            channelMaterial = new Material(shader);
+        }
+
+        originalSignalMaterial = startupSignalVeil.material;
+        originalSignalColor = startupSignalVeil.color;
+        var rect = startupSignalVeil.rectTransform;
+        rect.SetParent(overlay.transform,false);
+        rect.SetAsLastSibling();
+        startupSignalVeil.material = channelMaterial;
+        startupSignalVeil.color = Color.white;
+        startupSignalVeil.gameObject.SetActive(true);
+        return true;
+    }
+
+    private void RestoreChannelVeil()
+    {
+        startupSignalVeil.gameObject.SetActive(false);
+        startupSignalVeil.material = originalSignalMaterial;
+        startupSignalVeil.color = originalSignalColor;
+        startupSignalVeil.rectTransform.SetParent(curtain,false);
+        startupSignalVeil.rectTransform.SetAsLastSibling();
+    }
+
+    private void ChangeChannel(System.Action handoff)
+    {
+        if (channelBusy || closing) return;
+        EndStartupBackdropMatch();
+        if (!PrepareChannelVeil())
+        {
+            curtainGroup.interactable = true;
+            handoff();
+            return;
+        }
+        StartCoroutine(ChannelChange(handoff));
+    }
+
+    private IEnumerator ChannelChange(System.Action handoff)
+    {
+        channelBusy = true;
+        leavingUnderSignal = false;
+        curtainGroup.interactable = false;
+        EventSystem.current?.SetSelectedGameObject(null);
+        float palette = atTitle ? 1f : 0f;
+        yield return SweepChannel(0f,.5f,.19f,palette);
+        handoff();
+        // Keep the new picture under the interference for at least one render.
+        yield return null;
+        yield return SweepChannel(.5f,1f,.19f,palette);
+        RestoreChannelVeil();
+        channelBusy = false;
+        if (leavingUnderSignal) FinishClose();
+        else curtainGroup.interactable = true;
+        leavingUnderSignal = false;
+    }
+
+    private IEnumerator SweepChannel(float from, float to, float duration, float palette)
+    {
+        for (float time=0f;time<duration;time+=Mathf.Min(.04f,Time.unscaledDeltaTime))
+        {
+            channelMaterial.SetVector(ChannelSignal,new Vector4(Mathf.Lerp(from,to,time/duration),0f,palette,0f));
+            yield return null;
+        }
+        channelMaterial.SetVector(ChannelSignal,new Vector4(to,0f,palette,0f));
+    }
+
+    private IEnumerator PowerDown()
+    {
+        const float Duration = .54f;
+        for (float time=0f;time<Duration;time+=Mathf.Min(.04f,Time.unscaledDeltaTime))
+        {
+            channelMaterial.SetVector(ChannelSignal,new Vector4(time/Duration,1f,0f,0f));
+            yield return null;
+        }
+        channelMaterial.SetVector(ChannelSignal,new Vector4(1f,1f,0f,0f));
+        // Present black before the desktop replaces the game window.
+        yield return null;
+        yield return new WaitForSecondsRealtime(.095f);
+        CompleteQuit();
     }
 
     public void Close()
     {
-        if(!IsOpen || closing || scratchingTitle) return;
+        if(!IsOpen || closing || scratchingTitle || channelBusy) return;
         EndStartupBackdropMatch();
         closing=true; exitConfirm.SetActive(false);
         EventSystem.current?.SetSelectedGameObject(null);
@@ -363,10 +478,10 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
     }
     private void Back()
     {
-        if (scratchingTitle) return;
+        if (scratchingTitle || channelBusy) return;
         if(exitConfirm.activeSelf) { DismissConfirmation(); return; }
-        if(atTitle && optionsPage.activeSelf) { ShowTitle(); return; }
-        if(waitingAtStartup) { AskExit(); return; }
+        if(atTitle && optionsPage.activeSelf) { ChangeChannel(ShowTitle); return; }
+        if(waitingAtStartup) { ChangeChannel(AskExit); return; }
         Close();
     }
     private void ShowTitle()
@@ -384,6 +499,7 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
         if (scratchingTitle) return;
         crt.SuppressForMainMenu = false;
         titlePage.SetActive(false); optionsPage.SetActive(true); Refresh();
+        EventSystem.current?.SetSelectedGameObject(closeButton.gameObject);
     }
     private void ResetTitleFoils()
     {
@@ -405,6 +521,7 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
 
     private void DismissConfirmation()
     {
+        if (channelBusy) return;
         var focus=confirmingNewGame ? newGameButton : titlePage.activeSelf ? titleExitButton : exitButton;
         confirmingNewGame=false;
         exitConfirm.SetActive(false);
@@ -415,15 +532,31 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
 
     private void ConfirmDialog()
     {
+        if (!exitConfirm.activeSelf || channelBusy) return;
         if (!confirmingNewGame) { Quit(); return; }
-        confirmingNewGame=false;
-        exitConfirm.SetActive(false);
-        LaunchClassico(true);
+        ChangeChannel(() =>
+        {
+            confirmingNewGame=false;
+            exitConfirm.SetActive(false);
+            LaunchClassico(true);
+        });
     }
     private void Quit()
     {
+        if (channelBusy || closing) return;
         Save();
+        if (!PrepareChannelVeil()) { CompleteQuit(); return; }
+        channelBusy = true;
+        curtainGroup.interactable = false;
+        Cursor.visible = false;
+        EventSystem.current?.SetSelectedGameObject(null);
+        StartCoroutine(PowerDown());
+    }
+
+    private void CompleteQuit()
+    {
 #if UNITY_EDITOR
+        if (quitForChannelQA != null) { quitForChannelQA(); return; }
         UnityEditor.EditorApplication.isPlaying=false;
 #else
         Application.Quit();
@@ -431,7 +564,7 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
     }
     public void Cycle(int row,int direction)
     {
-        if(!IsOpen || closing || exitConfirm.activeSelf) return;
+        if(!IsOpen || closing || channelBusy || exitConfirm.activeSelf) return;
         switch(row)
         {
             case 0:
@@ -470,7 +603,7 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
     }
     public void SetVolume(int index,int value)
     {
-        if(index<0||index>=volume.Length) return;
+        if(channelBusy || index<0 || index>=volume.Length) return;
         volume[index]=Mathf.Clamp(value,0,100);
         Write("Volume"+index,volume[index]);
         if(!IsQA) ApplyAudio();
@@ -549,6 +682,7 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
         if (animatedResumeFoil != null) Destroy(animatedResumeFoil);
         if (animatedOptionsFoil != null) Destroy(animatedOptionsFoil);
         if (animatedExitFoil != null) Destroy(animatedExitFoil);
+        if (channelMaterial != null) Destroy(channelMaterial);
         if (crt != null) crt.SuppressForMainMenu = false;
         IsOpen=false;
     }
