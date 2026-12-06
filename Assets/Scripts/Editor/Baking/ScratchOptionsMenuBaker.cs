@@ -177,13 +177,15 @@ internal static class ScratchOptionsMenuBaker
             sheet.texture=print;
             sheet.raycastTarget=false;
 
-            // This 2x2 occupies the area of the original nine cells.
-            var newGame=TitleRow("NewGame",ticket,62,307,"NUOVA PARTITA",out var newGameLabel,true);
+            // Inset the grid inside the measured cream well (x: 49–742, y: 296–819).
+            // Equal 22px gutters and approximately 26px of paper on every outside edge.
+            const float left=75f, right=407f, top=322f, bottom=568f;
+            var newGame=TitleRow("NewGame",ticket,left,top,"NUOVA PARTITA",out var newGameLabel,true);
             var foil=MakeMenuFoil((RectTransform)newGame.transform);
             newGameLabel.transform.SetAsLastSibling();
-            var resume=TitleRow("ContinueGame",ticket,405,307,"CONTINUA",out labels[13],locked:true);
-            var titleOptions=TitleRow("TitleOptions",ticket,62,573,"OPZIONI",out labels[14]);
-            var titleExit=TitleRow("TitleExit",ticket,405,573,"ESCI",out labels[15]);
+            var resume=TitleRow("ContinueGame",ticket,right,top,"CONTINUA",out labels[13],locked:true);
+            var titleOptions=TitleRow("TitleOptions",ticket,left,bottom,"OPZIONI",out labels[14]);
+            var titleExit=TitleRow("TitleExit",ticket,right,bottom,"ESCI",out labels[15]);
             var optionsFoil=MakeMenuFoil((RectTransform)titleOptions.transform);
             var exitFoil=MakeMenuFoil((RectTransform)titleExit.transform);
             optionsFoil.color=exitFoil.color=new Color(.94f,.87f,.71f,.72f);
@@ -350,7 +352,7 @@ internal static class ScratchOptionsMenuBaker
     private static Button TitleRow(string name,Transform parent,float x,float y,string text,
         out TMP_Text label,bool primary=false,bool locked=false)
     {
-        const float width=324,height=249;
+        const float width=310,height=224;
         var frame=AssetDatabase.LoadAssetAtPath<Sprite>(Classic+"Ticket/Cell_Frame.png");
         if(frame==null) throw new InvalidOperationException("Missing Classico cell frame");
         var row=Rect(name,parent,x,y,width,height);
@@ -372,7 +374,7 @@ internal static class ScratchOptionsMenuBaker
             foil.color=locked?new Color(1f,.91f,.70f,.28f):new Color(.94f,.87f,.71f,.72f);
         }
         label=Label("Label",row,12,0,width-24,height,text,34,
-            locked?new Color(.235f,.29f,.22f):new Color(.092f,.16f,.12f));
+            locked?new Color(.40f,.35f,.27f):new Color(.092f,.16f,.12f));
         label.characterSpacing=1.1f;
         return b;
     }

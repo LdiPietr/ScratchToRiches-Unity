@@ -38,16 +38,17 @@ Shader "Scratchaholic/UI/Title Foil"
                 float erase = 0;
                 if (_ScratchProgress > 0)
                 {
-                    // Three uneven strokes, removing the foil rather than swapping screens or tinting it.
+                    // Four alternating strokes with rough edges and small islands of untouched foil.
                     float fleck = frac(sin(dot(floor(uv*float2(310,70)),float2(12.9898,78.233)))*43758.5453);
-                    [unroll] for (int k=0;k<3;k++)
+                    [unroll] for (int k=0;k<4;k++)
                     {
-                        float t = saturate((_ScratchProgress-float(k)*.13)/.70);
-                        float y = .23 + float(k)*.25 + .115*uv.x +
-                            .025*sin(uv.x*38+k*4.) + .015*sin(uv.x*95+k*1.7);
-                        float tail = smoothstep(.012,.036,uv.x);
-                        float tip = smoothstep(-.037,.014,t-uv.x+.013*(fleck-.5));
-                        float band = 1.-smoothstep(.085,.132,abs(uv.y-y)+.025*(fleck-.5));
+                        float t = saturate((_ScratchProgress-float(k)*.14)/.55);
+                        float travel = (k==1 || k==3) ? 1.-uv.x : uv.x;
+                        float y = .13 + float(k)*.226 + .062*uv.x +
+                            .023*sin(uv.x*38+k*4.) + .012*sin(uv.x*95+k*1.7);
+                        float tail = smoothstep(.012,.040,travel);
+                        float tip = smoothstep(-.034,.013,t-travel+.015*(fleck-.5));
+                        float band = 1.-smoothstep(.090,.127,abs(uv.y-y)+.026*(fleck-.5));
                         if (t > 0) erase = max(erase, tail*tip*band);
                     }
                 }

@@ -318,14 +318,15 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
         EndStartupBackdropMatch();
         curtainGroup.interactable = false;
         EventSystem.current?.SetSelectedGameObject(null);
-        const float Duration = .33f;
-        for (float time=0f;time<Duration;time+=Time.unscaledDeltaTime)
+        const float Duration = .77f;
+        for (float time=0f;time<Duration;time+=Mathf.Min(.04f,Time.unscaledDeltaTime))
         {
             if (foil != null) foil.SetFloat(ScratchProgress,time/Duration);
             yield return null;
         }
         if (foil != null) foil.SetFloat(ScratchProgress,1f);
-        yield return new WaitForSecondsRealtime(.055f);
+        // Let the player see the finished scratch on the stationary ticket before leaving.
+        yield return new WaitForSecondsRealtime(1f);
         scratchingTitle = false;
         curtainGroup.interactable = true;
         action();

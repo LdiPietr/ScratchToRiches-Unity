@@ -141,6 +141,18 @@ internal static class ScratchLiveIntroCapture
                         !newGame.interactable || resume.interactable || !options.interactable || !quit.interactable ||
                         game.TicketActive)
                     { Finish(false,"Main menu actions were not in the expected initial state"); return; }
+                    var a=(RectTransform)newGame.transform;
+                    var b=(RectTransform)resume.transform;
+                    var c=(RectTransform)options.transform;
+                    var d=(RectTransform)quit.transform;
+                    if (a.sizeDelta!=b.sizeDelta || a.sizeDelta!=c.sizeDelta || a.sizeDelta!=d.sizeDelta ||
+                        a.anchoredPosition.x!=c.anchoredPosition.x || b.anchoredPosition.x!=d.anchoredPosition.x ||
+                        a.anchoredPosition.y!=b.anchoredPosition.y || c.anchoredPosition.y!=d.anchoredPosition.y ||
+                        Mathf.Abs(b.anchoredPosition.x-a.anchoredPosition.x-a.sizeDelta.x-22f) > .1f ||
+                        Mathf.Abs(a.anchoredPosition.y-c.anchoredPosition.y-a.sizeDelta.y-22f) > .1f ||
+                        a.anchoredPosition.x < 73f || b.anchoredPosition.x+b.sizeDelta.x > 719f ||
+                        -a.anchoredPosition.y < 321f || -c.anchoredPosition.y+c.sizeDelta.y > 795f)
+                    { Finish(false,"The four cells do not preserve equal gutters and the measured paper margins"); return; }
                     menuNewGame = newGame;
                     menuFoil = printed.Find("NewGame/Classico silver foil")?.GetComponent<UnityEngine.UI.RawImage>();
                     if (menuFoil == null || !menuFoil.material.shader.isSupported ||
@@ -175,16 +187,30 @@ internal static class ScratchLiveIntroCapture
                     if (scratch >= .99f || !ScratchOptionsMenu.IsOpen)
                     { Finish(false,"Missed visible scratch before the menu closed"); return; }
                     ScreenCapture.CaptureScreenshot(Path.Combine(folder, "scratch_during.png"));
-                    stage = 6;
+                    stage = 9;
+                    break;
+                case 9:
+                    if (!ScratchOptionsMenu.IsOpen || !menuNewGame.gameObject.activeInHierarchy)
+                    { Finish(false,"Menu closed during the scratch"); return; }
+                    if (menuFoil.material.GetFloat("_ScratchProgress") < .999f) return;
+                    entered=now;
+                    ScreenCapture.CaptureScreenshot(Path.Combine(folder, "scratch_finished.png"));
+                    stage=6;
                     break;
                 case 6:
-                    if (now - entered < 1.35) return;
+                    if (now - entered < .82)
+                    {
+                        if (!ScratchOptionsMenu.IsOpen || !menuNewGame.gameObject.activeInHierarchy)
+                        { Finish(false,"Finished scratch must hold before the screen changes"); return; }
+                        return;
+                    }
+                    if (now - entered < 1.5) return;
                     var liveChoice = UnityEngine.Object.FindAnyObjectByType<ScratchTicketChoiceUI>();
                     var liveGame = UnityEngine.Object.FindAnyObjectByType<ScratchGameManager>();
                     Finish(scene.path == GamePath && !ScratchOptionsMenu.IsOpen && liveChoice != null &&
                         liveChoice.ChoicePanelVisible && liveGame != null && !liveGame.TicketActive &&
                         menuFoil.material.GetFloat("_ScratchProgress") > .99f,
-                        "Localized CRT prompt; matched green signal; empty table rejects input; Classico landed; Continue disabled; scratch before real ticket selection");
+                        "Localized CRT prompt; matched green signal; empty table rejects input; Classico landed; equal gutters and paper margins; full scratch holds before real ticket selection");
                     break;
             }
         }
