@@ -4584,18 +4584,18 @@ MonoBehaviour:
   lightIntensity: 1.35
   ambientIntensity: 0.022
   lampTint: {r: 1, g: 0.85, b: 0.67, a: 1}
-  lampInstability: 0.07
+  lampInstability: 0.29
   lampBreathingFrequency: 0.18
-  lampDropDepth: 0.24
+  lampDropDepth: 0.075
   shadowFloor: 0.065
   smokeHighlight: 1.35
   foregroundSideLight: 0.55
   smokeExtinction: 0.095
   keyEdgeHighlight: 0.38
   practicalFixture: {fileID: 861717918}
-  lampPosition: {x: 0, y: 5.65, z: -2.35}
-  lampTarget: {x: 0, y: 2.2, z: -0.65}
-  lampAngle: 35.2
+  lampPosition: {x: -0.37, y: 5.65, z: -2.05}
+  lampTarget: {x: -0.37, y: 2.03, z: -0.975}
+  lampAngle: 47
   lampIgnitionSeconds: 2.2
   lampSwingSeconds: 2.6
   lampSweepAmplitudeX: 0.18
@@ -4628,7 +4628,7 @@ MonoBehaviour:
   hazeNearDepth: -7.5
   diffuseFill: 0.085
   beamFeather: 2.4
-  beamIntensity: 0.69
+  beamIntensity: 0.55
   lightCurve:
     serializedVersion: 2
     m_Curve:
@@ -6575,7 +6575,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 93817830}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.52820168, y: 0, z: 0, w: 0.84911895}
+  m_LocalRotation: {x: 0.59804919, y: 0, z: 0, w: 0.80145940}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -10920,7 +10920,7 @@ Transform:
   m_GameObject: {fileID: 861717917}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 5.65, z: -2.35}
+  m_LocalPosition: {x: -0.37, y: 5.65, z: -2.05}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -13780,7 +13780,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1364825867}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.52820168, y: 0, z: 0, w: 0.84911895}
+  m_LocalRotation: {x: 0.59804919, y: 0, z: 0, w: 0.80145940}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -18407,7 +18407,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2124849144}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.52820168, y: 0, z: 0, w: 0.84911895}
+  m_LocalRotation: {x: 0.59804919, y: 0, z: 0, w: 0.80145940}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0

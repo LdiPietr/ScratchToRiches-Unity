@@ -255,11 +255,11 @@ internal static class ScratchNoirPropBaker
         var bowl=ashtray.Find("Ceramic ashtray");
         if(bowl!=null) bowl.GetComponent<MeshRenderer>().sharedMaterial=ceramic;
         director.airCurrent = new Vector2(.175f,-.062f);
-        float keyCentreX = director.tvCentre.position.x;
-        director.lampPosition = new Vector3(keyCentreX,5.65f,-2.35f);
-        director.lampTarget = new Vector3(keyCentreX,2.20f,-.65f);
-        director.lampInstability=.07f;
-        director.lampDropDepth=.24f;
+        Vector3 glassCentre = director.screenCentre.position;
+        director.lampPosition = new Vector3(glassCentre.x,5.65f,-2.05f);
+        director.lampTarget = glassCentre;
+        director.lampInstability=.29f;
+        director.lampDropDepth=.075f;
         // The beam begins at a tangible overhead fixture, not at a free-floating apex.
         var fixture=ReplaceGeneratedGroup(room,"Overhead practical - baked");
         Vector3 lightMouth=room.InverseTransformPoint(director.lampPosition);
@@ -289,7 +289,8 @@ internal static class ScratchNoirPropBaker
                 new Slice(-.070f,.442f,.442f,.221f),new Slice(-.064f,.43f,.43f,.215f))),opal);
         Make("Pendant cable",fixture,new Vector3(0,1.03f,-.12f),Quaternion.identity,
             MeshAsset("Noir pendant cable",SoftBlock(.035f,1.55f,.035f,.012f)),enamel);
-        director.lampAngle = 35.2f;
+        director.lampAngle = 47f;
+        director.beamIntensity = .55f;
         director.smokeSourceStrength = .98f;
         director.blackSeconds=.65f;
         director.lightFadeSeconds=2.80f;
