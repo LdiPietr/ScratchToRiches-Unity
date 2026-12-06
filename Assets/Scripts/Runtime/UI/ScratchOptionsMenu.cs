@@ -141,6 +141,10 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
             slotView=GetComponent<ScratchSlotMenuView>();
             slotView?.Bind(this,titleGame);
             newGameButton.onClick.AddListener(StartNewGame);
+            BindFoilContact(newGameButton, CanScratchTitle);
+            BindFoilContact(resumeButton, CanScratchTitle);
+            BindFoilContact(titleOptionsButton, CanScratchTitle);
+            BindFoilContact(titleExitButton, CanScratchTitle);
             resumeButton.onClick.AddListener(()=>BeginScratch(animatedResumeFoil,
                 ()=>{ if (UseSlots) ShowSlots(false); else LeaveForGameplay(); }));
             animatedFoil = AnimateFoil(titleFoil);
@@ -384,9 +388,26 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
         ownsPause = false;
     }
 
+    internal static void BindFoilContact(Button button, System.Func<bool> canPress)
+    {
+        if (button == null) return;
+        var trigger = button.GetComponent<EventTrigger>() ?? button.gameObject.AddComponent<EventTrigger>();
+        var entry = new EventTrigger.Entry { eventID=EventTriggerType.PointerDown };
+        entry.callback.AddListener(data=>
+        {
+            if (data is PointerEventData pointer && pointer.button==PointerEventData.InputButton.Left &&
+                button.isActiveAndEnabled && button.IsInteractable() && canPress())
+                ScratchIntroAudio.GetOrCreate().FoilContact();
+        });
+        trigger.triggers.Add(entry);
+    }
+
+    private bool CanScratchTitle() => ShowingTitle && titlePage.activeSelf && !closing &&
+        !channelBusy && !scratchingTitle && startupBackdropMatch == null && !exitConfirm.activeSelf;
+
     private void BeginScratch(Material foil, System.Action action)
     {
-        if (!ShowingTitle || !titlePage.activeSelf || closing || channelBusy || scratchingTitle || startupBackdropMatch != null || exitConfirm.activeSelf) return;
+        if (!CanScratchTitle()) return;
         StartCoroutine(ScratchAndEnter(foil,action));
     }
 

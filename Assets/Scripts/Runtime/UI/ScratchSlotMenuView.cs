@@ -51,6 +51,7 @@ public sealed class ScratchSlotMenuView : MonoBehaviour
             if (foil != null && foil.material != null)
                 slotScratchMaterials[i]=foil.material=new Material(foil.material);
             slotButtons[i].onClick.AddListener(()=>Pick(number));
+            ScratchOptionsMenu.BindFoilContact(slotButtons[i],()=>CanPick(number));
             var trigger=deleteButtons[i].gameObject.AddComponent<EventTrigger>();
             AddDeleteEvent(trigger,EventTriggerType.PointerDown,data=>
             {
@@ -168,9 +169,12 @@ public sealed class ScratchSlotMenuView : MonoBehaviour
         EventSystem.current?.SetSelectedGameObject(backButton.gameObject);
     }
 
+    private bool CanPick(int number) => IsVisible && deletion==0 && !menu.IsChangingChannel &&
+        !menu.IsScratchingTitle && slotButtons[number-1].interactable;
+
     private void Pick(int number)
     {
-        if (!IsVisible || deletion!=0 || menu.IsChangingChannel || menu.IsScratchingTitle || !slotButtons[number-1].interactable) return;
+        if (!CanPick(number)) return;
         var foil=slotScratchMaterials[number-1];
         if (foil != null) foil.SetFloat(ScratchProgress,0f);
         menu.SelectSaveSlot(number,creating,foil);

@@ -62,6 +62,7 @@ public sealed partial class ScratchCell
             firstStrokeUsed = true;
         }
 
+        int erasedBefore = erasedPixelCount;
         bool changed = false;
         Vector2? main = null, left = null, right = null, fanLeft = null, fanRight = null;
         int additional = manager.AdditionalScratchStripes +
@@ -93,11 +94,17 @@ public sealed partial class ScratchCell
         float motion = hasPreviousPixel ? Vector2.Distance(previousPixel,current) : 0f;
         previousPixel = current;
         hasPreviousPixel = true;
+        if (gameManager != null && (changed || motion >= 1f))
+        {
+            int removed = erasedPixelCount - erasedBefore;
+            float swept = Mathf.Max(1f,2f * radius * motion);
+            float coverage = changed && motion < 1f ? 1f : Mathf.Clamp01(removed / swept);
+            ScratchIntroAudio.GetOrCreate().ScratchGameFoil(motion,coverage,titanThisGesture);
+        }
         if (!changed)
             return;
 
         scratchTexture.Apply(false);
-        if (gameManager != null) ScratchIntroAudio.GetOrCreate().ScratchGameFoil(motion,titanThisGesture);
         // Only actual removed foil contributes to the cosmetic emission origins.
         if (gameManager != null)
         {

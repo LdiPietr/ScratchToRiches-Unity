@@ -112,6 +112,7 @@ public sealed partial class ScratchIntroAudio : MonoBehaviour
     internal void LandTicket() => Play(ticket);
     internal void FlutterTicket() => Play(menuFlutter, .65f);
     internal void ScratchMenuFoil() => Play(menuFoil, .78f);
+    internal void FoilContact() => Play(menuTap, .95f);
     internal void MenuChannel() => Play(channel, .62f);
     internal void MenuTap() => Play(menuTap, .64f);
     internal void SaveWarning() => Play(menuWarning, .72f);

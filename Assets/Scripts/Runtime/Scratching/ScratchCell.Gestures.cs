@@ -56,7 +56,7 @@ public sealed partial class ScratchCell
 
     public void OnPointerUp(PointerEventData eventData)
     {
-        if (pointerDown && activePointerId == eventData.pointerId)
+        if (eventData != null && activePointerId == eventData.pointerId && (pointerDown || completed))
         {
             ScratchIntroAudio.EndFoilGesture();
             pointerDown = false;

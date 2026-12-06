@@ -5,54 +5,113 @@ public sealed partial class ScratchIntroAudio
 {
     private AudioClip cloth, powerOff, coin, foilB, foilLift, inspection, titanHit, blocked, finale;
     private AudioClip[] winMotifs;
-    private AudioSource foilSource;
-    private bool poweringOff, alternateFoil;
-    private float nextFoilStroke, lastFoilMotion = -1f, foilGain;
+    private AudioSource foilSource, paperSource;
+    private bool poweringOff, foilGestureActive;
+    private AudioClip coinContact, dryFoil;
+    private AudioClip[] coatedFoil;
+    private readonly System.Random foilRandom = new System.Random();
+    private readonly int[] foilBag = { 0,1,2,3 };
+    private int foilBagPosition = 4;
+    private int lastCoatedFoil = -1;
+
+    private int NextCoatedFoil()
+    {
+        if (foilBagPosition >= foilBag.Length)
+        {
+            for (int i=foilBag.Length-1;i>0;i--)
+            {
+                int j=foilRandom.Next(i+1);
+                (foilBag[i],foilBag[j])=(foilBag[j],foilBag[i]);
+            }
+            if (foilBag[0] == lastCoatedFoil)
+            {
+                int j=foilRandom.Next(1,foilBag.Length);
+                (foilBag[0],foilBag[j])=(foilBag[j],foilBag[0]);
+            }
+            foilBagPosition=0;
+        }
+        lastCoatedFoil=foilBag[foilBagPosition++];
+        return lastCoatedFoil;
+    }
+    private float lastFoilMotion = -1f, foilGain, paperGain, foilTarget, paperTarget, pitchTarget=1f;
 
     private static AudioClip GameClip(string name) => Resources.Load<AudioClip>("Audio/Gameplay/" + name);
 
     private void PrepareGameplayAudio()
     {
-        foilSource = MakeSource(false);
+        foilSource = MakeSource(true);
+        paperSource = MakeSource(true);
         cloth = GameClip("Curtain"); powerOff = GameClip("CRT_Off"); coin = GameClip("Coin");
         foilB = GameClip("Foil_B"); foilLift = GameClip("Foil_Lift"); inspection = GameClip("Inspection");
+        coinContact = GameClip("Scratch_Contact"); dryFoil = GameClip("Scratch_BedPaper");
+        coatedFoil = new[] { GameClip("Scratch_Bed1"), GameClip("Scratch_Bed2"), GameClip("Scratch_Bed3"), GameClip("Scratch_Bed4") };
         titanHit = GameClip("Titan"); blocked = GameClip("Blocked"); finale = GameClip("Finale");
         winMotifs = new[] { GameClip("Pair"), GameClip("Triple"), GameClip("Poker"), GameClip("Five") };
     }
 
-    private void ApplyFoilGain() => foilSource.volume = foilGain * ScratchOptionsMenu.SfxGain;
-
-    internal void ScratchGameFoil(float step, bool titan)
+    private void ApplyFoilGain()
     {
-        float now = Time.unscaledTime;
-        lastFoilMotion = now;
-        float motion = Mathf.Clamp01(step / 14f);
-        foilGain = Mathf.Lerp(.36f,.69f,motion) * (titan ? 1.12f : 1f);
+        float gain = ScratchOptionsMenu.SfxGain * 1.413f; // +3 dB on scratch friction only.
+        foilSource.volume = foilGain * gain;
+        paperSource.volume = paperGain * gain;
+    }
+
+    internal void ScratchGameFoil(float step, float coverage, bool titan)
+    {
+        if (!foilGestureActive)
+        {
+            foilGestureActive = true;
+            Play(coinContact,.60f);
+            foilSource.Stop();
+            paperSource.Stop();
+            foilSource.clip = coatedFoil[NextCoatedFoil()] ?? foilB ?? playFoil;
+            paperSource.clip = dryFoil;
+            foilGain = paperGain = 0f;
+            ApplyFoilGain();
+        }
+        // Touch without travel only has the coin attack, not a pre-recorded stroke.
+        if (step < 1f) return;
+        lastFoilMotion = Time.unscaledTime;
+        float dt = Mathf.Clamp(Time.unscaledDeltaTime,1f/120f,1f/25f);
+        float speed = Mathf.Clamp01(step / (620f * dt));
+        float mix = Mathf.SmoothStep(0f,1f,Mathf.Clamp01(coverage / .48f));
+        float velocity = Mathf.Lerp(.12f,.62f,speed);
+        foilTarget = velocity * mix * (titan ? 1.08f : 1f);
+        paperTarget = velocity * (1f-mix) * .32f;
+        pitchTarget = Mathf.Lerp(.94f,1.10f,speed) * (titan ? .86f : 1f);
+        if (!foilSource.isPlaying && foilSource.clip != null) foilSource.Play();
+        if (!paperSource.isPlaying && paperSource.clip != null) paperSource.Play();
+        // Bring the rasp up on the very frame that actually removes material.
+        foilGain = Mathf.Lerp(foilGain,foilTarget,.58f);
+        paperGain = Mathf.Lerp(paperGain,paperTarget,.58f);
         ApplyFoilGain();
-        if (now < nextFoilStroke) return;
-        var clip = alternateFoil && foilB != null ? foilB : playFoil;
-        if (clip == null) return;
-        alternateFoil = !alternateFoil;
-        foilSource.pitch = Mathf.Lerp(.92f,1.14f,motion) * (titan ? .8f : 1f);
-        foilSource.clip = clip;
-        foilSource.Play();
-        nextFoilStroke = now + clip.length / foilSource.pitch;
     }
 
     internal static void EndFoilGesture()
     {
         if (instance == null) return;
+        instance.foilGestureActive = false;
         instance.lastFoilMotion = -1f;
-        instance.nextFoilStroke = 0f;
+        instance.foilTarget = instance.paperTarget = 0f;
     }
 
     private void TickFoilAudio()
     {
-        if (!foilSource.isPlaying || Time.unscaledTime-lastFoilMotion <= .10f) return;
-        foilGain = Mathf.MoveTowards(foilGain,0f,Time.unscaledDeltaTime*24f);
+        bool moving = foilGestureActive && !ScratchOptionsMenu.IsOpen &&
+            Time.unscaledTime-lastFoilMotion <= .045f;
+        float dt = Mathf.Min(.05f,Time.unscaledDeltaTime);
+        foilGain = Mathf.MoveTowards(foilGain,moving ? foilTarget : 0f,dt*(moving ? 21f : 42f));
+        paperGain = Mathf.MoveTowards(paperGain,moving ? paperTarget : 0f,dt*(moving ? 21f : 42f));
+        foilSource.pitch = Mathf.MoveTowards(foilSource.pitch,pitchTarget,dt*4f);
+        paperSource.pitch = foilSource.pitch;
         ApplyFoilGain();
-        if (foilGain <= 0f) foilSource.Stop();
+        if (!moving && foilGain <= 0f && paperGain <= 0f)
+        {
+            if (foilSource.isPlaying) foilSource.Stop();
+            if (paperSource.isPlaying) paperSource.Stop();
+        }
     }
+
 
     internal void Curtain() => Play(cloth,.72f);
     internal void OptionStep() => Play(menuTap,.90f);
