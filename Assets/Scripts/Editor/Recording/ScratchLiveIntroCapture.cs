@@ -16,6 +16,7 @@ internal static class ScratchLiveIntroCapture
     private static ScratchAutoplayMovieRecorder recorder;
     private static double started, entered;
     private static int stage;
+    private static bool outgoingSignal, incomingSignal, incomingPixelsMatch, channelBandCaptured;
     private static UnityEngine.UI.Button menuNewGame;
     private static UnityEngine.UI.RawImage menuFoil;
     private static string folder;
@@ -39,6 +40,7 @@ internal static class ScratchLiveIntroCapture
             SessionState.EraseBool(RunKey);
             entered = started = EditorApplication.timeSinceStartup;
             stage = 0;
+            outgoingSignal = incomingSignal = incomingPixelsMatch = channelBandCaptured = false;
             EditorApplication.update += Tick;
         }
         else if (state == PlayModeStateChange.ExitingPlayMode)
@@ -97,12 +99,34 @@ internal static class ScratchLiveIntroCapture
                     }
                     break;
                 case 4:
-                    if (scene.path != GamePath) return;
+                    if (scene.path != GamePath)
+                    {
+                        float band = Shader.GetGlobalFloat("_ScratchIntroChannelBand");
+                        if (!channelBandCaptured && band > .40f && band < .70f)
+                        {
+                            channelBandCaptured = true;
+                            ScreenCapture.CaptureScreenshot(Path.Combine(folder, "channel_band.png"));
+                        }
+                        if (!outgoingSignal && Shader.GetGlobalFloat("_ScratchIntroHandoff") > .999f && band < .01f)
+                        {
+                            outgoingSignal = true;
+                            ScreenCapture.CaptureScreenshot(Path.Combine(folder, "outgoing_signal.png"));
+                        }
+                        return;
+                    }
                     var choice = UnityEngine.Object.FindFirstObjectByType<ScratchTicketChoiceUI>();
                     var game = UnityEngine.Object.FindFirstObjectByType<ScratchGameManager>();
                     if (choice == null || game == null || !choice.ChoicePanelVisible || !game.WaitingForTicketChoice) return;
                     var menu = UnityEngine.Object.FindAnyObjectByType<ScratchOptionsMenu>();
                     if (menu == null || !menu.ShowingTitle) return;
+                    var veil = menu.transform.Find("OptionsOverlay/OptionsCurtain/Channel arrival veil")?.GetComponent<UnityEngine.UI.Image>();
+                    if (veil != null && veil.gameObject.activeInHierarchy && veil.color.a > .96f)
+                    {
+                        incomingSignal = true;
+                        menu.StartCoroutine(CheckArrivalPixels(veil.color));
+                    }
+                    if (!outgoingSignal || !incomingSignal || !channelBandCaptured)
+                    { Finish(false,"Channel overlay not visible on both sides of scene switch"); return; }
                     var title = menu.transform.Find("OptionsOverlay/OptionsCurtain/MainMenu");
                     if (title == null || !title.gameObject.activeInHierarchy)
                     { Finish(false,"Authored main menu missing"); return; }
@@ -124,6 +148,7 @@ internal static class ScratchLiveIntroCapture
                     break;
                 case 5:
                     if (now - entered < 2.6) return;
+                    if (!incomingPixelsMatch) { Finish(false,"Menu first rendered frame must match the green CRT signal"); return; }
                     ScreenCapture.CaptureScreenshot(Path.Combine(folder, "main_menu.png"));
                     stage = 7;
                     break;
@@ -148,11 +173,31 @@ internal static class ScratchLiveIntroCapture
                     Finish(scene.path == GamePath && !ScratchOptionsMenu.IsOpen && liveChoice != null &&
                         liveChoice.ChoicePanelVisible && liveGame != null && !liveGame.TicketActive &&
                         menuFoil.material.GetFloat("_ScratchProgress") > .99f,
-                        "CRT to horizontal menu; Continue disabled; double activation ignored; foil scratches before real ticket selection");
+                        "Visible tracking band; matched green signal across scene activation; Continue disabled; foil scratches before real ticket selection");
                     break;
             }
         }
         catch (Exception ex) { Finish(false, ex.ToString()); }
+    }
+
+    private static System.Collections.IEnumerator CheckArrivalPixels(Color signal)
+    {
+        yield return new WaitForEndOfFrame();
+        Texture2D frame = ScreenCapture.CaptureScreenshotAsTexture();
+        try
+        {
+            Color32 expected = signal;
+            incomingPixelsMatch = true;
+            for(int y=16;y<frame.height-16;y+=31)
+            for(int x=16;x<frame.width-16;x+=31)
+            {
+                Color32 pixel = frame.GetPixel(x,y);
+                incomingPixelsMatch &= Mathf.Abs(pixel.r-expected.r) <= 7 && Mathf.Abs(pixel.g-expected.g) <= 7 &&
+                    Mathf.Abs(pixel.b-expected.b) <= 7;
+            }
+            File.WriteAllBytes(Path.Combine(folder,"incoming_signal.png"),frame.EncodeToPNG());
+        }
+        finally { UnityEngine.Object.Destroy(frame); }
     }
 
     private static void Finish(bool pass, string detail)

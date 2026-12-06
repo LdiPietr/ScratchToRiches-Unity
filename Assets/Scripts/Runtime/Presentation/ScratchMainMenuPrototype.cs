@@ -204,6 +204,9 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
     private static readonly int VolumeId = Shader.PropertyToID("_ScratchIntroVolume");
     private static readonly int CrtId = Shader.PropertyToID("_ScratchIntroCRT");
     private static readonly int HandoffId = Shader.PropertyToID("_ScratchIntroHandoff");
+    private static readonly int SignalColorId = Shader.PropertyToID("_ScratchIntroSignalColor");
+    private static readonly int ChannelBandId = Shader.PropertyToID("_ScratchIntroChannelBand");
+    private float handoffCover, channelBand;
     private static readonly int CinemaId = Shader.PropertyToID("_ScratchIntroCinema");
     private static readonly int ActiveId = Shader.PropertyToID("_ScratchIntroActive");
     private bool oldCursor;
@@ -400,8 +403,11 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
         cinematicOverlay.localScale = new Vector3(2f * halfHeight * view.aspect * 1.01f, 2f * halfHeight * 1.01f, 1f);
         Shader.SetGlobalVector(CinemaId, new Vector4(vignetteStrength, filmGrain,
             lightLevel * smokeOpacity, qaClock));
-        Shader.SetGlobalFloat(HandoffId, 0f);
-        bool visible = lightLevel > .001f && smokeOpacity > .001f;
+        Shader.SetGlobalFloat(HandoffId, handoffCover);
+        Shader.SetGlobalColor(SignalColorId, ScratchOptionsMenu.StartupSignalColor);
+        Shader.SetGlobalFloat(ChannelBandId, channelBand);
+        bool visible = handoffCover > .001f || channelBand > .001f ||
+            (lightLevel > .001f && smokeOpacity > .001f);
         if (cinematicOverlay.gameObject.activeSelf != visible) cinematicOverlay.gameObject.SetActive(visible);
     }
 
@@ -733,6 +739,11 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
                 float z = Mathf.Clamp01(elapsed / Mathf.Max(.1f, zoomSeconds));
                 phosphorMatch = Smooth((z - .48f) / .52f);
                 smokeOpacity = 1f - Smooth(Mathf.Clamp01(z / .78f));
+                if (!qa)
+                {
+                    handoffCover = Smooth((z-.64f)/.36f);
+                    channelBand = Mathf.Clamp01((z-.67f)/.29f);
+                }
                 // Keep the title locked to the glass until it dissolves into phosphor.
                 prompt.alpha = zoomPromptStart * (1f-Smooth(z/.28f));
                 titleAlpha = zoomBrandStart * (1f-Smooth((z-.53f)/.43f));
@@ -751,7 +762,9 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
                 }
                 break;
             case Phase.Handoff:
-                // Hold the lit phosphor until the destination can replace it.
+                // Keep the same green as the menu's first frame while activation finishes.
+                handoffCover = 1f;
+                channelBand = 0f;
                 if (!handoffStarted && (preloadedMenu == null || preloadedMenu.progress >= .9f))
                 {
                     handoffStarted = true;
@@ -779,6 +792,7 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
         if (gameScene < 0)
         {
             Debug.LogError("Scratchaholic intro: gameplay scene is missing from this build profile.");
+            handoffCover = channelBand = 0f;
             titleGroup.SetActive(false);
             menuGroup.SetActive(true);
             Cursor.visible = true;

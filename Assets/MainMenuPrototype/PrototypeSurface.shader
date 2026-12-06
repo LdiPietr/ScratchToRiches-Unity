@@ -29,6 +29,8 @@ Shader "Scratchaholic/Prototype CRT Surface"
             float4 _CRTBrandTex_TexelSize;
             float4 _PropContact;
             float _ScratchIntroActive, _ScratchIntroHandoff, _ScratchIntroPhosphorMatch;
+            float _ScratchIntroChannelBand;
+            float4 _ScratchIntroSignalColor;
             float4 _ScratchIntroLighting, _ScratchIntroLamp, _ScratchIntroTarget, _ScratchIntroFx, _ScratchIntroBeam;
             float4 _ScratchIntroStandbyLens;
             float4 _ScratchIntroAtmosphere, _ScratchIntroVolume, _ScratchIntroCRT, _ScratchIntroCinema, _ScratchIntroAir;
@@ -307,8 +309,17 @@ Shader "Scratchaholic/Prototype CRT Surface"
                     float3 flecks=printWhite*(max(0,grain)*strength*.76+dust*.039+abrasion*.14);
                     float3 printShadow=float3(.005,.005,.006)*vignette;
                     float fade=saturate(_ScratchIntroHandoff);
-                    float opacity=fade+opacityFilm*(1-fade);
-                    float3 color=(printShadow+flecks)*cinema.z*(1-fade)/max(opacity,.0001);
+                    float bandT=saturate(_ScratchIntroChannelBand);
+                    float bandPhase=sin(bandT*3.14159265);
+                    float bandY=lerp(1.11,-.10,bandT);
+                    float dy=uv.y-bandY;
+                    // One soft, narrow tracking band; no full-frame white or black flash.
+                    float band=(exp(-abs(dy)*54)*.27+exp(-abs(dy+.018)*26)*.105)*bandPhase;
+                    band*=.76+.24*noise(float2(uv.x*98,frame*4.1));
+                    float opacity=band+(fade+opacityFilm*(1-fade))*(1-band);
+                    float3 film=(printShadow+flecks)*cinema.z*(1-fade);
+                    float3 signal=_ScratchIntroSignalColor.rgb*fade;
+                    float3 color=((film+signal)*(1-band)+float3(.65,.73,.60)*band)/max(opacity,.0001);
                     return fixed4(color,opacity);
                 }
                 float4 lighting = _ScratchIntroActive > .5 ? _ScratchIntroLighting : float4(1,1.35,.82,.78);

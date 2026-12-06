@@ -191,6 +191,9 @@ internal static class ScratchOptionsMenuBaker
             var yes=ActionButton("ConfirmExit",dialog,450,225,330,92,"ESCI",32,primaryAction,out labels[18]);
             labels[18].color=Ink;
             confirm.gameObject.SetActive(false);
+            var arrival=Stretch("Channel arrival veil",curtain);
+            var signal=AddImage(arrival,Color.white,null,true);
+            arrival.gameObject.SetActive(false);
 
             var open=frames.Select(t=>{
                 var im=t.GetComponent<Image>(); Undo.RecordObject(im,"Enable options button raycast");
@@ -210,7 +213,7 @@ internal static class ScratchOptionsMenuBaker
             SetArray(so,"openButtons",open); SetArray(so,"previousButtons",previous); SetArray(so,"nextButtons",next);
             Set(so,"closeButton",close); Set(so,"mainMenuButton",main); Set(so,"exitButton",exit);
             Set(so,"newGameButton",newGame); Set(so,"newGameLabel",newGameLabel);
-            Set(so,"titleFoil",foil);
+            Set(so,"titleFoil",foil); Set(so,"startupSignalVeil",signal);
             Set(so,"resumeButton",resume); Set(so,"titleOptionsButton",titleOptions);
             Set(so,"titleExitButton",titleExit); Set(so,"cancelExitButton",cancel); Set(so,"confirmExitButton",yes);
             SetArray(so,"labels",labels); SetArray(so,"values",values);
@@ -253,7 +256,7 @@ internal static class ScratchOptionsMenuBaker
         var so=new SerializedObject(controller);
         foreach(string field in new[]{"overlay","optionsPage","titlePage","exitConfirm","curtain","curtainGroup",
             "closeButton","mainMenuButton","exitButton","resumeButton","titleOptionsButton","titleExitButton",
-            "cancelExitButton","confirmExitButton","newGameButton","newGameLabel","titleFoil","crt"})
+            "cancelExitButton","confirmExitButton","newGameButton","newGameLabel","titleFoil","startupSignalVeil","crt"})
         {
             var p=so.FindProperty(field);
             if(p==null||p.objectReferenceValue==null){error="Missing reference: "+field;return false;}

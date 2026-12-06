@@ -22,6 +22,8 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
     [SerializeField] private Button newGameButton;
     [SerializeField] private TMP_Text newGameLabel;
     [SerializeField] private RawImage titleFoil;
+    [SerializeField] private Image startupSignalVeil;
+    internal static readonly Color StartupSignalColor = new Color32(38,67,54,255);
     private static readonly int ScratchProgress = Shader.PropertyToID("_ScratchProgress");
     private Material animatedFoil;
     private bool scratchingTitle;
@@ -178,32 +180,54 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
         overlay.transform.SetAsLastSibling();
         overlay.SetActive(true);
         curtain.anchoredPosition=Vector2.zero;
-        curtainGroup.interactable=true;
-        Cursor.visible=true;
+        curtainGroup.interactable=false;
+        Cursor.visible=false;
         ShowTitle();
+        EventSystem.current?.SetSelectedGameObject(null);
 
         waitingAtStartup = true;
+        if (startupSignalVeil != null)
+        {
+            startupSignalVeil.transform.SetAsLastSibling();
+            startupSignalVeil.gameObject.SetActive(true);
+        }
         startupBackdropMatch = StartCoroutine(MatchStartupBackdrop());
     }
 
     private IEnumerator MatchStartupBackdrop()
     {
-        const float Duration = .42f;
-        for (float elapsed = 0f; elapsed < Duration; elapsed += Time.unscaledDeltaTime)
+        const float Duration = .55f;
+        ApplyStartupFrame(0f);
+        Canvas.ForceUpdateCanvases();
+        // Keep the first render covered even after a slow scene activation.
+        yield return null;
+        yield return new WaitForEndOfFrame();
+        for (float elapsed = 0f; elapsed < Duration; elapsed += Mathf.Min(.04f,Time.unscaledDeltaTime))
         {
             ApplyStartupFrame(Mathf.Clamp01(elapsed / Duration));
             yield return null;
         }
         ApplyStartupFrame(1f);
         startupBackdropMatch = null;
+        if (startupSignalVeil != null) startupSignalVeil.gameObject.SetActive(false);
+        curtainGroup.interactable=true;
+        Cursor.visible=true;
+        if (titlePage.activeSelf && newGameButton != null)
+            EventSystem.current?.SetSelectedGameObject(newGameButton.gameObject);
     }
 
     private void ApplyStartupFrame(float time)
     {
         float ease = time * time * (3f - 2f * time);
+        if (startupSignalVeil != null)
+        {
+            Color signal = StartupSignalColor;
+            signal.a = 1f - Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(.02f,.88f,time));
+            startupSignalVeil.color = signal;
+        }
         if (curtainBackdrop != null)
         {
-            float gain = Mathf.Lerp(.77f, 1f, ease);
+            float gain = Mathf.Lerp(.94f, 1f, ease);
             curtainBackdrop.color = new Color(curtainTint.r * gain, curtainTint.g * gain,
                 curtainTint.b * gain, curtainTint.a);
         }
@@ -228,6 +252,7 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
         StopCoroutine(startupBackdropMatch);
         startupBackdropMatch = null;
         ApplyStartupFrame(1f);
+        if (startupSignalVeil != null) startupSignalVeil.gameObject.SetActive(false);
     }
 
     private int NearestResolution()
@@ -239,7 +264,7 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
     }
     private void Update()
     {
-        if (IsOpen && !closing && Input.GetKeyDown(KeyCode.Escape)) Back();
+        if (IsOpen && !closing && startupBackdropMatch == null && Input.GetKeyDown(KeyCode.Escape)) Back();
     }
     public void Open()
     {
@@ -287,7 +312,7 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
     }
     private void StartNewGame()
     {
-        if (!ShowingTitle || !titlePage.activeSelf || closing || scratchingTitle || exitConfirm.activeSelf) return;
+        if (!ShowingTitle || !titlePage.activeSelf || closing || scratchingTitle || startupBackdropMatch != null || exitConfirm.activeSelf) return;
         StartCoroutine(ScratchAndEnter());
     }
 
