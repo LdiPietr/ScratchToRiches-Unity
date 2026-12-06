@@ -219,14 +219,28 @@ Shader "Scratchaholic/Prototype CRT Surface"
                 }
                 if(_Mode>9.5 && _Mode<10.5) {
                     float4 cinema=_ScratchIntroCinema;
-                    float v=smoothstep(.23,.72,length(p*float2(1.0,1.05)))*cinema.x;
-                    float grain=(hash(floor(i.pos.xy*.7)+floor(cinema.w*24.0)*float2(11.0,17.0))-.5)*cinema.y;
-                    float a=saturate(v+abs(grain))*cinema.z;
-                    float tone=grain>0 && v<.008 ? .32 : 0;
+                    // 35 mm print texture: two scales of grain refreshed at 24 fps,
+                    // quiet print falloff and a few soft dust flecks. No scanlines.
+                    float frame=fmod(floor(cinema.w*24.0),4096.0);
+                    float2 seed=frame*float2(11.0,17.0);
+                    float2 sampleAt=uv*float2(1260.0,709.0);
+                    float fine=hash(floor(sampleAt)+seed);
+                    float stock=noise(sampleAt*.43-seed*.77);
+                    float grain=(.72*fine+.28*stock-.5)*2.0;
+                    float edge=smoothstep(.30,.75,length(p*float2(1.04,1.06)));
+                    float grainOpacity=abs(grain)*cinema.y*(1-.52*edge);
+                    float2 dustAt=uv*float2(125.0,71.0)+seed*.21;
+                    float dustCell=hash(floor(dustAt)+seed.yx);
+                    float dust=step(.9994,dustCell)*(1-smoothstep(.035,.13,length((frac(dustAt)-.5)*float2(1.5,.75))));
+                    float vignette=edge*cinema.x;
+                    float opacityFilm=saturate(vignette+grainOpacity+dust*.040)*cinema.z;
+                    float3 printWhite=float3(.31,.28,.238);
+                    float3 flecks=printWhite*(max(0,grain)*cinema.y*(1-.73*edge)+dust*.030);
+                    float3 printShadow=float3(.016,.017,.017)*vignette;
                     float fade=saturate(_ScratchIntroHandoff);
-                    float opacity=fade+a*(1-fade);
-                    float color=tone*a*(1-fade)/max(opacity,.0001);
-                    return fixed4(color,color,color,opacity);
+                    float opacity=fade+opacityFilm*(1-fade);
+                    float3 color=(printShadow+flecks)*cinema.z*(1-fade)/max(opacity,.0001);
+                    return fixed4(color,opacity);
                 }
                 float4 lighting = _ScratchIntroActive > .5 ? _ScratchIntroLighting : float4(1,1.35,.82,.78);
                 float4 contrast = _ScratchIntroActive > .5 ? _ScratchIntroChiaroscuro : float4(1.35,.55,.095,.26);
@@ -344,6 +358,26 @@ Shader "Scratchaholic/Prototype CRT Surface"
                     float abrasion=noise(at*.92+float2(19,3))*.11;
                     float3 wool=lerp(woven*nap,cream*.72,abrasion*(.52+.48*pool));
                     return fixed4(wool*illumination*(1-saturate(under*.29+footprint))*lighting.x,1);
+                }
+                if(_Mode>=36.5 && _Mode<37.5) {
+                    // Ink etching on old paper: a river receding into layered hills.
+                    float2 matEdge=min(uv,1-uv);
+                    float imageArea=smoothstep(.096,.102,matEdge.x)*smoothstep(.131,.139,matEdge.y);
+                    float keyline=smoothstep(.077,.082,matEdge.x)*smoothstep(.103,.109,matEdge.y)
+                        *(1-smoothstep(.110,.118,min(matEdge.x,matEdge.y)));
+                    float2 q=(uv-float2(.10,.135))/float2(.80,.73);
+                    float ridge0=.58+.11*noise(float2(2.6*q.x,8))+.17*noise(float2(q.x*5.7,3.8));
+                    float ridge1=.44+.13*noise(float2(3.9*q.x,2.1))+.15*noise(float2(q.x*8.1,7.3));
+                    float hills=smoothstep(-.003,.009,ridge0-q.y)*.27+smoothstep(-.003,.009,ridge1-q.y)*.38;
+                    float riverCenter=.57+.13*sin(q.y*9.1+.78);
+                    float riverWidth=lerp(.26,.021,saturate(q.y/.56));
+                    float river=(1-smoothstep(riverWidth*.89,riverWidth,abs(q.x-riverCenter)))*(1-smoothstep(.47,.56,q.y));
+                    float marks=.70+.30*noise(q*float2(94,267));
+                    float ink=saturate(hills*(1-river*.83)*marks+.16*(1-smoothstep(.05,.20,q.y))*(1-river));
+                    float fibers=.89+.17*noise(uv*244.0)+.07*noise(uv*34.0);
+                    float3 tone=_Color.rgb*(1-.19*keyline)*fibers;
+                    tone=lerp(tone,lerp(tone*.84,float3(.082,.069,.055),ink),imageArea);
+                    return fixed4(tone*(.20+cone*.085)*float3(1,.93,.84)*lighting.x,1);
                 }
                 if(_Mode<.5 || (_Mode>=20.5 && _Mode<30.5)) {
                     float3 n=normalize(i.normal);

@@ -34,7 +34,7 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
     [Range(0f, .5f)] public float ambientIntensity = .022f;
     [Header("Classic warm noir lighting")]
     public Color lampTint = new Color(1f, .85f, .67f, 1f);
-    [Range(0f, .18f)] public float lampInstability = .18f;
+    [Range(0f, .30f)] public float lampInstability = .30f;
     [Range(.05f, 1f)] public float lampBreathingFrequency = .18f;
     [Range(.01f, .2f)] public float shadowFloor = .065f;
     [Range(0f, 2f)] public float smokeHighlight = 1.35f;
@@ -127,8 +127,8 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
     [Range(0f, 1f)] public float zoomCrossfade = .65f;
     [Range(0f, 1f)] public float crtFlashIntensity = .64f;
     [Header("Cinematic finish")]
-    [Range(0f, .5f)] public float vignetteStrength = .15f;
-    [Range(0f, .1f)] public float filmGrain = .013f;
+    [Range(0f, .5f)] public float vignetteStrength = .18f;
+    [Range(0f, .1f)] public float filmGrain = .061f;
     public float screenWidth = 2.94f, screenHeight = 2.16f;
     public Phase Current { get; private set; }
 
@@ -268,12 +268,12 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
         // Suggest an unstable ballast through a shallow, non-periodic shimmer,
         // not literal mains-frequency flashing or a lamp that cuts out.
         float activity = Mathf.PerlinNoise(clock * lampBreathingFrequency + 5.41f, 4.83f);
-        float envelope = Mathf.Lerp(.50f, 1f, activity);
+        float envelope = Mathf.Lerp(.72f, 1f, Mathf.Clamp01(activity));
         float irregular = Mathf.Clamp01(Mathf.PerlinNoise(clock * 5.2f + 13.42f, 3.19f));
         float texture = Mathf.Clamp01(Mathf.PerlinNoise(clock * 9.1f + 2.73f, 6.37f));
-        float grain = .70f * irregular + .30f * texture;
-        float instability = Mathf.Clamp(lampInstability, 0f, .18f);
-        return .96f + instability * envelope * (grain - .58f);
+        float grain = .85f * irregular + .15f * texture;
+        float instability = Mathf.Clamp(lampInstability, 0f, .30f);
+        return Mathf.Clamp(.945f + instability * envelope * (grain - .48f), .83f, .997f);
     }
 
     private float LampVariation(float from, float to)
@@ -903,9 +903,9 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
         Check("CHIAROSCURO_CONFIGURED", ambientIntensity <= .03f && lightIntensity >= 1.1f && smokeHighlight > .5f && foregroundSideLight > .1f && smokeExtinction < .21f);
         float flickerStart=LampVariation(2.8f,5.15f), flickerMiddle=LampVariation(5.15f,7.5f),
             flickerStandby=LampVariation(7.5f,11.0f);
-        Check("LAMP_CONTINUOUS_FLICKER", minLampModulation >= .85f && maxLampModulation <= 1f &&
-            Mathf.Min(flickerStart,Mathf.Min(flickerMiddle,flickerStandby)) >= .025f &&
-            maxLampModulation-minLampModulation <= .13f);
+        Check("LAMP_CONTINUOUS_FLICKER", minLampModulation >= .83f && maxLampModulation <= 1f &&
+            Mathf.Min(flickerStart,Mathf.Min(flickerMiddle,flickerStandby)) >= .09f &&
+            maxLampModulation-minLampModulation <= .17f);
         report.Add($"LAMP variation reveal/walk/standby: {flickerStart:F3} / {flickerMiddle:F3} / {flickerStandby:F3}");
         report.Add("LAMP modulation min/max: " + minLampModulation.ToString("F3") + " / " + maxLampModulation.ToString("F3"));
         Check("STANDING_BREATH", breathingFrequency <= .001f || breathingOffset.sqrMagnitude < .000001f || maxBreathingOffset > .001f);

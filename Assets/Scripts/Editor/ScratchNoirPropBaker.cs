@@ -144,6 +144,18 @@ internal static class ScratchNoirPropBaker
         Block("window horizontal muntin",new Vector3(windowX,windowY-.11f,3.023f),new Vector3(windowWidth,.093f,.17f),timber);
         Block("worn timber window sill",new Vector3(windowX,sillY-windowFrame-.065f,2.97f),
             new Vector3(windowWidth+.50f,.13f,.46f),timber,.028f);
+        // A small framed print sits above the cabinet shoulder, clear of the lamp's axis.
+        var picturePaper = MaterialAsset("Framed river etching paper and ink",shader,37,new Color(.43f,.36f,.26f));
+        const float pictureX=1.79f, pictureY=5.03f, pictureZ=3.12f;
+        Block("picture rear shadow",new Vector3(pictureX,pictureY,pictureZ+.04f),
+            new Vector3(2.42f,1.52f,.14f),dark,.045f);
+        Block("picture carved walnut frame",new Vector3(pictureX,pictureY,pictureZ-.095f),
+            new Vector3(2.35f,1.46f,.15f),timber,.065f);
+        Block("picture recessed dark bevel",new Vector3(pictureX,pictureY,pictureZ-.176f),
+            new Vector3(2.17f,1.28f,.050f),dark,.033f);
+        Block("picture river etching",new Vector3(pictureX,pictureY,pictureZ-.206f),
+            new Vector3(2.08f,1.19f,.018f),picturePaper,.012f);
+
         Block("low register dark well",new Vector3(5.58f,-.5f,3.12f),new Vector3(1.83f,.82f,.16f),dark,.035f);
         for(int i=0;i<6;i++)
             Block("vent slat "+i,new Vector3(5.58f,-.782f+i*.108f,3.002f),new Vector3(1.66f,.034f,.07f),iron,.007f);
@@ -271,7 +283,7 @@ internal static class ScratchNoirPropBaker
         Vector3 glassCentre = director.screenCentre.position;
         director.lampPosition = new Vector3(glassCentre.x,5.65f,-2.05f);
         director.lampTarget = glassCentre;
-        director.lampInstability=.18f;
+        director.lampInstability=.30f;
         // The beam begins at a tangible overhead fixture, not at a free-floating apex.
         var fixture=ReplaceGeneratedGroup(room,"Overhead practical - baked");
         Vector3 lightMouth=room.InverseTransformPoint(director.lampPosition);
