@@ -1,6 +1,5 @@
-#if UNITY_EDITOR
-using PlayerPrefs = ScratchGameFeelPrefs;
-#endif
+using PlayerPrefs = ScratchProgressPrefs;
+using Scratchaholic.Saves;
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -218,12 +217,40 @@ public sealed partial class ScratchSkillTree : MonoBehaviour
             () => economy.Coins >= GetPrice(stableId));
     }
 
+    internal SavedPowers GetSlotPowers()
+    {
+        EnsureStableLevels();
+        var result=new SavedPowers { titanCharges=titanCharges, titanRechargeProgress=titanChargeProgress,
+            titanActivations=titanUsedCount, jollyGuarantees=jollyGoldGuarantees, jollyActivations=jollyUsedCount };
+        foreach (var rank in stableLevels)
+            if (rank.Value > 0) result.skills.Add(new SavedSkill { id=rank.Key,level=rank.Value });
+        result.skills.Sort((a,b)=>StringComparer.Ordinal.Compare(a.id,b.id));
+        return result;
+    }
+
+    internal void RestoreSlotPowers(SavedPowers saved)
+    {
+        EnsureStableLevels();
+        stableLevels.Clear();
+        foreach (var entry in ScratchSkillCatalogV2.All) stableLevels[entry.id]=0;
+        foreach (var skill in saved.skills) stableLevels[skill.id]=skill.level;
+        for (int i=0;i<levels.Length;i++)
+            levels[i]=stableLevels.TryGetValue(StableId((SkillId)i),out int level) ? level : 0;
+        titanCharges=saved.titanCharges;
+        titanChargeProgress=saved.titanRechargeProgress;
+        titanUsedCount=saved.titanActivations;
+        jollyGoldGuarantees=saved.jollyGuarantees;
+        jollyUsedCount=saved.jollyActivations;
+        Changed?.Invoke();
+    }
+
     public bool TryPurchase(SkillId id) => TryPurchase(StableId(id));
 
     public bool TryPurchase(string stableId)
     {
         // A live ticket must keep its original scratch limit and economy rules.
-        if (game == null || game.TicketActive || !CanPurchase(stableId))
+        if (game == null || game.TicketActive || (game.UsesSaveSlots && !game.HasActiveSaveSlot) ||
+            !CanPurchase(stableId))
             return false;
         int paidPrice = GetPrice(stableId);
         if (!economy.TrySpendCoins(paidPrice))
@@ -262,6 +289,7 @@ public sealed partial class ScratchSkillTree : MonoBehaviour
         PlayerPrefs.Save();
         if ((stableId == "G08" || stableId == "F04") && game != null)
             game.OnDemoCapstonePurchased();
+        if (game.UsesSaveSlots && !game.SaveSkillPurchase()) return false;
 #if UNITY_EDITOR
         ScratchManualTelemetry.Emit("SKILL_PURCHASED", "id=" + stableId +
             "|level=" + stableLevels[stableId] + "|price=" + paidPrice +

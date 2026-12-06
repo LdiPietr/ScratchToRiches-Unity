@@ -1,6 +1,5 @@
-#if UNITY_EDITOR
-using PlayerPrefs = ScratchGameFeelPrefs;
-#endif
+using PlayerPrefs = ScratchProgressPrefs;
+using Scratchaholic.Saves;
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -22,7 +21,7 @@ public sealed partial class ScratchSkillTree
     [ContextMenu("RESET ALL M5 PROGRESSION (Play Mode)")]
     public void ResetProgress()
     {
-        if (!Application.isPlaying || (game != null && game.TicketActive))
+        if (!Application.isPlaying || (game != null && (game.TicketActive || game.UsesSaveSlots)))
         {
             Debug.LogWarning("Reset progression requires Play Mode outside an active ticket.", this);
             return;

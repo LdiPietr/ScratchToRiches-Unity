@@ -1,6 +1,5 @@
-#if UNITY_EDITOR
-using PlayerPrefs = ScratchGameFeelPrefs;
-#endif
+using PlayerPrefs = ScratchProgressPrefs;
+using Scratchaholic.Saves;
 using System;
 using System.Collections.Generic;
 using UnityEngine;

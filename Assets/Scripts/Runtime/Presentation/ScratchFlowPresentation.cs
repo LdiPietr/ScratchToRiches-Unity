@@ -285,6 +285,19 @@ public sealed partial class ScratchFlowPresentation : MonoBehaviour
         appliedCellTicket = index;
     }
 
+    internal void ResetForSlot()
+    {
+        StopMotion();
+        phase = Phase.Idle;
+        phaseBeforeShop = Phase.Idle;
+        seenTicketNumber = 0;
+        if (curtainObject != null) curtainObject.SetActive(false);
+        if (continueButton != null) continueButton.interactable = false;
+        HideResultActions();
+        ResetDepartedTicket();
+        SetScratchCursor(false);
+    }
+
     private void StopMotion()
     {
         if (motion != null) StopCoroutine(motion);

@@ -148,10 +148,10 @@ public sealed partial class ScratchFlowPresentation
     private void LeaveResult(ResultAction action)
     {
         if (!CanAcknowledgeResult) return;
-        if (action != ResultAction.Choose && game.DemoFinished) return;
+        if (action != ResultAction.Choose && game.ShouldShowDemoEnding) return;
         if (action == ResultAction.Repeat && !game.CanChooseTicket(game.CurrentTicketKind)) return;
         HideResultActions();
-        if (game.DemoFinished)
+        if (game.ShouldShowDemoEnding)
         {
             phase = Phase.Idle;
             ResetDepartedTicket();

@@ -74,7 +74,7 @@ public sealed partial class ScratchFlowPresentation
         if (previewingResult || !ShowingResult || game.TicketActive ||
             (HasResultPopup && !ResultPopupVisible)) return;
         var kind = game.CurrentTicketKind;
-        bool available = !game.DemoFinished;
+        bool available = !game.ShouldShowDemoEnding;
         if (HasResultPopup)
         {
             var match = game.CurrentMatch;
