@@ -732,10 +732,16 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
         });
     }
 
-    internal void PrepareFinaleActions() => slotView?.PresentFinale();
+    internal void PrepareFinaleActions()
+    {
+        if (slotView == null) return;
+        crt.SuppressForMainMenu = true;
+        slotView.PresentFinale();
+    }
     internal void ContinueFromFinale()
     {
         if (channelBusy) return;
+        crt.SuppressForMainMenu = false;
         titleGame.ResumeAfterFinale();
     }
     internal void MainMenuFromFinale()

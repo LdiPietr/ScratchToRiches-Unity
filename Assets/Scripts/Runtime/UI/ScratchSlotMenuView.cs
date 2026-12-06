@@ -79,8 +79,8 @@ public sealed class ScratchSlotMenuView : MonoBehaviour
         bool en=ScratchOptionsMenu.EnglishSelected;
         title.text=creating ? T("NUOVA PARTITA","NEW GAME") : T("CONTINUA","CONTINUE");
         subheading.text=game.SlotError != null ? T("Impossibile leggere i salvataggi.","Couldn't read save files.") :
-            creating ? T("Scegli uno slot libero. Per riusarne uno, prima eliminalo.",
-                         "Choose an empty slot. To reuse one, delete it first.") :
+            creating ? T("Scegli uno slot libero, oppure liberane uno.",
+                         "Choose an empty slot, or free one up.") :
                        T("Scegli la partita da riprendere.","Choose a game to resume.");
         backLabel.text=T("INDIETRO","BACK");
         for (int i=0;i<3;i++)
@@ -98,10 +98,8 @@ public sealed class ScratchSlotMenuView : MonoBehaviour
                 T("Non disponibile","Unavailable");
             if (recovered) slotDetails[i].text+="\n"+T("Backup recuperato","Backup recovered");
             slotButtons[i].interactable=creating ? empty : available;
-            slotButtons[i].targetGraphic.color=slotButtons[i].interactable ?
-                new Color32(189,151,82,255) : new Color32(50,56,45,255);
             actionLabels[i].color=slotButtons[i].interactable ?
-                new Color32(29,40,32,255) : new Color32(247,234,203,255);
+                new Color32(32,48,38,255) : new Color32(76,67,53,255);
             actionLabels[i].text=creating ? (empty?T("INIZIA","START"):T("OCCUPATO","IN USE")) :
                 available ? T("RIPRENDI","RESUME") : T("NON DISPONIBILE","UNAVAILABLE");
             deleteButtons[i].gameObject.SetActive(creating && (available || damaged));

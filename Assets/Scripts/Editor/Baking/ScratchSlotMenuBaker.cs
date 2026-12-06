@@ -13,10 +13,7 @@ internal static class ScratchSlotMenuBaker
     private const string ScenePath="Assets/Scenes/ScratchToRiches.unity";
     private static readonly Color Ink=new Color32(35,47,39,255);
     private static readonly Color Cream=new Color32(247,234,203,255);
-    private static readonly Color Gold=new Color32(185,146,78,255);
-    private static readonly Color Paper=new Color32(225,206,167,255);
     private static readonly Color Red=new Color32(135,56,36,255);
-    private static readonly Color Edge=new Color32(190,166,121,255);
 
     [MenuItem("Tools/Scratch to Riches/Bake Save Slots and Finale")]
     private static void BakeScene()
@@ -54,19 +51,26 @@ internal static class ScratchSlotMenuBaker
         var curtain=owner.transform.Find("OptionsOverlay/OptionsCurtain");
         var finale=FindNamed(owner.transform,"DemoEndOverlay");
         if (!curtain || !finale) throw new InvalidOperationException("Missing options curtain or finale canvas.");
-        var titleTemplate=curtain.Find("MainMenu")?.GetComponentInChildren<TMP_Text>(true);
-        var font=titleTemplate != null ? titleTemplate.font : TMP_Settings.defaultFontAsset;
-        if (!font) throw new InvalidOperationException("Missing game font.");
+        var source=curtain.Find("MainMenu");
+        var sourceTicket=source?.Find("Printed ticket");
+        var sourcePrint=sourceTicket?.Find("Classico artwork")?.GetComponent<RawImage>();
+        var sourceShadow=sourceTicket?.Find("Contact shadow")?.GetComponent<Image>();
+        var sourceMat=source?.Find("Original gameplay mat")?.GetComponent<Image>();
+        var sourceCell=sourceTicket?.Find("NewGame")?.GetComponent<Button>();
+        var sourceFoil=sourceCell?.transform.Find("Classico silver foil")?.GetComponent<RawImage>();
+        var type=sourceCell?.GetComponentInChildren<TMP_Text>(true);
+        if (!sourcePrint || !sourceShadow || !sourceMat || !sourceCell || !sourceFoil || !type)
+            throw new InvalidOperationException("The authored Classico ticket is needed for the two screens.");
+        var font=type.font;
+        var frame=((Image)sourceCell.targetGraphic).sprite;
         Clear(curtain,"SaveSlotPage");
         Clear(finale,"SaveFinaleActions");
         Clear(owner.transform,"SaveWarning");
 
         var page=Stretch("SaveSlotPage",curtain);
-        var panel=Box("Printed save register",page,0,0,1192,626,Ink);
-        Image(Rect("Paper",panel,0,0,1180,614),Cream,false);
-        Image(Rect("Top rule",panel,0,208,1092,3),Gold,false);
-        var title=Label("SlotHeading",panel,0,248,1120,66,50,"CONTINUA",font,Ink);
-        var subheading=Label("SlotPrompt",panel,0,176,1120,45,24,"Scegli la partita da riprendere.",font,Ink);
+        var sheet=PlaceClassico(page,sourceTicket,sourceMat,sourcePrint,sourceShadow);
+        var title=Print("SlotHeading",sheet,0,119,650,47,38,"CONTINUA",font);
+        var subheading=Print("SlotPrompt",sheet,0,81,650,31,20,"Scegli la partita da riprendere.",font,false);
         var slotNames=new TMP_Text[3];
         var details=new TMP_Text[3];
         var actions=new TMP_Text[3];
@@ -75,27 +79,34 @@ internal static class ScratchSlotMenuBaker
         var deletes=new Button[3];
         for (int i=0;i<3;i++)
         {
-            var card=Box("Slot"+(i+1),panel,(i-1)*365,0,342,274,Paper);
-            Image(Rect("Card rule",card,0,79,294,2),Gold,false);
-            slotNames[i]=Label("Number",card,0,104,300,42,30,"PARTITA 0"+(i+1),font,Ink);
-            details[i]=Label("Details",card,0,23,294,100,23,"Slot libero",font,Ink);
-            slots[i]=Action("ChooseSlot"+(i+1),card,0,-57,294,52,"INIZIA",font,Ink,Cream,out actions[i]);
-            deletes[i]=Action("DeleteSlot"+(i+1),card,0,-109,180,30,"ELIMINA",font,Paper,Red,out deleteLabels[i],18);
+            float y=11-i*108;
+            slots[i]=FoilCell("ChooseSlot"+(i+1),sheet,0,y,620,92,frame,sourceFoil);
+            var card=slots[i].transform;
+            slotNames[i]=Print("Number",card,-188,15,175,34,25,"PARTITA 0"+(i+1),font);
+            actions[i]=Print("Label",card,-188,-17,175,26,17,"INIZIA",font);
+            details[i]=Print("Details",card,33,0,258,79,20,"Slot libero",font,false);
+            var deleteTab=Rect("DeleteSlot"+(i+1),sheet,231,y,111,46);
+            var deleteHit=Image(deleteTab,new Color32(228,211,171,255),true);
+            deleteHit.sprite=frame;
+            var deleteButton=Undo.AddComponent<Button>(deleteTab.gameObject);
+            deleteButton.targetGraphic=deleteHit;
+            deletes[i]=deleteButton;
+            deleteLabels[i]=Print("Label",deleteTab,0,0,105,38,16,"ELIMINA",font);
+            deleteLabels[i].color=Red;
         }
-        var back=Action("BackSlots",panel,0,-225,244,56,"INDIETRO",font,Ink,Cream,out var backLabel);
+        var back=FoilCell("BackSlots",sheet,0,-305,272,58,frame,sourceFoil);
+        var backLabel=Print("Label",back.transform,0,0,254,51,23,"INDIETRO",font);
+
         var delete=Stretch("DeleteSlotConfirmation",page);
         Image(delete,new Color32(12,21,17,220),true);
-        var deleteBox=Box("Delete card",delete,0,0,654,270,Cream);
-        var deletePrompt=Label("Prompt",deleteBox,0,53,600,94,34,"ELIMINARE LA PARTITA?",font,Ink);
-        var cancel=Action("CancelDelete",deleteBox,-138,-60,220,68,"ANNULLA",font,Ink,Cream,out var cancelLabel);
-        var confirm=Action("ConfirmDelete",deleteBox,138,-60,220,68,"ELIMINA",font,Red,Cream,out var confirmLabel);
+        var confirmSheet=PlaceClassico(delete,sourceTicket,sourceMat,sourcePrint,sourceShadow,false);
+        var deletePrompt=Print("Prompt",confirmSheet,0,96,630,62,31,"ELIMINARE LA PARTITA?",font);
+        var cancel=FoilCell("CancelDelete",confirmSheet,-151,-109,286,148,frame,sourceFoil);
+        var confirm=FoilCell("ConfirmDelete",confirmSheet,151,-109,286,148,frame,sourceFoil);
+        var cancelLabel=Print("Label",cancel.transform,0,0,268,132,27,"ANNULLA",font);
+        var confirmLabel=Print("Label",confirm.transform,0,0,268,132,27,"ELIMINA",font);
+        confirmLabel.color=Red;
 
-        var finaleActions=Rect("SaveFinaleActions",finale,0,-91,980,60);
-        var finaleSubtitle=Label("FinaleSubtitle",finaleActions,0,105,914,46,26,
-            "Il vero potere ti aspetta nel gioco completo.",font,Ink);
-        var keep=Action("ContinueAfterFinale",finaleActions,-310,0,290,60,"CONTINUA A GRATTARE",font,Ink,Cream,out var keepLabel,21);
-        var main=Action("MainMenuAfterFinale",finaleActions,0,0,290,60,"MENU PRINCIPALE",font,Ink,Cream,out var mainLabel,21);
-        var quit=Action("QuitAfterFinale",finaleActions,310,0,290,60,"ESCI DAL GIOCO",font,Red,Cream,out var quitLabel,21);
         var oldFinaleButton=finale.GetComponent<Button>();
         if (oldFinaleButton != null)
         {
@@ -103,17 +114,33 @@ internal static class ScratchSlotMenuBaker
             oldFinaleButton.interactable=false;
             oldFinaleButton.transition=Selectable.Transition.None;
         }
-        var finaleCopy=finale.GetComponentInChildren<TMP_Text>(true);
-        if (finaleCopy != null && !finaleCopy.transform.IsChildOf(finaleActions))
+        var oldFinaleImage=finale.GetComponent<Image>();
+        if (oldFinaleImage != null)
         {
-            Undo.RecordObject(finaleCopy.rectTransform,"Make room for finale actions");
-            Undo.RecordObject(finaleCopy,"Set finale headline");
-            finaleCopy.rectTransform.anchoredPosition=new Vector2(0,77);
-            finaleCopy.rectTransform.sizeDelta=new Vector2(914,68);
-            finaleCopy.text="DEMO COMPLETATA!";
-            finaleCopy.fontSize=44f;
-            finaleCopy.alignment=TextAlignmentOptions.Center;
+            Undo.RecordObject(oldFinaleImage,"Replace legacy finale frame");
+            oldFinaleImage.enabled=false;
         }
+        foreach (var oldLabel in finale.GetComponentsInChildren<TMP_Text>(true))
+        {
+            Undo.RecordObject(oldLabel.gameObject,"Hide legacy finale copy");
+            oldLabel.gameObject.SetActive(false);
+        }
+        var finaleRect=(RectTransform)finale;
+        Undo.RecordObject(finaleRect,"Match the main menu framing");
+        finaleRect.anchorMin=Vector2.zero; finaleRect.anchorMax=Vector2.one;
+        finaleRect.offsetMin=finaleRect.offsetMax=Vector2.zero;
+        var finaleActions=Stretch("SaveFinaleActions",finale);
+        var finaleSheet=PlaceClassico(finaleActions,sourceTicket,sourceMat,sourcePrint,sourceShadow);
+        var finaleCopy=Print("FinaleHeadline",finaleSheet,0,105,630,53,38,"DEMO COMPLETATA!",font);
+        var finaleSubtitle=Print("FinaleSubtitle",finaleSheet,0,60,625,36,21,
+            "Il vero potere ti aspetta nel gioco completo.",font,false);
+        var keep=FoilCell("ContinueAfterFinale",finaleSheet,0,-32,620,91,frame,sourceFoil);
+        var main=FoilCell("MainMenuAfterFinale",finaleSheet,0,-146,620,91,frame,sourceFoil);
+        var quit=FoilCell("QuitAfterFinale",finaleSheet,0,-260,620,91,frame,sourceFoil);
+        var keepLabel=Print("Label",keep.transform,0,0,581,72,29,"CONTINUA A GRATTARE",font);
+        var mainLabel=Print("Label",main.transform,0,0,581,72,29,"MENU PRINCIPALE",font);
+        var quitLabel=Print("Label",quit.transform,0,0,581,72,29,"ESCI DAL GIOCO",font);
+        quitLabel.color=Red;
 
         var warn=Box("SaveWarning",owner.transform,0,459,750,54,Red);
         var warningLabel=Label("Warning",warn,0,0,710,50,24,"Salvataggio non riuscito. Riprova.",font,Cream);
@@ -199,22 +226,61 @@ internal static class ScratchSlotMenuBaker
         return tmp;
     }
 
-    private static Button Action(string name,Transform parent,float x,float y,float w,float h,string text,
-        TMP_FontAsset font,Color panel,Color ink,out TMP_Text label,int size=23)
+    private static RectTransform PlaceClassico(Transform parent,Transform reference,Image oldMat,
+        RawImage oldPrint,Image oldShadow,bool drawMat=true)
+    {
+        if (drawMat)
+        {
+            var mat=Image(Stretch("Original gameplay mat",parent),Color.white,true);
+            mat.sprite=oldMat.sprite;
+            mat.type=oldMat.type;
+        }
+        var rect=(RectTransform)reference;
+        var ticket=Rect("Printed Classico",parent,0,0,rect.sizeDelta.x,rect.sizeDelta.y);
+        ticket.localRotation=reference.localRotation;
+        var shadowRef=oldShadow.rectTransform;
+        var shadow=Image(Rect("Contact shadow",ticket,-2,-15,shadowRef.rect.width,shadowRef.rect.height),
+            oldShadow.color,false);
+        shadow.sprite=oldShadow.sprite;
+        var print=Undo.AddComponent<RawImage>(Stretch("Classico artwork",ticket).gameObject);
+        print.texture=oldPrint.texture;
+        print.uvRect=oldPrint.uvRect;
+        print.raycastTarget=false;
+        return ticket;
+    }
+
+    private static TMP_Text Print(string name,Transform parent,float x,float y,float w,float h,float size,
+        string content,TMP_FontAsset font,bool strong=true)
+    {
+        var label=Label(name,parent,x,y,w,h,size,content,font,Ink);
+        label.fontStyle=strong?FontStyles.Bold:FontStyles.Normal;
+        label.characterSpacing=strong?1.1f:0f;
+        return label;
+    }
+
+    private static Button FoilCell(string name,Transform parent,float x,float y,float w,float h,
+        Sprite frame,RawImage sharedFoil)
     {
         var r=Rect(name,parent,x,y,w,h);
-        var img=Image(r,panel,true);
+        var img=Image(r,new Color(.63f,.44f,.30f),true);
+        img.sprite=frame;
+        var frameType=frame!=null && frame.border.sqrMagnitude>0 ? UnityEngine.UI.Image.Type.Sliced : UnityEngine.UI.Image.Type.Simple;
+        img.type=frameType;
+        var center=Stretch("Classico silver foil",r);
+        center.offsetMin=new Vector2(8,8);
+        center.offsetMax=new Vector2(-8,-8);
+        var foil=Undo.AddComponent<RawImage>(center.gameObject);
+        foil.texture=sharedFoil.texture;
+        foil.material=sharedFoil.material;
+        foil.raycastTarget=false;
         var button=Undo.AddComponent<Button>(r.gameObject);
-        button.targetGraphic=img;
+        button.targetGraphic=foil;
         var colors=button.colors;
         colors.highlightedColor=new Color(1f,1f,.88f);
-        colors.pressedColor=new Color(.8f,.75f,.63f);
-        colors.selectedColor=new Color(1f,.89f,.7f);
+        colors.pressedColor=new Color(.83f,.77f,.64f);
+        colors.selectedColor=new Color(1f,.94f,.79f);
+        colors.disabledColor=new Color(.84f,.78f,.69f,1f);
         button.colors=colors;
-        var outline=Undo.AddComponent<Outline>(r.gameObject);
-        outline.effectColor=Edge;
-        outline.effectDistance=new Vector2(2,-2);
-        label=Label("Label",r,0,0,w-16,h-4,size,text,font,ink);
         return button;
     }
 }
