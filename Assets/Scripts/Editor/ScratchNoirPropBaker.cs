@@ -52,6 +52,109 @@ internal static class ScratchNoirPropBaker
         AssetDatabase.SaveAssets();
     }
 
+    [MenuItem("Tools/Scratch to Riches/Main Menu Prototype/10 - Bake ashtray and parquet")]
+    private static void BakeForeground()
+    {
+        if (EditorApplication.isPlayingOrWillChangePlaymode || !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+        var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+        var intro = Array.Find(scene.GetRootGameObjects(), go => go.name == "Main Menu Prototype");
+        var room = intro != null ? intro.transform.Find("Dark room") : null;
+        var shader = Shader.Find("Scratchaholic/Prototype CRT Surface");
+        if (room == null || shader == null) throw new InvalidOperationException("Missing authored room or shader.");
+        BakeSmokingSet(room, shader);
+        BakeParquet(room, shader);
+        EditorSceneManager.MarkSceneDirty(scene);
+        EditorSceneManager.SaveScene(scene);
+        AssetDatabase.SaveAssets();
+    }
+
+    private static void BakeParquet(Transform room, Shader shader)
+    {
+        var floor = room.Find("Floor");
+        if (floor == null) throw new InvalidOperationException("Missing floor.");
+        var walnut = MaterialAsset("Floor with baked prop contact",shader,24,new Color(.105f,.068f,.043f));
+        walnut.SetVector("_PropContact",new Vector4(2.35f,.25f,.91f,.86f));
+        EditorUtility.SetDirty(walnut);
+        floor.GetComponent<MeshRenderer>().sharedMaterial = walnut;
+    }
+
+    private static void BakeSmokingSet(Transform room, Shader shader)
+    {
+        var set = room.Find("Ashtray and cigar");
+        if (set == null) throw new InvalidOperationException("Missing foreground smoking set.");
+        var glaze=MaterialAsset("Glazed tobacco-brown ceramic",shader,30,new Color(.225f,.151f,.09f));
+        var wrapper=MaterialAsset("Cigar rolled tobacco leaf",shader,38,new Color(.245f,.102f,.042f));
+        var label=MaterialAsset("Cigar embossed paper and foil",shader,39,new Color(.67f,.381f,.104f));
+        var ash=MaterialAsset("Cigar compact ash",shader,40,new Color(.194f,.177f,.146f));
+        var coal=MaterialAsset("Cigar recessed live coal",shader,41,new Color(.93f,.25f,.035f));
+        var rotation=Quaternion.Euler(0,90,0);
+        void Replace(string name, Mesh mesh, Material material, Quaternion orientation)
+        {
+            var item=set.Find(name);
+            if (item == null) throw new InvalidOperationException("Missing " + name);
+            item.localScale=Vector3.one;
+            item.localRotation=orientation;
+            // Keep the original local position. The smoke references the live coal transform.
+            Assign(item,MeshAsset("Foreground "+name,mesh),material);
+        }
+        // Bowl profile: underside foot, rolled rim, deep glazed well. Two cigar saddles
+        // are cut into the same continuous mesh instead of being stuck onto its edge.
+        Replace("Ceramic ashtray", Revolved(
+            new[]{new Vector3(.001f,.014f,0),new Vector3(.138f,.014f,0),new Vector3(.169f,.016f,0),
+            new Vector3(.194f,.025f,0),new Vector3(.254f,.041f,0),new Vector3(.283f,.072f,0),
+            new Vector3(.302f,.115f,0),new Vector3(.299f,.158f,1),new Vector3(.275f,.171f,1),
+            new Vector3(.252f,.162f,1),new Vector3(.241f,.125f,.49f),new Vector3(.202f,.071f,0),
+            new Vector3(.134f,.046f,0),new Vector3(.001f,.045f,0)}, true, 0),glaze,Quaternion.identity);
+        Replace("Cigar body",Revolved(new[]{new Vector3(.026f,-.235f,0),new Vector3(.037f,-.224f,0),
+            new Vector3(.039f,-.131f,0),new Vector3(.040f,-.011f,0),new Vector3(.038f,.099f,0),
+            new Vector3(.036f,.194f,0),new Vector3(.033f,.221f,0),new Vector3(.020f,.234f,0),
+            new Vector3(.001f,.236f,0)},false,.026f),wrapper,rotation);
+        Replace("Cigar band",Revolved(new[]{new Vector3(.0392f,-.026f,0),new Vector3(.0398f,-.021f,0),
+            new Vector3(.0395f,.020f,0),new Vector3(.0388f,.026f,0)},false,.006f),label,rotation);
+        Replace("Ash tip",Revolved(new[]{new Vector3(.027f,-.027f,0),new Vector3(.033f,-.021f,0),
+            new Vector3(.036f,-.006f,0),new Vector3(.038f,.014f,0),new Vector3(.037f,.022f,0)},false,.118f),
+            ash,rotation);
+        Replace("Smouldering ember",Revolved(new[]{new Vector3(.001f,-.0046f,0),new Vector3(.021f,-.0043f,0),
+            new Vector3(.026f,-.002f,0),new Vector3(.025f,.004f,0)},false,.086f),coal,rotation);
+    }
+
+    private static Mesh Revolved(Vector3[] profile, bool bowl, float irregularity)
+    {
+        const int steps=96;
+        var vertices=new List<Vector3>(profile.Length*(steps+1));
+        var uv=new List<Vector2>(vertices.Capacity);
+        var indices=new List<int>((profile.Length-1)*steps*6);
+        for(int ring=0;ring<profile.Length;ring++)
+        {
+            var section=profile[ring];
+            float along=(float)ring/(profile.Length-1);
+            for(int j=0;j<=steps;j++)
+            {
+                float a=j*(Mathf.PI*2f/steps), c=Mathf.Cos(a), s=Mathf.Sin(a);
+                float ripple=1+irregularity*(.57f*Mathf.Sin(7*a+ring*.8f)+.43f*Mathf.Cos(13*a-ring*.61f));
+                float r=section.x*ripple, depth=section.y;
+                if(bowl) depth-=section.z*.067f*Mathf.Pow(Mathf.Abs(c),34);
+                else depth+=irregularity*.047f*Mathf.Sin(5*a+ring*.6f);
+                vertices.Add(bowl?new Vector3(r*c,depth,r*s*.86f):new Vector3(r*c,r*s,depth));
+                uv.Add(new Vector2((float)j/steps,along));
+                if(ring==0 || j==0) continue;
+                int d=ring*(steps+1)+j, c0=d-1, b=d-(steps+1), a0=b-1;
+                if(!bowl) {indices.Add(a0);indices.Add(b);indices.Add(d);indices.Add(a0);indices.Add(d);indices.Add(c0);}
+                else {indices.Add(a0);indices.Add(d);indices.Add(b);indices.Add(a0);indices.Add(c0);indices.Add(d);}
+            }
+        }
+        var mesh=new Mesh();
+        mesh.SetVertices(vertices); mesh.SetUVs(0,uv); mesh.SetTriangles(indices,0); mesh.RecalculateNormals();
+        var normals=mesh.normals;
+        for(int k=0;k<profile.Length;k++)
+        {
+            int edge=k*(steps+1);
+            normals[edge]=normals[edge+steps]=(normals[edge]+normals[edge+steps]).normalized;
+        }
+        mesh.normals=normals; mesh.RecalculateBounds();
+        return mesh;
+    }
+
     private static void BakeCarpet(Transform room, Shader shader)
     {
         const float width=7.20f,length=5.1f,runnerZ=-.45f;
@@ -187,12 +290,12 @@ internal static class ScratchNoirPropBaker
         var faceplate = MaterialAsset("Smoked brushed CRT fascia",shader,25,new Color(.239f,.221f,.182f));
         var trimMetal=MaterialAsset("CRT muted nickel trim",shader,28,new Color(.36f,.345f,.313f));
         var knurled=MaterialAsset("Fluted charcoal knobs",shader,29,new Color(.25f,.230f,.195f));
-        var ceramic=MaterialAsset("Glazed tobacco-brown ceramic",shader,30,new Color(.183f,.126f,.079f));
-        var ground = MaterialAsset("Floor with baked prop contact",shader,24,new Color(.045f,.047f,.042f));
+
+
         var ink = MaterialAsset("Warm grey control markings",shader,0,new Color(.43f,.39f,.31f));
         const float footX=2.35f,footZ=.91f,tableZ=.25f;
-        ground.SetVector("_PropContact",new Vector4(footX,tableZ,footZ,.86f));
-        EditorUtility.SetDirty(ground);
+
+
 
         var plaster = MaterialAsset("Noir plaster with soft falloff",shader,26,new Color(.185f,.145f,.128f));
         var wallWood = MaterialAsset("Noir lower wall and trim",shader,27,new Color(.174f,.123f,.083f));
@@ -246,8 +349,10 @@ internal static class ScratchNoirPropBaker
         {
             floor.localPosition = new Vector3(0,-1.34f,-12.3f);
             floor.localScale = new Vector3(24f,.15f,32f);
-            floor.GetComponent<MeshRenderer>().sharedMaterial = ground;
+
         }
+
+        BakeParquet(room, shader);
 
         var longRail = MeshAsset("Long apron", SoftBlock(4.41f,.235f,.14f,.035f));
         var sideRail = MeshAsset("Side apron", SoftBlock(.14f,.235f,1.50f,.035f));
@@ -277,8 +382,8 @@ internal static class ScratchNoirPropBaker
             throw new InvalidOperationException("Missing authored cigar or intro controller.");
         ashtray.localPosition = new Vector3(-1.51f,.5f,-1.16f);
         ashtray.localRotation = Quaternion.Euler(0,-145f,0);
-        var bowl=ashtray.Find("Ceramic ashtray");
-        if(bowl!=null) bowl.GetComponent<MeshRenderer>().sharedMaterial=ceramic;
+        BakeSmokingSet(room, shader);
+
         director.airCurrent = new Vector2(.175f,-.062f);
         Vector3 glassCentre = director.screenCentre.position;
         director.lampPosition = new Vector3(glassCentre.x,5.65f,-2.05f);

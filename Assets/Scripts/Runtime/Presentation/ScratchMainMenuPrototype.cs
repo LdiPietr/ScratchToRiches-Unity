@@ -127,8 +127,8 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
     [Range(0f, 1f)] public float zoomCrossfade = .65f;
     [Range(0f, 1f)] public float crtFlashIntensity = .64f;
     [Header("Cinematic finish")]
-    [Range(0f, .5f)] public float vignetteStrength = .18f;
-    [Range(0f, .1f)] public float filmGrain = .061f;
+    [Range(0f, .5f)] public float vignetteStrength = .23f;
+    [Range(0f, .1f)] public float filmGrain = .095f;
     public float screenWidth = 2.94f, screenHeight = 2.16f;
     public Phase Current { get; private set; }
 

@@ -223,7 +223,7 @@ Shader "Scratchaholic/Prototype CRT Surface"
                     // quiet print falloff and a few soft dust flecks. No scanlines.
                     float frame=fmod(floor(cinema.w*24.0),4096.0);
                     float2 seed=frame*float2(11.0,17.0);
-                    float2 sampleAt=uv*float2(1260.0,709.0);
+                    float2 sampleAt=uv*float2(1040.0,585.0);
                     float fine=hash(floor(sampleAt)+seed);
                     float stock=noise(sampleAt*.43-seed*.77);
                     float grain=(.72*fine+.28*stock-.5)*2.0;
@@ -231,11 +231,18 @@ Shader "Scratchaholic/Prototype CRT Surface"
                     float grainOpacity=abs(grain)*cinema.y*(1-.52*edge);
                     float2 dustAt=uv*float2(125.0,71.0)+seed*.21;
                     float dustCell=hash(floor(dustAt)+seed.yx);
-                    float dust=step(.9994,dustCell)*(1-smoothstep(.035,.13,length((frac(dustAt)-.5)*float2(1.5,.75))));
+                    float dust=step(.9988,dustCell)*(1-smoothstep(.035,.13,length((frac(dustAt)-.5)*float2(1.5,.75))));
+                    // Rare, short emulsion abrasion near the margin; never a recurring scanline.
+                    float reel=floor(frame*.19);
+                    float abrasionX=lerp(.045,.15,hash(float2(reel,11.0)));
+                    float abrasionY=hash(float2(4.0,reel));
+                    float abrasion=step(.975,hash(float2(reel,27.0)))*
+                        (1-smoothstep(.00022,.00074,abs(uv.x-abrasionX+(uv.y-.5)*.004)))*
+                        (1-smoothstep(.018,.083,abs(uv.y-abrasionY)));
                     float vignette=edge*cinema.x;
-                    float opacityFilm=saturate(vignette+grainOpacity+dust*.040)*cinema.z;
-                    float3 printWhite=float3(.31,.28,.238);
-                    float3 flecks=printWhite*(max(0,grain)*cinema.y*(1-.73*edge)+dust*.030);
+                    float opacityFilm=saturate(vignette+grainOpacity+dust*.062+abrasion*.26)*cinema.z;
+                    float3 printWhite=float3(.32,.288,.245);
+                    float3 flecks=printWhite*(max(0,grain)*cinema.y*(1-.73*edge)+dust*.053+abrasion*.17);
                     float3 printShadow=float3(.016,.017,.017)*vignette;
                     float fade=saturate(_ScratchIntroHandoff);
                     float opacity=fade+opacityFilm*(1-fade);
@@ -379,6 +386,43 @@ Shader "Scratchaholic/Prototype CRT Surface"
                     tone=lerp(tone,lerp(tone*.84,float3(.082,.069,.055),ink),imageArea);
                     return fixed4(tone*(.20+cone*.085)*float3(1,.93,.84)*lighting.x,1);
                 }
+                if(_Mode>=37.5 && _Mode<41.5) {
+                    float3 n=normalize(i.normal);
+                    float3 v=normalize(_WorldSpaceCameraPos-i.world);
+                    float spot=saturate(dot(n,l)*.61+.39);
+                    // Local bounce from the tabletop separates the materials, not the whole scene.
+                    float wash=.24+spot*.14+cone*(.26+spot*.47);
+                    float glint=pow(saturate(dot(n,normalize(l+v))),23)*(.07+cone*.13);
+                    float2 at=uv*float2(1,1);
+                    float3 tone=_Color.rgb;
+                    if(_Mode<38.5) {
+                        float seam=abs(frac(at.x-at.y*1.52+.13*noise(at*22))-.5);
+                        float veinWave=sin(at.y*148+at.x*12+4*noise(at*float2(8,19)));
+                        float veins=smoothstep(.78,.97,veinWave)*(.4+.6*noise(at*28));
+                        tone*=.79+.31*noise(at*float2(42,19))+.13*noise(at*148)
+                            -.20*smoothstep(.463,.494,seam)-.16*veins;
+                        glint*=.19;
+                    } else if(_Mode<39.5) {
+                        float ridge=smoothstep(.024,.043,abs(abs(at.y-.5)-.35));
+                        float foil=1-ridge;
+                        float crest=1-smoothstep(.22,.31,length(float2(abs(frac(at.x*2)-.5),at.y-.5)*float2(1.46,1.10)));
+                        float engraving=.56+.44*sin(205*at.x+45*at.y);
+                        tone=lerp(float3(.29,.036,.027),_Color.rgb,saturate(foil+crest*.64));
+                        tone*=.80+.20*engraving;
+                        glint*=.35+foil*.9+crest*.39;
+                    } else if(_Mode<40.5) {
+                        float flake=noise(at*float2(115,43));
+                        float crust=.67+.35*flake+.19*noise(at*float2(29,15));
+                        tone*=crust*(.86+.14*cos(at.y*41+flake*3.1));
+                        glint=0;
+                    } else {
+                        float crack=noise(at*float2(46,27));
+                        float pores=smoothstep(.34,.77,crack);
+                        float heart=(.20+.80*pores)*(.94+.06*sin(fx.x*4.4+crack*3.0));
+                        return fixed4(lerp(float3(.061,.026,.013),tone*.69,heart)*smoothstep(.09,.45,lighting.x),1);
+                    }
+                    return fixed4((tone*wash+glint*float3(.86,.64,.36))*lighting.x,1);
+                }
                 if(_Mode<.5 || (_Mode>=20.5 && _Mode<30.5)) {
                     float3 n=normalize(i.normal);
                     float3 v=normalize(_WorldSpaceCameraPos-i.world);
@@ -420,12 +464,28 @@ Shader "Scratchaholic/Prototype CRT Surface"
                         float under=exp(-dot(rel/float2(2.22,1.10),rel/float2(2.22,1.10))*1.65)*.32;
                         float contact=exp(-dot(feet,feet)*1.75)*_PropContact.w;
                         float occlusion=1-saturate(under+contact);
-                        float plank=abs(frac(i.world.x*1.35+.17)-.5);
-                        float join=smoothstep(.472,.497,plank);
-                        baseTone*=.90+.17*noise(float2(floor(i.world.x*1.35+.17),i.world.z*.41))-.13*join;
+                        // Chevron parquet in world units: alternate grain direction with the cuts.
+                        float2 xy=i.world.xz+float2(.37,.08);
+                        float lane=floor(xy.x/.94);
+                        float across=frac(xy.x/.94);
+                        float mirrored=lerp(across,1-across,step(.5,frac(lane*.5)));
+                        float along=(xy.y+mirrored*.79)/.49;
+                        float2 plank=float2(lane,floor(along));
+                        float edgeLong=min(frac(along),1-frac(along));
+                        float edgeEnd=min(across,1-across);
+                        float seamLong=1-smoothstep(.008,.028,edgeLong);
+                        float seamEnd=1-smoothstep(.006,.018,edgeEnd);
+                        float plankTone=hash(plank+float2(5.7,13));
+                        float broad=noise(float2(mirrored*2.7,along*17)+plankTone*71);
+                        float pore=noise(float2(mirrored*16,along*151));
+                        float curl=sin(along*86+mirrored*4.7+3.1*broad);
+                        float join=max(seamLong,seamEnd);
+                        baseTone*=(.73+.33*plankTone+.17*broad+.06*pore+.04*curl)*(1-join*.72);
                         float rearBounce=exp(-dot((i.world.xz-float2(0,2.55))/float2(5.5,2.6),(i.world.xz-float2(0,2.55))/float2(5.5,2.6)));
                         float rebound=floorRebound(i.world.xz,lampData.xyz,targetData.xyz);
-                        lit+=rearBounce*.075+rebound*.154;
+                        float spill=exp(-dot((i.world.xz-float2(-.37,-2.62))/float2(4.8,5.5),(i.world.xz-float2(-.37,-2.62))/float2(4.8,5.5)));
+                        lit+=rearBounce*.092+rebound*.172+spill*.135*(.85+.22*plankTone);
+                        spec+=spill*.019*pow(1-saturate(abs(dot(n,v))),4)*(1-join);
                         lit*=occlusion;
                         spec*=occlusion;
                         rim*=occlusion;
@@ -471,10 +531,15 @@ Shader "Scratchaholic/Prototype CRT Surface"
                     {
                         float3 eye=normalize(l+v);
                         float reflected=pow(saturate(dot(n,eye)),17);
-                        float glaze=noise(i.world.xz*32.0)-.5;
-                        baseTone*=.87+.20*glaze;
-                        spec+=cone*(reflected*.125+.009)*lighting.y;
-                        rim*=1.33;
+                        float glaze=noise(i.world.xz*41.0)-.5;
+                        float rimRing=smoothstep(.02,.089,uv.y)*(1-smoothstep(.115,.23,abs(uv.y-.57)));
+                        float clayFoot=1-smoothstep(.026,.154,uv.y);
+                        baseTone*=.80+.16*glaze+.17*rimRing;
+                        baseTone=lerp(baseTone,float3(.17,.101,.052),clayFoot*.43);
+                        float copperEdge=exp(-pow((uv.y-.58)*21,2.0));
+                        lit+=.12+.05*rimRing;
+                        spec+=cone*(reflected*.20+.018*rimRing)*lighting.y+.024*copperEdge;
+                        rim*=1.52;
                     }
                     // Warm reflection off the tabletop, confined to the actual right-hand control bay.
                     float2 keyBounce=(i.world.xy-float2(1.60,1.46))/float2(.43,1.18);
