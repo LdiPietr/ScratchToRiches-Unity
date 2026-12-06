@@ -34,9 +34,8 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
     [Range(0f, .5f)] public float ambientIntensity = .022f;
     [Header("Classic warm noir lighting")]
     public Color lampTint = new Color(1f, .85f, .67f, 1f);
-    [Range(0f, .3f)] public float lampInstability = .29f;
+    [Range(0f, .18f)] public float lampInstability = .18f;
     [Range(.05f, 1f)] public float lampBreathingFrequency = .18f;
-    [Range(0f, .3f)] public float lampDropDepth = .075f;
     [Range(.01f, .2f)] public float shadowFloor = .065f;
     [Range(0f, 2f)] public float smokeHighlight = 1.35f;
     [Range(0f, 1f)] public float foregroundSideLight = .55f;
@@ -266,15 +265,15 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
 
     private float LampModulation(float clock)
     {
-        // A bad ballast never goes still. Slow overlapping rhythms keep the dips
-        // visible without a hard on/off or a high-frequency strobe.
-        float drift = Mathf.Sin(clock * 2f * Mathf.PI * lampBreathingFrequency) * .58f;
-        float main = .5f + .5f * Mathf.Sin(clock * 2f * Mathf.PI * .83f + drift + .37f);
-        float flutter = .5f + .5f * Mathf.Sin(clock * 2f * Mathf.PI * 1.31f + 1.6f - drift * .52f);
-        float uneven = Mathf.PerlinNoise(clock * 1.20f + 7.12f, 8.31f);
-        float sag = Mathf.Max(Mathf.Exp(-Mathf.Pow((clock - .77f) / .16f, 2f)),
-            Mathf.Exp(-Mathf.Pow((clock - 1.69f) / .20f, 2f)));
-        return Mathf.Clamp(1f - lampInstability * (.72f*main + .17f*flutter + .11f*uneven) - lampDropDepth*sag, .63f, 1f);
+        // Suggest an unstable ballast through a shallow, non-periodic shimmer,
+        // not literal mains-frequency flashing or a lamp that cuts out.
+        float activity = Mathf.PerlinNoise(clock * lampBreathingFrequency + 5.41f, 4.83f);
+        float envelope = Mathf.Lerp(.50f, 1f, activity);
+        float irregular = Mathf.Clamp01(Mathf.PerlinNoise(clock * 5.2f + 13.42f, 3.19f));
+        float texture = Mathf.Clamp01(Mathf.PerlinNoise(clock * 9.1f + 2.73f, 6.37f));
+        float grain = .70f * irregular + .30f * texture;
+        float instability = Mathf.Clamp(lampInstability, 0f, .18f);
+        return .96f + instability * envelope * (grain - .58f);
     }
 
     private float LampVariation(float from, float to)
@@ -904,9 +903,9 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
         Check("CHIAROSCURO_CONFIGURED", ambientIntensity <= .03f && lightIntensity >= 1.1f && smokeHighlight > .5f && foregroundSideLight > .1f && smokeExtinction < .21f);
         float flickerStart=LampVariation(2.8f,5.15f), flickerMiddle=LampVariation(5.15f,7.5f),
             flickerStandby=LampVariation(7.5f,11.0f);
-        Check("LAMP_CONTINUOUS_FLICKER", minLampModulation >= .68f && maxLampModulation <= 1f &&
-            Mathf.Min(flickerStart,Mathf.Min(flickerMiddle,flickerStandby)) >= .16f &&
-            maxLampModulation-minLampModulation <= .31f);
+        Check("LAMP_CONTINUOUS_FLICKER", minLampModulation >= .85f && maxLampModulation <= 1f &&
+            Mathf.Min(flickerStart,Mathf.Min(flickerMiddle,flickerStandby)) >= .025f &&
+            maxLampModulation-minLampModulation <= .13f);
         report.Add($"LAMP variation reveal/walk/standby: {flickerStart:F3} / {flickerMiddle:F3} / {flickerStandby:F3}");
         report.Add("LAMP modulation min/max: " + minLampModulation.ToString("F3") + " / " + maxLampModulation.ToString("F3"));
         Check("STANDING_BREATH", breathingFrequency <= .001f || breathingOffset.sqrMagnitude < .000001f || maxBreathingOffset > .001f);
@@ -954,7 +953,7 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
         int fails = report.FindAll(s => s.StartsWith("FAIL")).Count;
         report.Add("TOTAL: " + report.FindAll(s => s.StartsWith("PASS")).Count + " PASS, " + fails + " FAIL");
         report.Add("Resolution: " + Screen.width + "x" + Screen.height);
-        report.Add("Intro: black=" + blackSeconds + "; fade=" + lightFadeSeconds + "; hold=" + revealHoldSeconds + "; distance=" + approachDistance + "; approach=" + approachSeconds + "; intensity=" + lightIntensity + "; smoke=" + smokeDensity + "; stepsHz=" + walkingFrequency + "; ambient=" + ambientIntensity + "; beam=" + beamIntensity + "; haze=" + hazeDensity + "; dust=" + dustIntensity + "; breathingHz=" + breathingFrequency + "; vignette=" + vignetteStrength + "; grain=" + filmGrain + "; smokeInBeam=" + smokeInBeam + "; beamIrregularity=" + beamIrregularity + "; dustSize=" + dustSize + "; dustPopulation=" + dustPopulation + "; dustScreenClear=" + dustScreenClear + "; atmosphereEdgeFeather=" + atmosphereEdgeFeather + "; foregroundMist=" + foregroundMist + "; approachDelay=" + approachStartDelay + "; roomSmoke=" + roomSmokeDensity + "; upperSmoke=" + upperSmokeAccumulation + "; lampSwing=" + lampSwingSeconds + "; walkingRamp=" + walkingRampIn + "; sourceStrength=" + smokeSourceStrength + "; instability=" + lampInstability + "; sag=" + lampDropDepth + "; shadowFloor=" + shadowFloor + "; smokeHighlight=" + smokeHighlight + "; foregroundSideLight=" + foregroundSideLight + "; smokeExtinction=" + smokeExtinction + "; keyEdgeHighlight=" + keyEdgeHighlight);
+        report.Add("Intro: black=" + blackSeconds + "; fade=" + lightFadeSeconds + "; hold=" + revealHoldSeconds + "; distance=" + approachDistance + "; approach=" + approachSeconds + "; intensity=" + lightIntensity + "; smoke=" + smokeDensity + "; stepsHz=" + walkingFrequency + "; ambient=" + ambientIntensity + "; beam=" + beamIntensity + "; haze=" + hazeDensity + "; dust=" + dustIntensity + "; breathingHz=" + breathingFrequency + "; vignette=" + vignetteStrength + "; grain=" + filmGrain + "; smokeInBeam=" + smokeInBeam + "; beamIrregularity=" + beamIrregularity + "; dustSize=" + dustSize + "; dustPopulation=" + dustPopulation + "; dustScreenClear=" + dustScreenClear + "; atmosphereEdgeFeather=" + atmosphereEdgeFeather + "; foregroundMist=" + foregroundMist + "; approachDelay=" + approachStartDelay + "; roomSmoke=" + roomSmokeDensity + "; upperSmoke=" + upperSmokeAccumulation + "; lampSwing=" + lampSwingSeconds + "; walkingRamp=" + walkingRampIn + "; sourceStrength=" + smokeSourceStrength + "; instability=" + lampInstability + "; shadowFloor=" + shadowFloor + "; smokeHighlight=" + smokeHighlight + "; foregroundSideLight=" + foregroundSideLight + "; smokeExtinction=" + smokeExtinction + "; keyEdgeHighlight=" + keyEdgeHighlight);
         File.WriteAllLines(Path.Combine(folder, "report.txt"), report);
         Debug.Log("Main Menu prototype QA: " + folder + " | " + report[report.Count - 3]);
 #if UNITY_EDITOR

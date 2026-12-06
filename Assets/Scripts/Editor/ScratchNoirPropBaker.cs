@@ -101,36 +101,49 @@ internal static class ScratchNoirPropBaker
         Block("low ceiling",new Vector3(0,7.62f,-10.65f),new Vector3(16.2f,.29f,28.3f),plaster,.07f);
         Block("rear cornice",new Vector3(0,7.32f,3.30f),new Vector3(16.0f,.26f,.26f),timber,.041f);
 
-        const float doorX=-4.92f, doorZ=3.14f;
-        Block("deep service door surround",new Vector3(doorX,1.01f,doorZ),new Vector3(2.31f,4.52f,.14f),dark,.038f);
-        Block("solid service door",new Vector3(doorX,.96f,doorZ-.075f),new Vector3(1.95f,4.32f,.11f),timber,.037f);
+        // Tabletop to floor is 1.75 scene units (~47 cm). Use that scale for both openings.
+        const float floorY=-1.25f, doorX=-4.92f, doorZ=3.14f;
+        const float doorWidth=2.83f, doorHeight=7.52f, doorJamb=.17f;
+        const float doorHead=floorY+doorHeight;
+        float doorMiddle=floorY+doorHeight*.5f;
+        Block("deep service door surround",new Vector3(doorX,doorMiddle+.09f,doorZ),
+            new Vector3(doorWidth+doorJamb*2f,doorHeight+.18f,.14f),dark,.038f);
+        Block("solid service door",new Vector3(doorX,doorMiddle,doorZ-.075f),
+            new Vector3(doorWidth,doorHeight,.11f),timber,.037f);
         foreach (float dir in new[]{-1f,1f})
         {
             string side=dir<0?"left":"right";
-            Block("door "+side+" jamb",new Vector3(doorX+dir*1.07f,1.02f,doorZ-.095f),
-                new Vector3(.14f,4.52f,.18f),timber,.027f);
-            Block("door "+side+" vertical lip",new Vector3(doorX+dir*.785f,.98f,doorZ-.148f),
-                new Vector3(.041f,3.86f,.05f),iron,.009f);
+            Block("door "+side+" jamb",new Vector3(doorX+dir*(doorWidth+doorJamb)*.5f,doorMiddle,doorZ-.095f),
+                new Vector3(doorJamb,doorHeight,.18f),timber,.027f);
+            Block("door "+side+" vertical lip",new Vector3(doorX+dir*(doorWidth*.5f-.19f),doorMiddle,doorZ-.148f),
+                new Vector3(.041f,doorHeight-.55f,.05f),iron,.009f);
         }
-        Block("door lintel",new Vector3(doorX,3.27f,doorZ-.095f),new Vector3(2.28f,.17f,.18f),timber,.028f);
-        Block("door kick plate",new Vector3(doorX,-.990f,doorZ-.144f),new Vector3(1.57f,.29f,.038f),iron,.020f);
-        Block("rectangular door push plate",new Vector3(doorX+.66f,.86f,doorZ-.166f),new Vector3(.16f,.53f,.036f),iron,.011f);
-        Block("handle and latch",new Vector3(doorX+.55f,.86f,doorZ-.222f),new Vector3(.32f,.067f,.11f),iron,.022f);
+        Block("door lintel",new Vector3(doorX,doorHead+.09f,doorZ-.095f),
+            new Vector3(doorWidth+doorJamb*2f,.18f,.18f),timber,.028f);
+        Block("door kick plate",new Vector3(doorX,floorY+.38f,doorZ-.144f),new Vector3(2.40f,.43f,.038f),iron,.020f);
+        const float handleY=floorY+3.68f;
+        Block("rectangular door push plate",new Vector3(doorX+1.11f,handleY,doorZ-.166f),new Vector3(.16f,.53f,.036f),iron,.011f);
+        Block("handle and latch",new Vector3(doorX+.99f,handleY,doorZ-.222f),new Vector3(.32f,.067f,.11f),iron,.022f);
 
-        const float windowX=5.28f, windowY=4.05f;
-        Block("frosted window deep casing",new Vector3(windowX,windowY,3.23f),new Vector3(3.12f,2.52f,.22f),dark,.057f);
-        Block("frosted window recessed panes",new Vector3(windowX,windowY,3.102f),new Vector3(2.82f,2.23f,.050f),glass,.024f);
+        const float windowX=5.28f, sillY=floorY+3.53f, windowWidth=3.08f, windowHeight=3.77f;
+        const float windowY=sillY+windowHeight*.5f, windowFrame=.16f;
+        Block("frosted window deep casing",new Vector3(windowX,windowY,3.23f),
+            new Vector3(windowWidth+2f*windowFrame,windowHeight+2f*windowFrame,.22f),dark,.057f);
+        Block("frosted window recessed panes",new Vector3(windowX,windowY,3.102f),
+            new Vector3(windowWidth,windowHeight,.050f),glass,.024f);
         foreach(float dir in new[]{-1f,1f})
         {
-            string side=dir<0?"lower":"upper";
-            Block("window "+side+" trim",new Vector3(windowX,windowY+dir*1.125f,3.035f),
-                new Vector3(3.03f,.14f,.22f),timber,.023f);
-            Block("window "+side+" post",new Vector3(windowX+dir*1.43f,windowY,3.035f),
-                new Vector3(.14f,2.25f,.22f),timber,.022f);
+            Block("window "+(dir<0?"lower":"upper")+" trim",
+                new Vector3(windowX,windowY+dir*(windowHeight+windowFrame)*.5f,3.035f),
+                new Vector3(windowWidth+2f*windowFrame,windowFrame,.22f),timber,.023f);
+            Block("window "+(dir<0?"lower":"upper")+" post",
+                new Vector3(windowX+dir*(windowWidth+windowFrame)*.5f,windowY,3.035f),
+                new Vector3(windowFrame,windowHeight,.22f),timber,.022f);
         }
-        Block("window centre muntin",new Vector3(windowX,windowY,3.025f),new Vector3(.095f,2.24f,.17f),timber);
-        Block("window horizontal muntin",new Vector3(windowX,windowY-.17f,3.023f),new Vector3(2.83f,.093f,.17f),timber);
-        Block("worn timber window sill",new Vector3(windowX,windowY-1.23f,2.97f),new Vector3(3.29f,.13f,.46f),timber,.028f);
+        Block("window centre muntin",new Vector3(windowX,windowY,3.025f),new Vector3(.095f,windowHeight,.17f),timber);
+        Block("window horizontal muntin",new Vector3(windowX,windowY-.11f,3.023f),new Vector3(windowWidth,.093f,.17f),timber);
+        Block("worn timber window sill",new Vector3(windowX,sillY-windowFrame-.065f,2.97f),
+            new Vector3(windowWidth+.50f,.13f,.46f),timber,.028f);
         Block("low register dark well",new Vector3(5.58f,-.5f,3.12f),new Vector3(1.83f,.82f,.16f),dark,.035f);
         for(int i=0;i<6;i++)
             Block("vent slat "+i,new Vector3(5.58f,-.782f+i*.108f,3.002f),new Vector3(1.66f,.034f,.07f),iron,.007f);
@@ -258,8 +271,7 @@ internal static class ScratchNoirPropBaker
         Vector3 glassCentre = director.screenCentre.position;
         director.lampPosition = new Vector3(glassCentre.x,5.65f,-2.05f);
         director.lampTarget = glassCentre;
-        director.lampInstability=.29f;
-        director.lampDropDepth=.075f;
+        director.lampInstability=.18f;
         // The beam begins at a tangible overhead fixture, not at a free-floating apex.
         var fixture=ReplaceGeneratedGroup(room,"Overhead practical - baked");
         Vector3 lightMouth=room.InverseTransformPoint(director.lampPosition);
