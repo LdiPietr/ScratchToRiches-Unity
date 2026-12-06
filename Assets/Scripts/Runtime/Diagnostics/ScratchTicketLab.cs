@@ -1,3 +1,4 @@
+#if UNITY_EDITOR
 using System.Collections;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -290,3 +291,4 @@ public sealed partial class ScratchTicketLab : MonoBehaviour
         GUI.matrix = previous;
     }
 }
+#endif

@@ -20,15 +20,7 @@ public sealed partial class ScratchSkillTreeUI : MonoBehaviour
 
     // Keep old scene references serialized but inactive. Branch navigation and
     // pagination have been replaced with one 90-node authored map.
-    [Header("Legacy authored controls (inactive in map mode)")]
-    [SerializeField] private Button[] branchButtons = new Button[5];
-    [SerializeField] private TMP_Text[] branchLabels = new TMP_Text[5];
-    [SerializeField] private Image[] branchIcons = new Image[5];
-    [SerializeField] private Button[] nodeButtons = new Button[8];
-    [SerializeField] private TMP_Text[] nodeLabels = new TMP_Text[8];
-    [SerializeField] private Image[] nodeIcons = new Image[8];
-    [SerializeField] private Button previousPageButton;
-    [SerializeField] private Button nextPageButton;
+    [Header("Available skill status")]
     [SerializeField] private TMP_Text pageLabel;
 
     [Header("Fixed hover information panel")]
@@ -208,12 +200,8 @@ public sealed partial class ScratchSkillTreeUI : MonoBehaviour
 
     // Compatibility APIs for legacy editor tools; no page or tab changes.
     public int BranchIndex => branchIndex;
-    public int PageIndex => 0;
-    public bool RadialOverview => true;
     public void OpenOverview() => GoToCore();
     public void SelectBranch(int branch) => branchIndex = Mathf.Clamp(branch, 0, 4);
-    public void PreviousPage() { }
-    public void NextPage() { }
 
     public void SelectSlot(int slot)
     {

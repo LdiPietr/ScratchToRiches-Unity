@@ -114,7 +114,6 @@ public sealed partial class ScratchIntroAudio : MonoBehaviour
     internal void ScratchMenuFoil() => Play(menuFoil, .78f);
     internal void FoilContact() => Play(menuTap, .95f);
     internal void MenuChannel() => Play(channel, .62f);
-    internal void MenuTap() => Play(menuTap, .64f);
     internal void SaveWarning() => Play(menuWarning, .72f);
     internal void TearDeletedSlot() => Play(menuTear, .78f);
 

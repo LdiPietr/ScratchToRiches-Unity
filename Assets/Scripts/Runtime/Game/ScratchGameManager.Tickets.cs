@@ -227,10 +227,6 @@ public sealed partial class ScratchGameManager
         RefreshHud();
     }
 
-    // Legacy public scene/API entry point deliberately disabled: no early exit.
-    // Keep the method for serialization compatibility; it cannot void progress.
-    public void EndRoundEarly() { }
-
     private System.Collections.IEnumerator RecoverUncommittedTicket(ScratchSaveSlot previous)
     {
         // Let the cell's completion callback unwind before rebuilding its cover.

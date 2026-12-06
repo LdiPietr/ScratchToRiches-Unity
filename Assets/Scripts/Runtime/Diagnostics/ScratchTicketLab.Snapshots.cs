@@ -1,3 +1,4 @@
+#if UNITY_EDITOR
 using System.Collections;
 using UnityEngine;
 
@@ -26,3 +27,4 @@ public sealed partial class ScratchTicketLab
 #endif
     }
 }
+#endif

@@ -4,7 +4,7 @@ using UnityEngine;
 // Gameplay cues share the intro's persistent transport and the user's volume settings.
 public sealed partial class ScratchIntroAudio
 {
-    private AudioClip cloth, powerOff, coin, foilB, foilLift, inspection, titanHit, blocked, finale;
+    private AudioClip cloth, powerOff, coin, foilLift, inspection, titanHit, blocked, finale;
     private AudioClip resultNoWin, resultRefund, resultChoiceHover, skillPurchased, titanReady, jollyReveal, milestoneUnlock;
     private float lastChoiceHover = float.NegativeInfinity;
     private AudioClip[] winMotifs;
@@ -45,7 +45,7 @@ public sealed partial class ScratchIntroAudio
         foilSource = MakeSource(true);
         paperSource = MakeSource(true);
         cloth = GameClip("Curtain"); powerOff = GameClip("CRT_Off"); coin = GameClip("Coin");
-        foilB = GameClip("Foil_B"); foilLift = GameClip("Foil_Lift"); inspection = GameClip("Inspection");
+        foilLift = GameClip("Foil_Lift"); inspection = GameClip("Inspection");
         coinContact = GameClip("Scratch_Contact"); dryFoil = GameClip("Scratch_BedPaper");
         coatedFoil = new[] { GameClip("Scratch_Bed1"), GameClip("Scratch_Bed2"), GameClip("Scratch_Bed3"), GameClip("Scratch_Bed4") };
         titanHit = GameClip("Titan"); blocked = GameClip("Blocked"); finale = GameClip("Finale");
@@ -73,7 +73,7 @@ public sealed partial class ScratchIntroAudio
             Play(coinContact,.60f);
             foilSource.Stop();
             paperSource.Stop();
-            foilSource.clip = coatedFoil[NextCoatedFoil()] ?? foilB ?? playFoil;
+            foilSource.clip = coatedFoil[NextCoatedFoil()] ?? playFoil;
             paperSource.clip = dryFoil;
             foilGain = paperGain = 0f;
             ApplyFoilGain();
@@ -123,7 +123,6 @@ public sealed partial class ScratchIntroAudio
 
 
     internal void Curtain() => Play(cloth,.72f);
-    internal void OptionStep() => Play(menuTap,.90f);
     internal void PreviewEffects() => Play(menuTap,.90f);
     internal void TicketMove() => Play(menuFlutter,.75f);
     internal void TicketSettle(ScratchGameManager.TicketKind kind) =>

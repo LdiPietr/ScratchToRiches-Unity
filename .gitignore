@@ -26,3 +26,7 @@ Thumbs.db
 # Standalone domain test build artifacts
 /QA/DomainChecks/bin/
 /QA/DomainChecks/obj/
+
+# Local Python QA cache
+__pycache__/
+*.py[cod]

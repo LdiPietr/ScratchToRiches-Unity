@@ -4,7 +4,7 @@ Unity incremental scratch-ticket game. Development continues on `main`.
 
 ## Project layout
 
-- `Assets/Scenes/`: ScratchToRiches (only build scene), ScratchTicketLab (isolated ticket validation).
+- Build scene order: MainMenuPrototype (CRT opening), then ScratchToRiches (game). ScratchTicketLab remains an Editor-only validation scene.
 - `Assets/Scripts/Runtime/`: Game, Scratching, Tickets, Economy, Progression, Presentation, UI, Effects, Diagnostics.
 - `Assets/Scripts/Editor/`: Autoplay, Recording, QA, Baking, TicketLab, Maintenance. All original script GUIDs are preserved.
 - `Assets/Resources/Skills/`: 90 authoritative ScriptableObject definitions, including 25 demo abilities. Do not duplicate them as JSON.
@@ -14,7 +14,7 @@ Unity incremental scratch-ticket game. Development continues on `main`.
 
 ## Maintenance and QA
 
-The game uses a scene-authored UI; never construct the production interface at runtime. Options V4 was approved in Unity (63/63 checks). At the cleanup starting point, the baked scene was still local; commit it before shipping.
+The game uses a scene-authored UI; never construct the production interface at runtime. Both production scenes are tracked. Keep the Editor lab and autoplay isolated from production builds.
 
 1. Open `Assets/Scenes/ScratchToRiches.unity` in Edit Mode and save.
 2. Run `Tools > Scratch to Riches > Maintenance > Audit unused legacy assets` or `Clean unused legacy assets`. The latter bakes Options V4 if needed, protects all saved scene/asset dependencies and literal/dynamic C# references, reports candidates and asks before deleting.
@@ -31,4 +31,4 @@ For the full autoplay report validator, see [QA guide](QA/README.md). Historical
 
 ## Scope
 
-Cleanup moves source files without changing gameplay, skill assets, player saves, scene object IDs or CRT. The old S02 visual-only prototype and obsolete asset-generation workflows are removed from the current tree, recoverable in Git history. Do not remove locked full-game skills or currently authored dependencies merely because the demo cannot purchase them.
+Cleanup removes unreferenced assets, retired UI and dead code without changing gameplay, skill definitions, player saves, retained scene object IDs or CRT. The old S02 visual-only prototype and obsolete asset-generation workflows are removed from the current tree, recoverable in Git history. Do not remove locked full-game skills or currently authored dependencies merely because the demo cannot purchase them.
