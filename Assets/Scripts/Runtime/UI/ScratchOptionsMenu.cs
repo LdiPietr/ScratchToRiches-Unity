@@ -38,6 +38,14 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
     private bool fullscreen, atTitle, closing, ownsPause;
     private float oldTimeScale = 1f;
     private Coroutine motion;
+    private Coroutine startupBackdropMatch;
+    private Image curtainBackdrop;
+    private Color curtainTint;
+    private Image startupBrandImage;
+
+
+
+    private Graphic[] startupContinueGraphics, startupOptionsGraphics, startupExitGraphics;
     private readonly int[] volume = {100,100,100};
     public static float MusicGain { get; private set; } = 1f;
     public static float SfxGain { get; private set; } = 1f;
@@ -45,6 +53,12 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
     public static bool EnglishSelected { get; private set; }
     public static event System.Action LanguageChanged;
     public static event System.Action AudioSettingsChanged;
+    private static bool startupTitleRequested;
+    internal static void RequestStartupTitle() => startupTitleRequested = true;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStartupTitle() => startupTitleRequested = false;
+
     public bool ShowingTitle => atTitle && IsOpen;
     public int LanguageIndex => language;
     public int GetVolume(int i) => volume[i];
@@ -90,6 +104,12 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
             Debug.LogError("Options menu: missing authored scene references.",this);
             enabled=false; return;
         }
+        curtain.TryGetComponent(out curtainBackdrop);
+        if (curtainBackdrop != null) curtainTint = curtainBackdrop.color;
+        startupBrandImage = titlePage != null ? titlePage.transform.Find("Brand")?.GetComponent<Image>() : null;
+        startupContinueGraphics = resumeButton.GetComponentsInChildren<Graphic>(true);
+        startupOptionsGraphics = titleOptionsButton.GetComponentsInChildren<Graphic>(true);
+        startupExitGraphics = titleExitButton.GetComponentsInChildren<Graphic>(true);
         overlay.SetActive(false);
         foreach (var b in openButtons) b.onClick.AddListener(Open);
         for (int i=0;i<previousButtons.Length;i++)
@@ -124,7 +144,72 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
         if (!IsQA && Read("DisplayConfigured",0)!=0) ApplyDisplay();
         ApplyGameLanguage();
         Refresh();
+        if (startupTitleRequested)
+        {
+            startupTitleRequested = false;
+            ShowStartupTitle();
+        }
     }
+
+    private void ShowStartupTitle()
+    {
+        if (!enabled || IsOpen) return;
+        closing=false; IsOpen=true;
+        oldTimeScale=Time.timeScale; ownsPause=true; Time.timeScale=0f;
+        overlay.transform.SetAsLastSibling();
+        overlay.SetActive(true);
+        curtain.anchoredPosition=Vector2.zero;
+        curtainGroup.interactable=true;
+        Cursor.visible=true;
+        ShowTitle();
+
+        startupBackdropMatch = StartCoroutine(MatchStartupBackdrop());
+        EventSystem.current?.SetSelectedGameObject(null);
+    }
+
+    private IEnumerator MatchStartupBackdrop()
+    {
+        const float Duration = .42f;
+        for (float elapsed = 0f; elapsed < Duration; elapsed += Time.unscaledDeltaTime)
+        {
+            ApplyStartupFrame(Mathf.Clamp01(elapsed / Duration));
+            yield return null;
+        }
+        ApplyStartupFrame(1f);
+        startupBackdropMatch = null;
+    }
+
+    private void ApplyStartupFrame(float time)
+    {
+        float ease = time * time * (3f - 2f * time);
+        if (curtainBackdrop != null)
+        {
+            float gain = Mathf.Lerp(.77f, 1f, ease);
+            curtainBackdrop.color = new Color(curtainTint.r * gain, curtainTint.g * gain,
+                curtainTint.b * gain, curtainTint.a);
+        }
+        // Start in the authored menu position, with opacity only. Never slide or scale the logo.
+        if (startupBrandImage != null)
+            startupBrandImage.canvasRenderer.SetAlpha(Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(0f,.54f,time)));
+        SetStartupOpacity(startupContinueGraphics, Mathf.SmoothStep(0f,1f,time));
+        SetStartupOpacity(startupOptionsGraphics, Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(.08f,1f,time)));
+        SetStartupOpacity(startupExitGraphics, Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(.16f,1f,time)));
+    }
+
+    private static void SetStartupOpacity(Graphic[] graphics, float alpha)
+    {
+        foreach (var graphic in graphics)
+            graphic.canvasRenderer.SetAlpha(alpha);
+    }
+
+    private void EndStartupBackdropMatch()
+    {
+        if (startupBackdropMatch == null) return;
+        StopCoroutine(startupBackdropMatch);
+        startupBackdropMatch = null;
+        ApplyStartupFrame(1f);
+    }
+
     private int NearestResolution()
     {
         int best=0;
@@ -182,6 +267,7 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
     public void Close()
     {
         if(!IsOpen || closing) return;
+        EndStartupBackdropMatch();
         closing=true; exitConfirm.SetActive(false);
         EventSystem.current?.SetSelectedGameObject(null);
         StartSlide(false);
