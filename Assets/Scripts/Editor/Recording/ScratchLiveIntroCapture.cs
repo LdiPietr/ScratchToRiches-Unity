@@ -16,11 +16,13 @@ internal static class ScratchLiveIntroCapture
     private static ScratchAutoplayMovieRecorder recorder;
     private static double started, entered;
     private static int stage;
+    private static UnityEngine.UI.Button menuNewGame;
+    private static UnityEngine.UI.RawImage menuFoil;
     private static string folder;
 
     static ScratchLiveIntroCapture() => EditorApplication.playModeStateChanged += OnPlayMode;
 
-    [MenuItem("Tools/Scratch to Riches/Main Menu Prototype/9 - Capture intro to ticket selection")]
+    [MenuItem("Tools/Scratch to Riches/Main Menu Prototype/9 - Capture intro and main menu")]
     private static void Start()
     {
         if (EditorApplication.isPlayingOrWillChangePlaymode) return;
@@ -99,15 +101,54 @@ internal static class ScratchLiveIntroCapture
                     var choice = UnityEngine.Object.FindFirstObjectByType<ScratchTicketChoiceUI>();
                     var game = UnityEngine.Object.FindFirstObjectByType<ScratchGameManager>();
                     if (choice == null || game == null || !choice.ChoicePanelVisible || !game.WaitingForTicketChoice) return;
-                    if (ScratchOptionsMenu.IsOpen || game.TicketActive)
-                    { Finish(false,"A menu blocked the game or a ticket was selected"); return; }
+                    var menu = UnityEngine.Object.FindAnyObjectByType<ScratchOptionsMenu>();
+                    if (menu == null || !menu.ShowingTitle) return;
+                    var title = menu.transform.Find("OptionsOverlay/OptionsCurtain/MainMenu");
+                    if (title == null || !title.gameObject.activeInHierarchy)
+                    { Finish(false,"Authored main menu missing"); return; }
+                    var newGame = title.Find("NewGame")?.GetComponent<UnityEngine.UI.Button>();
+                    var resume = title.Find("ContinueGame")?.GetComponent<UnityEngine.UI.Button>();
+                    var options = title.Find("TitleOptions")?.GetComponent<UnityEngine.UI.Button>();
+                    var quit = title.Find("TitleExit")?.GetComponent<UnityEngine.UI.Button>();
+                    if (newGame == null || resume == null || options == null || quit == null ||
+                        !newGame.interactable || resume.interactable || !options.interactable || !quit.interactable ||
+                        game.TicketActive)
+                    { Finish(false,"Main menu actions were not in the expected initial state"); return; }
+                    menuNewGame = newGame;
+                    menuFoil = title.Find("NewGame/Classico silver foil")?.GetComponent<UnityEngine.UI.RawImage>();
+                    if (menuFoil == null || !menuFoil.material.shader.isSupported ||
+                        !menuFoil.material.HasProperty("_ScratchProgress"))
+                    { Finish(false,"Menu foil material missing or unsupported"); return; }
                     entered = now;
                     stage = 5;
                     break;
                 case 5:
-                    if (now - entered < 1.65) return;
-                    Finish(scene.path == GamePath && !ScratchOptionsMenu.IsOpen,
-                        "CRT power, flickering title waits for a new input, zoom into real ticket selection; no ticket selected");
+                    if (now - entered < 2.6) return;
+                    ScreenCapture.CaptureScreenshot(Path.Combine(folder, "main_menu.png"));
+                    stage = 7;
+                    break;
+                case 7:
+                    menuNewGame.onClick.Invoke();
+                    menuNewGame.onClick.Invoke(); // The second activation must not bypass the scratch.
+                    entered = now;
+                    stage = 8;
+                    break;
+                case 8:
+                    float scratch = menuFoil.material.GetFloat("_ScratchProgress");
+                    if (scratch < .40f) return;
+                    if (scratch >= .99f || !ScratchOptionsMenu.IsOpen)
+                    { Finish(false,"Missed visible scratch before the menu closed"); return; }
+                    ScreenCapture.CaptureScreenshot(Path.Combine(folder, "scratch_during.png"));
+                    stage = 6;
+                    break;
+                case 6:
+                    if (now - entered < 1.35) return;
+                    var liveChoice = UnityEngine.Object.FindAnyObjectByType<ScratchTicketChoiceUI>();
+                    var liveGame = UnityEngine.Object.FindAnyObjectByType<ScratchGameManager>();
+                    Finish(scene.path == GamePath && !ScratchOptionsMenu.IsOpen && liveChoice != null &&
+                        liveChoice.ChoicePanelVisible && liveGame != null && !liveGame.TicketActive &&
+                        menuFoil.material.GetFloat("_ScratchProgress") > .99f,
+                        "CRT to horizontal menu; Continue disabled; double activation ignored; foil scratches before real ticket selection");
                     break;
             }
         }

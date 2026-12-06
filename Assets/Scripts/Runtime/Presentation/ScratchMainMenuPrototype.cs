@@ -785,8 +785,8 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
             Enter(Phase.Menu);
             yield break;
         }
-        // The CRT already served as the title screen. Enter the normal gameplay scene
-        // without opening a second title menu or selecting a ticket for the player.
+        // As the zoom clears the bezel, the authored main menu takes over.
+        ScratchOptionsMenu.RequestStartupTitle();
         if (preloadedMenu != null)
             preloadedMenu.allowSceneActivation = true;
         else

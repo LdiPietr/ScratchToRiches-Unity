@@ -681,7 +681,7 @@ Shader "Scratchaholic/Prototype CRT Surface"
                     float brand=_ScratchIntroBrandOpacity*_ScratchIntroActive;
                     if (brand>.002) {
                         // Surface UV follows the authored curved glass, not a HUD rectangle.
-                        float2 signUV=(uv-float2(.50,.515))/float2(.675,.142)+.5;
+                        float2 signUV=(uv-float2(.50,.50))/float2(.675,.142)+.5;
                         float sweepMask=.85+.15*smoothstep(.12,.82,frac(uv.y*128.0));
                         float videoSoftness=lerp(.96,.75,saturate(reflection*2.7));
                         phosphor+=brandPhosphor(signUV)*brand*sweepMask*videoSoftness*lerp(.62,1,vignette);

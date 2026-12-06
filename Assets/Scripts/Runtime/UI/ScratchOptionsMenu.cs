@@ -19,6 +19,13 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
     [SerializeField] private CanvasGroup curtainGroup;
     [SerializeField] private Button[] openButtons, previousButtons, nextButtons;
     [SerializeField] private Button closeButton, mainMenuButton, exitButton, resumeButton, titleOptionsButton, titleExitButton, cancelExitButton, confirmExitButton;
+    [SerializeField] private Button newGameButton;
+    [SerializeField] private TMP_Text newGameLabel, menuTagline;
+    [SerializeField] private RawImage titleFoil;
+    private static readonly int ScratchProgress = Shader.PropertyToID("_ScratchProgress");
+    private Material animatedFoil;
+    private bool scratchingTitle;
+    internal bool IsScratchingTitle => scratchingTitle;
     [SerializeField] private TMP_Text[] labels, values, volumeValues;
     [SerializeField] private Slider[] volumeSliders;
     [SerializeField] private ScratchCRTController crt;
@@ -35,7 +42,7 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
         "CANCEL","EXIT"
     };
     private int resolution, crtIndex, language;
-    private bool fullscreen, atTitle, closing, ownsPause;
+    private bool fullscreen, atTitle, closing, ownsPause, waitingAtStartup;
     private float oldTimeScale = 1f;
     private Coroutine motion;
     private Coroutine startupBackdropMatch;
@@ -45,7 +52,7 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
 
 
 
-    private Graphic[] startupContinueGraphics, startupOptionsGraphics, startupExitGraphics;
+    private CanvasGroup startupNewGame, startupContinue, startupOptions, startupExit;
     private readonly int[] volume = {100,100,100};
     public static float MusicGain { get; private set; } = 1f;
     public static float SfxGain { get; private set; } = 1f;
@@ -107,9 +114,10 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
         curtain.TryGetComponent(out curtainBackdrop);
         if (curtainBackdrop != null) curtainTint = curtainBackdrop.color;
         startupBrandImage = titlePage != null ? titlePage.transform.Find("Brand")?.GetComponent<Image>() : null;
-        startupContinueGraphics = resumeButton.GetComponentsInChildren<Graphic>(true);
-        startupOptionsGraphics = titleOptionsButton.GetComponentsInChildren<Graphic>(true);
-        startupExitGraphics = titleExitButton.GetComponentsInChildren<Graphic>(true);
+        startupNewGame = newGameButton != null ? newGameButton.GetComponent<CanvasGroup>() : null;
+        startupContinue = resumeButton.GetComponent<CanvasGroup>();
+        startupOptions = titleOptionsButton.GetComponent<CanvasGroup>();
+        startupExit = titleExitButton.GetComponent<CanvasGroup>();
         overlay.SetActive(false);
         foreach (var b in openButtons) b.onClick.AddListener(Open);
         for (int i=0;i<previousButtons.Length;i++)
@@ -120,7 +128,18 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
         closeButton.onClick.AddListener(Back);
         mainMenuButton.onClick.AddListener(ShowTitle);
         exitButton.onClick.AddListener(AskExit);
-        resumeButton.onClick.AddListener(Close);
+        if (newGameButton != null)
+        {
+            // Save slots and reset semantics are intentionally deferred.
+            newGameButton.onClick.AddListener(StartNewGame);
+            if (titleFoil != null)
+            {
+                animatedFoil = new Material(titleFoil.material);
+                titleFoil.material = animatedFoil;
+            }
+            resumeButton.interactable = false;
+        }
+        else resumeButton.onClick.AddListener(Close);
         titleOptionsButton.onClick.AddListener(ShowOptions);
         titleExitButton.onClick.AddListener(AskExit);
         cancelExitButton.onClick.AddListener(()=>exitConfirm.SetActive(false));
@@ -163,8 +182,8 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
         Cursor.visible=true;
         ShowTitle();
 
+        waitingAtStartup = true;
         startupBackdropMatch = StartCoroutine(MatchStartupBackdrop());
-        EventSystem.current?.SetSelectedGameObject(null);
     }
 
     private IEnumerator MatchStartupBackdrop()
@@ -191,15 +210,16 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
         // Start in the authored menu position, with opacity only. Never slide or scale the logo.
         if (startupBrandImage != null)
             startupBrandImage.canvasRenderer.SetAlpha(Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(0f,.54f,time)));
-        SetStartupOpacity(startupContinueGraphics, Mathf.SmoothStep(0f,1f,time));
-        SetStartupOpacity(startupOptionsGraphics, Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(.08f,1f,time)));
-        SetStartupOpacity(startupExitGraphics, Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(.16f,1f,time)));
+        SetStartupOpacity(startupNewGame, Mathf.SmoothStep(0f,1f,time));
+        SetStartupOpacity(startupContinue, Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(.05f,1f,time)));
+        SetStartupOpacity(startupOptions, Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(.08f,1f,time)));
+        SetStartupOpacity(startupExit, Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(.16f,1f,time)));
     }
 
-    private static void SetStartupOpacity(Graphic[] graphics, float alpha)
+    private static void SetStartupOpacity(CanvasGroup group, float alpha)
     {
-        foreach (var graphic in graphics)
-            graphic.canvasRenderer.SetAlpha(alpha);
+        // Fade the row as a whole; the Button still owns its hover and disabled colors.
+        if (group != null) group.alpha = alpha;
     }
 
     private void EndStartupBackdropMatch()
@@ -260,13 +280,38 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
         {
             overlay.SetActive(false); curtain.anchoredPosition=Vector2.zero;
             if(ownsPause) Time.timeScale=oldTimeScale;
-            ownsPause=false; IsOpen=false; closing=false; atTitle=false;
+            ownsPause=false; IsOpen=false; closing=false; atTitle=false; waitingAtStartup=false;
+            crt.SuppressForMainMenu = false;
             Save();
         }
     }
+    private void StartNewGame()
+    {
+        if (!ShowingTitle || !titlePage.activeSelf || closing || scratchingTitle || exitConfirm.activeSelf) return;
+        StartCoroutine(ScratchAndEnter());
+    }
+
+    private IEnumerator ScratchAndEnter()
+    {
+        scratchingTitle = true;
+        EndStartupBackdropMatch();
+        curtainGroup.interactable = false;
+        EventSystem.current?.SetSelectedGameObject(null);
+        const float Duration = .33f;
+        for (float time=0f;time<Duration;time+=Time.unscaledDeltaTime)
+        {
+            if (animatedFoil != null) animatedFoil.SetFloat(ScratchProgress,time/Duration);
+            yield return null;
+        }
+        if (animatedFoil != null) animatedFoil.SetFloat(ScratchProgress,1f);
+        yield return new WaitForSecondsRealtime(.055f);
+        scratchingTitle = false;
+        Close();
+    }
+
     public void Close()
     {
-        if(!IsOpen || closing) return;
+        if(!IsOpen || closing || scratchingTitle) return;
         EndStartupBackdropMatch();
         closing=true; exitConfirm.SetActive(false);
         EventSystem.current?.SetSelectedGameObject(null);
@@ -274,20 +319,39 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
     }
     private void Back()
     {
-        if(exitConfirm.activeSelf) { exitConfirm.SetActive(false); return; }
+        if (scratchingTitle) return;
+        if(exitConfirm.activeSelf)
+        {
+            exitConfirm.SetActive(false);
+            EventSystem.current?.SetSelectedGameObject((titlePage.activeSelf ? titleExitButton : exitButton).gameObject);
+            return;
+        }
         if(atTitle && optionsPage.activeSelf) { ShowTitle(); return; }
+        if(waitingAtStartup) { AskExit(); return; }
         Close();
     }
     private void ShowTitle()
     {
+        if (scratchingTitle) return;
+        crt.SuppressForMainMenu = true;
+        if (animatedFoil != null) animatedFoil.SetFloat(ScratchProgress,0f);
         atTitle=true; optionsPage.SetActive(false); titlePage.SetActive(true);
         exitConfirm.SetActive(false); Refresh();
+        if (newGameButton != null)
+            EventSystem.current?.SetSelectedGameObject(newGameButton.gameObject);
     }
     private void ShowOptions()
     {
+        if (scratchingTitle) return;
+        crt.SuppressForMainMenu = false;
         titlePage.SetActive(false); optionsPage.SetActive(true); Refresh();
     }
-    private void AskExit() { exitConfirm.SetActive(true); exitConfirm.transform.SetAsLastSibling(); }
+    private void AskExit()
+    {
+        if (scratchingTitle) return;
+        exitConfirm.SetActive(true); exitConfirm.transform.SetAsLastSibling();
+        EventSystem.current?.SetSelectedGameObject(cancelExitButton.gameObject);
+    }
     private void Quit()
     {
         Save();
@@ -362,11 +426,19 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
     private void Refresh()
     {
         bool en=EnglishSelected;
+        if (newGameLabel != null) newGameLabel.text = en ? "New game" : "Nuova partita";
+        if (menuTagline != null) menuTagline.text = en ? "SCRATCH. MATCH. WIN." : "GRATTA. ABBINA. VINCI.";
         for(int i=0;i<labels.Length && i<Italian.Length;i++)
             if(labels[i]!=null) labels[i].text=(en?English:Italian)[i];
         // Only reposition existing scene-authored title groups; no UI is constructed at runtime.
         foreach(int section in new[]{1,5,9})
             if(section<labels.Length && labels[section]!=null) CenterSectionTitle(labels[section]);
+        if (newGameButton != null)
+        {
+            labels[13].text = en ? "Continue" : "Continua";
+            labels[14].text = en ? "Options" : "Opzioni";
+            labels[15].text = en ? "Exit" : "Esci";
+        }
         var r=Resolutions[resolution];
         values[0].text=r.x+" x "+r.y;
         crtIndex=NearestCRT();
@@ -392,6 +464,8 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
     private void OnDestroy()
     {
         if(ownsPause) Time.timeScale=oldTimeScale;
+        if (animatedFoil != null) Destroy(animatedFoil);
+        if (crt != null) crt.SuppressForMainMenu = false;
         IsOpen=false;
     }
 }
