@@ -481,7 +481,7 @@ Shader "Scratchaholic/Prototype CRT Surface"
                         float heat=exp(-dot(ashHot,ashHot)*720)*
                             smoothstep(.49,.75,noise(i.world.xy*116+i.world.z*67));
                         return fixed4(tone*wash*lighting.x+
-                            float3(.99,.16,.017)*heat*coalBreath(fx.x)*smoothstep(.025,.43,lighting.x),1);
+                            float3(.99,.16,.017)*heat*coalBreath(fx.x)*lerp(.66,1,smoothstep(.025,.43,lighting.x)),1);
                     } else {
                         // Live carbon under a porous ash crust; emission is not tied to the lamp cone.
                         float crack=noise(i.world.xy*61.0+i.world.z*37.0);
@@ -489,7 +489,7 @@ Shader "Scratchaholic/Prototype CRT Surface"
                         float heart=pow(pores,2.1)*coalBreath(fx.x);
                         float3 warm=lerp(float3(.14,.021,.005),tone*(.55+heart*.65),.23+pores*.77);
                         warm+=float3(.22,.092,.012)*heart;
-                        return fixed4(warm*smoothstep(.025,.43,lighting.x),1);
+                        return fixed4(warm*lerp(.82,1,smoothstep(.025,.43,lighting.x)),1);
                     }
                     return fixed4((tone*wash+glint*float3(.86,.64,.36))*lighting.x,1);
                 }
@@ -648,7 +648,7 @@ Shader "Scratchaholic/Prototype CRT Surface"
                         // The separate standby jewel can reflect on the bezel, not the moving key.
                         float3 jewel=(i.world-_ScratchIntroStandbyLens.xyz)/float3(.22,.18,.11);
                         float reflection=exp(-dot(jewel,jewel)*1.45)*saturate(-n.z*.65+.35);
-                        float3 tint=lerp(float3(.20,.067,.013),float3(.055,.108,.037),smoothstep(.03,.55,fx.y));
+                        float3 tint=lerp(float3(.20,.032,.011),float3(.055,.108,.037),smoothstep(.03,.55,fx.y));
                         shaded+=tint*reflection*fx.w*.57;
                     }
                     return fixed4(shaded*lighting.x,1);
@@ -811,9 +811,9 @@ Shader "Scratchaholic/Prototype CRT Surface"
                 }
                 float3 lensNormal=normalize(i.normal);
                 float lensFace=pow(saturate(dot(lensNormal,normalize(_WorldSpaceCameraPos-i.world))),2.1);
-                float3 ledColor=lerp(float3(1,.46,.115),float3(.53,.87,.29),smoothstep(.02,.53,fx.y));
+                float3 ledColor=lerp(float3(1,.19,.075),float3(.53,.87,.29),smoothstep(.02,.53,fx.y));
                 float glow=fx.w*(.59+.40*lensFace);
-                return fixed4((float3(.057,.025,.007)+ledColor*glow)*lighting.x,1);
+                return fixed4(float3(.057,.025,.007)*lighting.x+ledColor*glow,1);
             }
             ENDCG
         }

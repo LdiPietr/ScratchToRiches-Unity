@@ -224,7 +224,7 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
         scanlines.SetActive(false);
         powerHint.gameObject.SetActive(false);
         screen.sharedMaterial = screenOff;
-        powerGlow.sharedMaterial = glowOff;
+        powerGlow.sharedMaterial = glowOn;
         physicalControls = powerHint.transform.parent.gameObject;
         screenCanvas = titleGroup.GetComponentInParent<Canvas>(true);
         controlsCanvas = physicalControls.GetComponent<Canvas>();
@@ -258,7 +258,8 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
         Shader.SetGlobalFloat(ActiveId, 1f);
         lightSweep = 0f;
         SetLight(0f);
-        Shader.SetGlobalVector(FxId, Vector4.zero);
+        powerLevel = StandbyPulse(0f);
+        Shader.SetGlobalVector(FxId, new Vector4(0f,0f,0f,powerLevel));
         Shader.SetGlobalVector(CinemaId, Vector4.zero);
         UpdateCinematicOverlay();
         Enter(Phase.Black);
@@ -624,6 +625,13 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
             Input.GetMouseButtonDown(1) || Input.GetMouseButtonDown(2);
     }
 
+    private const float StandbyPeriod = 1.65f;
+    private static float StandbyPulse(float time)
+    {
+        float pulse = .5f - .5f*Mathf.Cos((time+.20f) * (2f*Mathf.PI/StandbyPeriod));
+        return Mathf.Lerp(.28f,.86f,pulse);
+    }
+
     private void Update()
     {
         if (qa && !qaReady) return; // Stay black until capture is prepared.
@@ -635,6 +643,9 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
         qaClock += delta;
         elapsed += delta;
         smokeClock += delta * smokeSpeed;
+        if (Current == Phase.Black || Current == Phase.LightOn || Current == Phase.RevealHold ||
+            Current == Phase.Approach || Current == Phase.Power)
+            powerLevel = StandbyPulse(qaClock);
 
         if (Current == Phase.Power || Current == Phase.SwitchPress || Current == Phase.Boot || Current == Phase.Title)
             ApplyStandingBreath(delta);
@@ -665,15 +676,10 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
                     physicalControls.SetActive(powerHardware == null);
                     powerHint.gameObject.SetActive(powerHardware == null);
                     powerHint.alpha = 0f;
-                    powerGlow.sharedMaterial = glowOn;
                 }
                 break;
             case Phase.Power:
-                // One short arrival cue, then a steady standby lamp. No repeated prompt or flashing button.
                 float lensRise = Smooth(elapsed / Mathf.Max(.05f, powerFadeSeconds));
-                float wake = (1f-Smooth((elapsed-.56f)/1.20f))*.34f;
-                float standby = lensRise * (.55f + wake);
-                powerLevel = Mathf.MoveTowards(powerLevel, standby, delta*3.8f);
                 powerHint.alpha = lensRise;
                 if (!qa)
                 {
@@ -897,16 +903,28 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
                     }
                     return count;
                 }
-                Check("VISIBLE_AMBER_STANDBY_JEWEL", CountWarmNear(powerGlow.bounds.center,14) > 10);
+                Check("VISIBLE_RED_STANDBY_JEWEL", CountWarmNear(powerGlow.bounds.center,14) > 10);
                 Check("LIVE_EMBER_VISIBLE_IN_THE_DARK", CountWarmNear(cigarEmber.position,18) > 10);
             }
             if (name == "01_black")
             {
                 var pixels = image.GetPixels32();
-                int bright = 0;
-                foreach (var px in pixels)
-                    if (px.r > 4 || px.g > 4 || px.b > 4) bright++;
-                Check("BLACK_FRAME_PIXELS", bright == 0);
+                Vector3 led = view.WorldToViewportPoint(powerGlow.bounds.center);
+                Vector3 ember = view.WorldToViewportPoint(cigarEmber.position);
+                int ledPixels = 0, emberPixels = 0, other = 0;
+                for (int y=0; y<image.height; y++)
+                for (int x=0; x<image.width; x++)
+                {
+                    Color32 c = pixels[y*image.width+x];
+                    if (c.r <= 4 && c.g <= 4 && c.b <= 4) continue;
+                    if (Mathf.Abs(x-led.x*image.width) < 14 && Mathf.Abs(y-led.y*image.height) < 14)
+                        { if (c.r > 45 && c.r > c.g*1.25f) ledPixels++; }
+                    else if (Mathf.Abs(x-ember.x*image.width) < 16 && Mathf.Abs(y-ember.y*image.height) < 16)
+                        { if (c.r > 25 && c.r > c.g*1.25f) emberPixels++; }
+                    else other++;
+                }
+                report.Add($"DARK OPENING red pixels LED / ember / stray: {ledPixels} / {emberPixels} / {other}");
+                Check("OPENING_DARK_EXCEPT_FOR_LED_AND_EMBER", ledPixels > 1 && emberPixels > 1 && other == 0);
             }
         }
         finally { Destroy(image); }
@@ -936,6 +954,9 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
         Check("INITIAL_LIGHT_OFF", Current == Phase.Black && lightLevel == 0f);
         yield return Shot(folder, "01_black");
         qaReady = true;
+        float initialLed = powerLevel;
+        yield return WaitQA(.30f);
+        Check("LED_ALREADY_PULSES_WITH_LAMP_OFF", lightLevel == 0f && powerLevel > initialLed+.20f);
         float until = qaClock + blackSeconds + Mathf.Max(lightFadeSeconds, Mathf.Max(lampIgnitionSeconds, lampSwingSeconds)) + 3f;
         while (lightLevel < .30f && qaClock < until) yield return null;
         Check("GRADUAL_LIGHT_SAMPLE", lampIgnitionSeconds < .2f || (lightLevel > 0f && lightLevel < 1f));
@@ -1048,12 +1069,17 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
             Vector3.Distance(view.transform.position, tvCentre.position) + .1f);
         Check("OFF_SCREEN", screen.sharedMaterial == screenOff && !titleGroup.activeSelf);
         Check("CURSOR_VISIBLE", Cursor.visible);
-        yield return WaitQA(powerFadeSeconds + .12f);
+        float nextPeak = Mathf.Repeat(StandbyPeriod*.5f-.20f-qaClock, StandbyPeriod);
+        yield return WaitQA(nextPeak);
         float cuePeak = powerLevel;
         yield return Shot(folder, "03a_standby_cue");
-        yield return WaitQA(1.48f);
-        Check("STANDBY_CUE_SETTLES_WITHOUT_BLINKING", cuePeak > .80f && powerLevel > .50f &&
-            powerLevel < .61f && screen.sharedMaterial == screenOff);
+        yield return WaitQA(StandbyPeriod*.5f);
+        float cueLow = powerLevel;
+        yield return Shot(folder, "03b_standby_dim");
+        yield return WaitQA(StandbyPeriod*.5f);
+        Check("STANDBY_LED_PULSES_WITHOUT_GOING_DARK", cuePeak > .78f && cueLow > .22f &&
+            cueLow < .38f && powerLevel > .78f && screen.sharedMaterial == screenOff);
+        report.Add($"STANDBY LED high / low / high: {cuePeak:F3} / {cueLow:F3} / {powerLevel:F3}");
         Check("CHIAROSCURO_CONFIGURED", ambientIntensity <= .03f && lightIntensity >= 1.1f && smokeHighlight > .5f && foregroundSideLight > .1f && smokeExtinction < .21f);
         float flickerStart=LampVariation(2.8f,5.15f), flickerMiddle=LampVariation(5.15f,7.5f),
             flickerStandby=LampVariation(7.5f,11.0f);
@@ -1090,6 +1116,7 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
         yield return Shot(folder, "03b_crt_boot");
         yield return WaitForPhase(Phase.Title, bootSeconds + 3f);
         Check("TITLE_VISIBLE", titleGroup.activeSelf && screen.sharedMaterial == screenOn);
+        Check("LED_STOPS_PULSING_WHEN_CRT_IS_ON", Mathf.Approximately(powerLevel,1f) && Mathf.Approximately(crtLevel,1f));
         Check("BOOT_INPUT_DOES_NOT_TRIGGER_ZOOM", !TitleReady && !TryAdvanceTitle());
         yield return WaitQA(titleFadeSeconds + .28f);
         yield return Shot(folder, "04_title");

@@ -4560,7 +4560,7 @@ MonoBehaviour:
   foregroundHaze: {fileID: 1214}
   nearRoomHaze: {fileID: 1258}
   cinematicOverlay: {fileID: 1219}
-  blackSeconds: 0.42
+  blackSeconds: 0.66
   lightFadeSeconds: 2.15
   revealHoldSeconds: 0.26
   lightIntensity: 1.35
@@ -4635,7 +4635,7 @@ MonoBehaviour:
     m_PostInfinity: 2
     m_RotationOrder: 4
   approachDistance: 17.4
-  startOffset: {x: -3.4, y: 0.94}
+  startOffset: {x: -3.4, y: 2.12}
   cameraFov: 40
   approachSeconds: 4.65
   approachStartDelay: 0.12
