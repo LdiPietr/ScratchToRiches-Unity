@@ -83,6 +83,8 @@ public sealed partial class ScratchFlowPresentation : MonoBehaviour
     private Texture2D scratchCoinCursor;
     private Canvas scratchCanvas;
     private bool coinCursorShowing;
+    private bool cursorWasVisible;
+    private const float ScratchCursorPixels = 16f;
     public bool CanScratch => phase == Phase.TicketLive;
     public bool ScratchCursorRequested => CanScratch && game != null && game.TicketActive &&
         !ScratchOptionsMenu.IsOpen && scratchCoinCursor != null;
@@ -177,8 +179,25 @@ public sealed partial class ScratchFlowPresentation : MonoBehaviour
     {
         if (coinCursorShowing==showCoin) return;
         coinCursorShowing=showCoin;
-        Vector2 hotspot=showCoin ? new Vector2(scratchCoinCursor.width*.5f,scratchCoinCursor.height*.5f) : Vector2.zero;
-        Cursor.SetCursor(showCoin ? scratchCoinCursor : null,hotspot,CursorMode.Auto);
+        if (showCoin) cursorWasVisible=Cursor.visible;
+        Cursor.visible=showCoin ? false : cursorWasVisible;
+    }
+
+    private void OnGUI()
+    {
+        if (!coinCursorShowing || scratchCoinCursor==null || Event.current.type!=EventType.Repaint) return;
+        // Render into the game view itself. Windows cursor scaling and texture
+        // import dimensions must not determine how much of a cell the coin covers.
+        Vector3 pointer=Input.mousePosition;
+        const float half=ScratchCursorPixels*.5f;
+        GL.PushMatrix();
+        try
+        {
+            GL.LoadPixelMatrix(0f,Screen.width,Screen.height,0f);
+            Graphics.DrawTexture(new Rect(Mathf.Round(pointer.x-half),
+                Mathf.Round(Screen.height-pointer.y-half),ScratchCursorPixels,ScratchCursorPixels),scratchCoinCursor);
+        }
+        finally { GL.PopMatrix(); }
     }
 
     private void Update()
