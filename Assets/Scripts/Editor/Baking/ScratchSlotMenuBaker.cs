@@ -135,11 +135,18 @@ internal static class ScratchSlotMenuBaker
         Image(delete,new Color32(12,21,17,220),true);
         var confirmSheet=PlaceClassico(delete,sourceTicket,sourceMat,sourcePrint,sourceShadow,false);
         var deletePrompt=Print("Prompt",confirmSheet,0,96,630,62,31,"ELIMINARE LA PARTITA?",font);
+        var deleteHint=Print("HoldInstruction",confirmSheet,0,45,620,40,22,"Tieni premuto per eliminare la partita.",font,false);
         var cancel=FoilCell("CancelDelete",confirmSheet,-151,-109,286,148,frame,sourceFoil);
         var confirm=FoilCell("ConfirmDelete",confirmSheet,151,-109,286,148,frame,sourceFoil);
         var cancelLabel=Print("Label",cancel.transform,0,0,268,132,27,"ANNULLA",font);
+        var fillFrame=Stretch("Red fill inset",confirm.transform);
+        fillFrame.offsetMin=new Vector2(8,8);
+        fillFrame.offsetMax=new Vector2(-8,-8);
+        var deleteFill=Stretch("Red hold progress",fillFrame);
+        deleteFill.anchorMax=new Vector2(0,1);
+        Image(deleteFill,new Color32(205,105,83,255),false);
         var confirmLabel=Print("Label",confirm.transform,0,0,268,132,27,"ELIMINA",font);
-        confirmLabel.color=Red;
+        confirmLabel.color=new Color32(43,27,22,255);
 
         var oldFinaleButton=finale.GetComponent<Button>();
         if (oldFinaleButton != null)
@@ -195,6 +202,7 @@ internal static class ScratchSlotMenuBaker
         Set("slotPanel",page.gameObject); Set("deletePanel",delete.gameObject); Set("saveWarning",warn.gameObject);
         Set("title",title); Set("subheading",subheading); Set("backLabel",backLabel); Set("deletePrompt",deletePrompt);
         Set("cancelLabel",cancelLabel); Set("confirmLabel",confirmLabel); Set("warningLabel",warningLabel);
+        Set("deleteHint",deleteHint); Set("deleteFill",deleteFill);
         Set("backButton",back); Set("cancelDelete",cancel); Set("confirmDelete",confirm);
         Set("finalePlay",keep); Set("finaleMenu",main); Set("finaleQuit",quit);
         Set("finalePlayLabel",keepLabel); Set("finaleMenuLabel",mainLabel); Set("finaleQuitLabel",quitLabel);
