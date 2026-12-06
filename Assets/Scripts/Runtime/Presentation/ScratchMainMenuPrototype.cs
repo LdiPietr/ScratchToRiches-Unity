@@ -135,7 +135,7 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
     public float screenWidth = 2.94f, screenHeight = 2.16f;
     public Phase Current { get; private set; }
 
-    private const string StartPrompt = "PRESS ANY KEY";
+    private static string StartPrompt => ScratchOptionsMenu.StartupPrompt;
     public bool TitleReady => Current == Phase.Title && elapsed >= Mathf.Max(.12f,titleFadeSeconds*.8f);
 
 

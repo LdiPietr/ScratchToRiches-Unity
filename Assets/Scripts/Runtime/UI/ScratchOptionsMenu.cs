@@ -21,13 +21,18 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
     [SerializeField] private Button closeButton, mainMenuButton, exitButton, resumeButton, titleOptionsButton, titleExitButton, cancelExitButton, confirmExitButton;
     [SerializeField] private Button newGameButton;
     [SerializeField] private TMP_Text newGameLabel;
-    [SerializeField] private RawImage titleFoil;
+    [SerializeField] private RawImage titleFoil, titleOptionsFoil, titleExitFoil;
     [SerializeField] private Image startupSignalVeil;
+    [SerializeField] private RectTransform printedTicket;
+    private const float TicketRevealDelay = .31f;
+    private const float TicketImpactTime = .66f;
+    private const float TicketArrivalDuration = .84f;
+    public bool AcceptingStartupInput => ShowingTitle && startupBackdropMatch == null;
     internal static readonly Color StartupSignalColor = new Color32(38,67,54,255);
     private static readonly int ScratchProgress = Shader.PropertyToID("_ScratchProgress");
-    private Material animatedFoil;
+    private Material animatedFoil, animatedOptionsFoil, animatedExitFoil;
     private bool scratchingTitle;
-    internal bool IsScratchingTitle => scratchingTitle;
+    public bool IsScratchingTitle => scratchingTitle;
     [SerializeField] private TMP_Text[] labels, values, volumeValues;
     [SerializeField] private Slider[] volumeSliders;
     [SerializeField] private ScratchCRTController crt;
@@ -48,18 +53,12 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
     private float oldTimeScale = 1f;
     private Coroutine motion;
     private Coroutine startupBackdropMatch;
-    private Image curtainBackdrop;
-    private Color curtainTint;
-    private Image startupBrandImage;
-
-
-
-    private CanvasGroup startupNewGame, startupContinue, startupOptions, startupExit;
     private readonly int[] volume = {100,100,100};
     public static float MusicGain { get; private set; } = 1f;
     public static float SfxGain { get; private set; } = 1f;
     public static bool IsOpen { get; private set; }
     public static bool EnglishSelected { get; private set; }
+    public static string StartupPrompt => Read("Language",0)==1 ? "PRESS ANY KEY" : "PREMI UN TASTO";
     public static event System.Action LanguageChanged;
     public static event System.Action AudioSettingsChanged;
     private static bool startupTitleRequested;
@@ -113,13 +112,6 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
             Debug.LogError("Options menu: missing authored scene references.",this);
             enabled=false; return;
         }
-        curtain.TryGetComponent(out curtainBackdrop);
-        if (curtainBackdrop != null) curtainTint = curtainBackdrop.color;
-        startupBrandImage = titlePage != null ? titlePage.transform.Find("Brand")?.GetComponent<Image>() : null;
-        startupNewGame = newGameButton != null ? newGameButton.GetComponent<CanvasGroup>() : null;
-        startupContinue = resumeButton.GetComponent<CanvasGroup>();
-        startupOptions = titleOptionsButton.GetComponent<CanvasGroup>();
-        startupExit = titleExitButton.GetComponent<CanvasGroup>();
         overlay.SetActive(false);
         foreach (var b in openButtons) b.onClick.AddListener(Open);
         for (int i=0;i<previousButtons.Length;i++)
@@ -134,16 +126,14 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
         {
             // Save slots and reset semantics are intentionally deferred.
             newGameButton.onClick.AddListener(StartNewGame);
-            if (titleFoil != null)
-            {
-                animatedFoil = new Material(titleFoil.material);
-                titleFoil.material = animatedFoil;
-            }
+            animatedFoil = AnimateFoil(titleFoil);
+            animatedOptionsFoil = AnimateFoil(titleOptionsFoil);
+            animatedExitFoil = AnimateFoil(titleExitFoil);
             resumeButton.interactable = false;
         }
         else resumeButton.onClick.AddListener(Close);
-        titleOptionsButton.onClick.AddListener(ShowOptions);
-        titleExitButton.onClick.AddListener(AskExit);
+        titleOptionsButton.onClick.AddListener(()=>BeginScratch(animatedOptionsFoil,ShowOptions));
+        titleExitButton.onClick.AddListener(()=>BeginScratch(animatedExitFoil,AskExit));
         cancelExitButton.onClick.AddListener(()=>exitConfirm.SetActive(false));
         confirmExitButton.onClick.AddListener(Quit);
         resolution=Mathf.Clamp(Read("ResolutionIndex",NearestResolution()),0,Resolutions.Length-1);
@@ -196,15 +186,14 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
 
     private IEnumerator MatchStartupBackdrop()
     {
-        const float Duration = .55f;
         ApplyStartupFrame(0f);
         Canvas.ForceUpdateCanvases();
         // Keep the first render covered even after a slow scene activation.
         yield return null;
         yield return new WaitForEndOfFrame();
-        for (float elapsed = 0f; elapsed < Duration; elapsed += Mathf.Min(.04f,Time.unscaledDeltaTime))
+        for (float elapsed = 0f; elapsed < TicketArrivalDuration; elapsed += Mathf.Min(.04f,Time.unscaledDeltaTime))
         {
-            ApplyStartupFrame(Mathf.Clamp01(elapsed / Duration));
+            ApplyStartupFrame(elapsed);
             yield return null;
         }
         ApplyStartupFrame(1f);
@@ -218,32 +207,31 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
 
     private void ApplyStartupFrame(float time)
     {
-        float ease = time * time * (3f - 2f * time);
         if (startupSignalVeil != null)
         {
             Color signal = StartupSignalColor;
-            signal.a = 1f - Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(.02f,.88f,time));
+            signal.a = 1f - Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(.015f,.22f,time));
             startupSignalVeil.color = signal;
         }
-        if (curtainBackdrop != null)
-        {
-            float gain = Mathf.Lerp(.94f, 1f, ease);
-            curtainBackdrop.color = new Color(curtainTint.r * gain, curtainTint.g * gain,
-                curtainTint.b * gain, curtainTint.a);
-        }
-        // Start in the authored menu position, with opacity only. Never slide or scale the logo.
-        if (startupBrandImage != null)
-            startupBrandImage.canvasRenderer.SetAlpha(Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(0f,.54f,time)));
-        SetStartupOpacity(startupNewGame, Mathf.SmoothStep(0f,1f,time));
-        SetStartupOpacity(startupContinue, Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(.05f,1f,time)));
-        SetStartupOpacity(startupOptions, Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(.08f,1f,time)));
-        SetStartupOpacity(startupExit, Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(.16f,1f,time)));
-    }
+        if (printedTicket == null) return;
+        bool visible = time >= TicketRevealDelay;
+        if (printedTicket.gameObject.activeSelf != visible) printedTicket.gameObject.SetActive(visible);
+        if (!visible) return;
 
-    private static void SetStartupOpacity(CanvasGroup group, float alpha)
-    {
-        // Fade the row as a whole; the Button still owns its hover and disabled colors.
-        if (group != null) group.alpha = alpha;
+        if (time < TicketImpactTime)
+        {
+            float t = Mathf.InverseLerp(TicketRevealDelay,TicketImpactTime,time);
+            printedTicket.anchoredPosition = new Vector2(0f, 1040f * (1f - t*t));
+            printedTicket.localRotation = Quaternion.Euler(0f,0f,Mathf.Lerp(-6f,2.2f,t));
+        }
+        else
+        {
+            float t = Mathf.InverseLerp(TicketImpactTime,TicketArrivalDuration,time);
+            // A small compression and rebound reads as paper touching the table.
+            float settle = (1f-t) * Mathf.Sin(t*2f*Mathf.PI);
+            printedTicket.anchoredPosition = new Vector2(0f,-9f*settle);
+            printedTicket.localRotation = Quaternion.Euler(0f,0f,2.2f+.62f*settle);
+        }
     }
 
     private void EndStartupBackdropMatch()
@@ -310,13 +298,21 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
             Save();
         }
     }
-    private void StartNewGame()
+    private static Material AnimateFoil(RawImage foil)
     {
-        if (!ShowingTitle || !titlePage.activeSelf || closing || scratchingTitle || startupBackdropMatch != null || exitConfirm.activeSelf) return;
-        StartCoroutine(ScratchAndEnter());
+        if (foil == null) return null;
+        return foil.material = new Material(foil.material);
     }
 
-    private IEnumerator ScratchAndEnter()
+    private void StartNewGame() => BeginScratch(animatedFoil,Close);
+
+    private void BeginScratch(Material foil, System.Action action)
+    {
+        if (!ShowingTitle || !titlePage.activeSelf || closing || scratchingTitle || startupBackdropMatch != null || exitConfirm.activeSelf) return;
+        StartCoroutine(ScratchAndEnter(foil,action));
+    }
+
+    private IEnumerator ScratchAndEnter(Material foil, System.Action action)
     {
         scratchingTitle = true;
         EndStartupBackdropMatch();
@@ -325,13 +321,15 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
         const float Duration = .33f;
         for (float time=0f;time<Duration;time+=Time.unscaledDeltaTime)
         {
-            if (animatedFoil != null) animatedFoil.SetFloat(ScratchProgress,time/Duration);
+            if (foil != null) foil.SetFloat(ScratchProgress,time/Duration);
             yield return null;
         }
-        if (animatedFoil != null) animatedFoil.SetFloat(ScratchProgress,1f);
+        if (foil != null) foil.SetFloat(ScratchProgress,1f);
         yield return new WaitForSecondsRealtime(.055f);
         scratchingTitle = false;
-        Close();
+        curtainGroup.interactable = true;
+        action();
+        if (foil != null && foil != animatedFoil) foil.SetFloat(ScratchProgress,0f);
     }
 
     public void Close()

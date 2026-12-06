@@ -33,7 +33,7 @@ Shader "Scratchaholic/UI/Title Foil"
             fixed4 frag(Varyings i) : SV_Target
             {
                 float2 uv = i.uv;
-                fixed4 foil = tex2D(_MainTex, uv);
+                fixed4 foil = tex2D(_MainTex, float2(.04,.63) + uv * float2(.24,.27));
                 foil.rgb = lerp(foil.rgb, float3(.91,.855,.73), .22);
                 float erase = 0;
                 if (_ScratchProgress > 0)

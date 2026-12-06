@@ -160,24 +160,35 @@ internal static class ScratchOptionsMenuBaker
             labels[11].color=Ink;
             var exit=ActionButton("Exit",general,42,562,488,88,"ESCI",32,secondaryAction,out labels[12]);
 
-            // The CRT is behind us. Use the printed Classico palette in a wide PC layout.
+            // The Classico is a physical card on the same mat as the ticket pane.
             var title=Stretch("MainMenu",curtain);
-            AddImage(Stretch("GreenPrintWash",title),new Color(.052f,.13f,.095f,.18f));
-            var border=new Color(.61f,.54f,.34f,.45f);
-            Box("PrintTop",title,117,111,1686,2,border);
-            Box("PrintBottom",title,117,968,1686,2,border);
-            Box("PrintLeft",title,117,111,2,858,border);
-            Box("PrintRight",title,1801,111,2,858,border);
-            var titleBrand=Box("Brand",title,446,315,1080,225,Color.white,logo);
-            titleBrand.GetComponent<Image>().preserveAspect=true;
+            var mat=AssetDatabase.LoadAssetAtPath<Sprite>(Classic+"Background/Gameplay_Background_Matte.png");
+            var print=AssetDatabase.LoadAssetAtPath<Texture2D>(Art+"MainMenu_Classico_Print.png");
+            if(mat==null||print==null) throw new InvalidOperationException("Missing Classico print or gameplay mat");
+            AddImage(Stretch("Original gameplay mat",title),Color.white,mat);
+            var ticket=Rect("Printed ticket",title,564,90,792,900);
+            ticket.anchorMin=ticket.anchorMax=new Vector2(.5f,.5f);
+            ticket.pivot=new Vector2(.5f,.5f);
+            ticket.anchoredPosition=Vector2.zero;
+            ticket.localEulerAngles=new Vector3(0,0,2.2f);
+            var shadow=AssetDatabase.LoadAssetAtPath<Sprite>(Classic+"Ticket/Ticket_Shadow.png");
+            Box("Contact shadow",ticket,-16,-7,834,945,new Color(0f,.033f,.021f,.43f),shadow);
+            var sheet=Stretch("Classico artwork",ticket).gameObject.AddComponent<RawImage>();
+            sheet.texture=print;
+            sheet.raycastTarget=false;
 
-            // Same frame, foil and bold printed lettering as a row of cells on Classico.
-            var newGame=TitleRow("NewGame",title,246,691,"NUOVA PARTITA",out var newGameLabel,true);
+            // This 2x2 occupies the area of the original nine cells.
+            var newGame=TitleRow("NewGame",ticket,62,307,"NUOVA PARTITA",out var newGameLabel,true);
             var foil=MakeMenuFoil((RectTransform)newGame.transform);
             newGameLabel.transform.SetAsLastSibling();
-            var resume=TitleRow("ContinueGame",title,610,691,"CONTINUA",out labels[13],locked:true);
-            var titleOptions=TitleRow("TitleOptions",title,974,691,"OPZIONI",out labels[14]);
-            var titleExit=TitleRow("TitleExit",title,1338,691,"ESCI",out labels[15]);
+            var resume=TitleRow("ContinueGame",ticket,405,307,"CONTINUA",out labels[13],locked:true);
+            var titleOptions=TitleRow("TitleOptions",ticket,62,573,"OPZIONI",out labels[14]);
+            var titleExit=TitleRow("TitleExit",ticket,405,573,"ESCI",out labels[15]);
+            var optionsFoil=MakeMenuFoil((RectTransform)titleOptions.transform);
+            var exitFoil=MakeMenuFoil((RectTransform)titleExit.transform);
+            optionsFoil.color=exitFoil.color=new Color(.94f,.87f,.71f,.72f);
+            labels[14].transform.SetAsLastSibling();
+            labels[15].transform.SetAsLastSibling();
             LinkTitleButtons(newGame,titleOptions,titleExit);
             title.gameObject.SetActive(false);
 
@@ -213,7 +224,7 @@ internal static class ScratchOptionsMenuBaker
             SetArray(so,"openButtons",open); SetArray(so,"previousButtons",previous); SetArray(so,"nextButtons",next);
             Set(so,"closeButton",close); Set(so,"mainMenuButton",main); Set(so,"exitButton",exit);
             Set(so,"newGameButton",newGame); Set(so,"newGameLabel",newGameLabel);
-            Set(so,"titleFoil",foil); Set(so,"startupSignalVeil",signal);
+            Set(so,"titleFoil",foil); Set(so,"titleOptionsFoil",optionsFoil); Set(so,"titleExitFoil",exitFoil); Set(so,"startupSignalVeil",signal); Set(so,"printedTicket",ticket);
             Set(so,"resumeButton",resume); Set(so,"titleOptionsButton",titleOptions);
             Set(so,"titleExitButton",titleExit); Set(so,"cancelExitButton",cancel); Set(so,"confirmExitButton",yes);
             SetArray(so,"labels",labels); SetArray(so,"values",values);
@@ -256,7 +267,7 @@ internal static class ScratchOptionsMenuBaker
         var so=new SerializedObject(controller);
         foreach(string field in new[]{"overlay","optionsPage","titlePage","exitConfirm","curtain","curtainGroup",
             "closeButton","mainMenuButton","exitButton","resumeButton","titleOptionsButton","titleExitButton",
-            "cancelExitButton","confirmExitButton","newGameButton","newGameLabel","titleFoil","startupSignalVeil","crt"})
+            "cancelExitButton","confirmExitButton","newGameButton","newGameLabel","titleFoil","titleOptionsFoil","titleExitFoil","startupSignalVeil","printedTicket","crt"})
         {
             var p=so.FindProperty(field);
             if(p==null||p.objectReferenceValue==null){error="Missing reference: "+field;return false;}
@@ -339,11 +350,11 @@ internal static class ScratchOptionsMenuBaker
     private static Button TitleRow(string name,Transform parent,float x,float y,string text,
         out TMP_Text label,bool primary=false,bool locked=false)
     {
-        const float width=336,height=120;
+        const float width=324,height=249;
         var frame=AssetDatabase.LoadAssetAtPath<Sprite>(Classic+"Ticket/Cell_Frame.png");
         if(frame==null) throw new InvalidOperationException("Missing Classico cell frame");
         var row=Rect(name,parent,x,y,width,height);
-        var hit=AddImage(row,Color.white,frame,true);
+        var hit=AddImage(row,new Color(.63f,.44f,.30f),frame,true);
         row.gameObject.AddComponent<CanvasGroup>();
         var b=row.gameObject.AddComponent<Button>(); ConfigureButton(b,hit);
         var states=b.colors;
@@ -354,14 +365,15 @@ internal static class ScratchOptionsMenuBaker
         states.disabledColor=locked?new Color(.56f,.59f,.51f):states.normalColor;
         states.colorMultiplier=1.15f;
         b.colors=states;
-        if(!primary)
+        if(locked)
         {
             var foil=FoilTexture(Rect("Printed Classico surface",row,9,9,width-18,height-18));
-            foil.color=locked?new Color(.64f,.69f,.59f):new Color(.86f,.91f,.83f);
+            foil.uvRect=new Rect(.04f,.63f,.24f,.27f);
+            foil.color=locked?new Color(1f,.91f,.70f,.28f):new Color(.94f,.87f,.71f,.72f);
         }
         label=Label("Label",row,12,0,width-24,height,text,34,
             locked?new Color(.235f,.29f,.22f):new Color(.092f,.16f,.12f));
-        label.characterSpacing=2.2f;
+        label.characterSpacing=1.1f;
         return b;
     }
 
@@ -398,6 +410,8 @@ internal static class ScratchOptionsMenuBaker
             nav.mode=Navigation.Mode.Explicit;
             nav.selectOnLeft=buttons[(i+buttons.Length-1)%buttons.Length];
             nav.selectOnRight=buttons[(i+1)%buttons.Length];
+            nav.selectOnUp=i==2?buttons[1]:buttons[1-i];
+            nav.selectOnDown=i==0?buttons[1]:i==1?buttons[0]:buttons[1];
             buttons[i].navigation=nav;
         }
     }

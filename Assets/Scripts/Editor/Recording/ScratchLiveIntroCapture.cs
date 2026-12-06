@@ -91,7 +91,7 @@ internal static class ScratchLiveIntroCapture
                         { Finish(false,"Title advanced without a second input"); return; }
                         if (now-entered < 2.2) return;
                         if (intro.crtBrand == null || intro.crtBrand.color.a <= .68f ||
-                            !intro.prompt.isActiveAndEnabled || intro.prompt.text != "PRESS ANY KEY")
+                            !intro.prompt.isActiveAndEnabled || intro.prompt.text != ScratchOptionsMenu.StartupPrompt)
                         { Finish(false, "The title or prompt was not visible"); return; }
                         if (!(bool)typeof(ScratchMainMenuPrototype).GetMethod("TryAdvanceTitle",InstancePrivate).Invoke(intro,null))
                         { Finish(false, "The second input did not start the zoom"); return; }
@@ -130,25 +130,36 @@ internal static class ScratchLiveIntroCapture
                     var title = menu.transform.Find("OptionsOverlay/OptionsCurtain/MainMenu");
                     if (title == null || !title.gameObject.activeInHierarchy)
                     { Finish(false,"Authored main menu missing"); return; }
-                    var newGame = title.Find("NewGame")?.GetComponent<UnityEngine.UI.Button>();
-                    var resume = title.Find("ContinueGame")?.GetComponent<UnityEngine.UI.Button>();
-                    var options = title.Find("TitleOptions")?.GetComponent<UnityEngine.UI.Button>();
-                    var quit = title.Find("TitleExit")?.GetComponent<UnityEngine.UI.Button>();
+                    var printed = title.Find("Printed ticket");
+                    if (printed == null || printed.gameObject.activeSelf || menu.AcceptingStartupInput)
+                    { Finish(false,"Table must start empty and reject input"); return; }
+                    var newGame = printed.Find("NewGame")?.GetComponent<UnityEngine.UI.Button>();
+                    var resume = printed.Find("ContinueGame")?.GetComponent<UnityEngine.UI.Button>();
+                    var options = printed.Find("TitleOptions")?.GetComponent<UnityEngine.UI.Button>();
+                    var quit = printed.Find("TitleExit")?.GetComponent<UnityEngine.UI.Button>();
                     if (newGame == null || resume == null || options == null || quit == null ||
                         !newGame.interactable || resume.interactable || !options.interactable || !quit.interactable ||
                         game.TicketActive)
                     { Finish(false,"Main menu actions were not in the expected initial state"); return; }
                     menuNewGame = newGame;
-                    menuFoil = title.Find("NewGame/Classico silver foil")?.GetComponent<UnityEngine.UI.RawImage>();
+                    menuFoil = printed.Find("NewGame/Classico silver foil")?.GetComponent<UnityEngine.UI.RawImage>();
                     if (menuFoil == null || !menuFoil.material.shader.isSupported ||
                         !menuFoil.material.HasProperty("_ScratchProgress"))
                     { Finish(false,"Menu foil material missing or unsupported"); return; }
+                    menuNewGame.onClick.Invoke();
+                    if (menu.IsScratchingTitle)
+                    { Finish(false,"Input was accepted before the card landed"); return; }
                     entered = now;
                     stage = 5;
                     break;
                 case 5:
                     if (now - entered < 2.6) return;
                     if (!incomingPixelsMatch) { Finish(false,"Menu first rendered frame must match the green CRT signal"); return; }
+                    var readyMenu = UnityEngine.Object.FindAnyObjectByType<ScratchOptionsMenu>();
+                    var landed = menuNewGame.transform.parent as RectTransform;
+                    if (readyMenu == null || !readyMenu.AcceptingStartupInput || !landed.gameObject.activeSelf ||
+                        landed.anchoredPosition.sqrMagnitude > .1f)
+                    { Finish(false,"The card did not settle into the authored menu position"); return; }
                     ScreenCapture.CaptureScreenshot(Path.Combine(folder, "main_menu.png"));
                     stage = 7;
                     break;
@@ -173,7 +184,7 @@ internal static class ScratchLiveIntroCapture
                     Finish(scene.path == GamePath && !ScratchOptionsMenu.IsOpen && liveChoice != null &&
                         liveChoice.ChoicePanelVisible && liveGame != null && !liveGame.TicketActive &&
                         menuFoil.material.GetFloat("_ScratchProgress") > .99f,
-                        "Visible tracking band; matched green signal across scene activation; Continue disabled; foil scratches before real ticket selection");
+                        "Localized CRT prompt; matched green signal; empty table rejects input; Classico landed; Continue disabled; scratch before real ticket selection");
                     break;
             }
         }
