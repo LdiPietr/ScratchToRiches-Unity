@@ -13,7 +13,7 @@ using UnityEditor.Recorder.Input;
 /// <summary>Isolated TV intro proof of concept. All scene geometry and UI are editor-baked.</summary>
 public sealed class ScratchMainMenuPrototype : MonoBehaviour
 {
-    public enum Phase { Black, LightOn, RevealHold, Approach, Power, Boot, Title, Zoom, Menu, Handoff }
+    public enum Phase { Black, LightOn, RevealHold, Approach, Power, Boot, Title, Zoom, Menu, Handoff, SwitchPress }
     [Header("Baked references")]
     public Camera view;
     public Transform tvCentre, screenCentre;
@@ -180,7 +180,11 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
     private CanvasGroup titleOrnament;
     private Canvas screenCanvas, controlsCanvas;
     private RectTransform titleRect, menuRect;
-    private Vector3 powerCentre;
+    private Vector3 powerCentre, powerRestPosition;
+    private float powerHover;
+    private const float SwitchTravel = .048f;
+    private const float SwitchPressSeconds = .19f;
+    private static readonly int PowerHoverId = Shader.PropertyToID("_ScratchIntroPowerHover");
     private static readonly int StandbyLensId = Shader.PropertyToID("_ScratchIntroStandbyLens");
     private static readonly int FxId = Shader.PropertyToID("_ScratchIntroFx");
     private static readonly int LightingId = Shader.PropertyToID("_ScratchIntroLighting");
@@ -237,6 +241,8 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
         titleOrnament = titleGroup.transform.Find("CRT typographic rule")?.GetComponent<CanvasGroup>();
         menuLabels = menuGroup.GetComponentsInChildren<TMP_Text>(true);
         powerCentre = powerButton.bounds.center;
+        powerRestPosition = powerButton.transform.localPosition;
+        Shader.SetGlobalFloat(PowerHoverId,0f);
         Vector3 jewel = powerGlow.bounds.center;
         Shader.SetGlobalVector(StandbyLensId, new Vector4(jewel.x,jewel.y,jewel.z,powerHardware != null ? 1f : 0f));
         ApplyBrandOpacity(0f);
@@ -276,6 +282,7 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
         Shader.SetGlobalFloat(PhosphorMatchId, 0f);
         Shader.SetGlobalVector(FxId, Vector4.zero);
         Shader.SetGlobalVector(StandbyLensId, Vector4.zero);
+        Shader.SetGlobalFloat(PowerHoverId,0f);
         Shader.SetGlobalVector(CinemaId, Vector4.zero);
         Shader.SetGlobalVector(AirId, Vector4.zero);
         Shader.SetGlobalVector(RoomSmokeId, Vector4.zero);
@@ -566,18 +573,20 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
         return powerButton.Raycast(view.ScreenPointToRay(pointer), out _, 30f);
     }
 
+    private bool UpdatePowerHover(Vector3 pointer,float delta)
+    {
+        bool hit = HitPower(pointer);
+        powerHover = Mathf.MoveTowards(powerHover, hit ? 1f : 0f, delta * 8f);
+        return hit;
+    }
+
     private bool TryPower(Vector3 pointer)
     {
         if (Current != Phase.Power || !HitPower(pointer)) return false;
         Cursor.visible = false;
         powerHint.gameObject.SetActive(false);
-        powerGlow.sharedMaterial = glowOn;
-        if (powerHardware != null) powerButton.transform.localPosition += Vector3.forward * .014f;
-        screen.sharedMaterial = screenOn;
-        crtLevel = 0f;
-        bootFlash = 0f;
-        bootLine.SetActive(true);
-        Enter(Phase.Boot);
+        if (powerHardware != null) Enter(Phase.SwitchPress);
+        else StartBoot();
         if (!qa)
         {
             int scene = SceneUtility.GetBuildIndexByScenePath(GameScenePath);
@@ -588,6 +597,16 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
             }
         }
         return true;
+    }
+
+    private void StartBoot()
+    {
+        powerGlow.sharedMaterial = glowOn;
+        screen.sharedMaterial = screenOn;
+        crtLevel = 0f;
+        bootFlash = 0f;
+        bootLine.SetActive(true);
+        Enter(Phase.Boot);
     }
 
     private void StartZoom()
@@ -616,7 +635,7 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
         elapsed += delta;
         smokeClock += delta * smokeSpeed;
 
-        if (Current == Phase.Power || Current == Phase.Boot || Current == Phase.Title)
+        if (Current == Phase.Power || Current == Phase.SwitchPress || Current == Phase.Boot || Current == Phase.Title)
             ApplyStandingBreath(delta);
 
         switch (Current)
@@ -649,7 +668,7 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
                 }
                 break;
             case Phase.Power:
-                bool hover = !qa && HitPower(Input.mousePosition);
+                bool hover = !qa && UpdatePowerHover(Input.mousePosition,delta);
                 // One short arrival cue, then a steady standby lamp. No repeated prompt or flashing button.
                 float lensRise = Smooth(elapsed / Mathf.Max(.05f, powerFadeSeconds));
                 float wake = (1f-Smooth((elapsed-.56f)/1.20f))*.34f;
@@ -667,6 +686,12 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
                     else if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.JoystickButton0))
                         TryPower(view.WorldToScreenPoint(powerCentre));
                 }
+                break;
+            case Phase.SwitchPress:
+                float stroke = Smooth(elapsed / SwitchPressSeconds);
+                powerButton.transform.localPosition = powerRestPosition + Vector3.forward * (SwitchTravel * stroke);
+                powerHover = Mathf.MoveTowards(powerHover,0f,delta*8f);
+                if (elapsed >= SwitchPressSeconds) StartBoot();
                 break;
             case Phase.Boot:
                 float t = Mathf.Clamp01(elapsed / Mathf.Max(.01f, bootSeconds));
@@ -726,6 +751,7 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
         }
         SetLight(lightLevel);
         Shader.SetGlobalVector(FxId, new Vector4(smokeClock, crtLevel, bootFlash, powerLevel));
+        Shader.SetGlobalFloat(PowerHoverId,powerHover);
         Shader.SetGlobalFloat(PhosphorMatchId, phosphorMatch);
         Shader.SetGlobalVector(CrtId, new Vector4(crtFlicker, crtWarmup, qaClock, 0f));
         UpdateCinematicOverlay();
@@ -937,8 +963,22 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
             Transform body = tray != null ? tray.Find("Cigar body") : null;
             Vector3 tip = cigarEmber != null ? cigarEmber.localPosition : Vector3.zero;
             Check("CIGAR_TILTS_INTO_ASH_WELL", body != null && body.localPosition.y - tip.y > .035f &&
-                new Vector2(tip.x,tip.z).magnitude < .18f && tip.y > .056f &&
+                new Vector2(tip.x,tip.z).magnitude < .05f && tip.y > .075f &&
                 Vector3.Angle(body.localRotation*Vector3.forward,Vector3.right) > 8f);
+            var ashTip = tray != null ? tray.Find("Ash tip")?.GetComponent<MeshFilter>() : null;
+            bool coalAndAshOverWell = ashTip != null && cigarEmber != null;
+            if (coalAndAshOverWell)
+            {
+                foreach (var filter in new[]{ashTip,cigarEmber.GetComponent<MeshFilter>()})
+                    foreach (Vector3 v in filter.sharedMesh.vertices)
+                    {
+                        Vector3 local = tray.InverseTransformPoint(filter.transform.TransformPoint(v));
+                        // Well floor radius .134; its elliptical depth is .86 of its width.
+                        if (new Vector2(local.x,local.z/.86f).magnitude > .12f || local.y < .05f)
+                            coalAndAshOverWell = false;
+                    }
+            }
+            Check("ALL_ASH_AND_COAL_DIRECTLY_OVER_THE_WELL",coalAndAshOverWell);
             var room = tray != null ? tray.parent : null;
             var bowl = tray != null ? tray.Find("Ceramic ashtray")?.GetComponent<MeshFilter>() : null;
             var top = room != null ? room.Find("Tabletop")?.GetComponent<MeshRenderer>() : null;
@@ -1021,8 +1061,23 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
         Check("OUTSIDE_CLICK_IGNORED", !TryPower(new Vector3(-1000, -1000)));
         Vector3 point = view.WorldToScreenPoint(powerButton.bounds.center);
         float restDepth = powerButton.transform.localPosition.z;
+        var keyFace = powerButton.GetComponent<MeshRenderer>();
+        var socketLip = powerHardware.Find("Chamfered switch seat").GetComponent<MeshRenderer>();
+        Check("SWITCH_PROTRUDES_AT_REST", keyFace.bounds.min.z < socketLip.bounds.min.z - .025f);
+        Check("SWITCH_HOVER_DOES_NOT_PRESS", UpdatePowerHover(point,.16f) && powerHover > .95f &&
+            Current == Phase.Power && screen.sharedMaterial == screenOff &&
+            Mathf.Abs(powerButton.transform.localPosition.z-restDepth) < .001f);
+        yield return Shot(folder,"03b_switch_hover");
+        point = view.WorldToScreenPoint(powerButton.bounds.center);
         Check("POWER_HIT", point.z > 0 && TryPower(point));
-        Check("SWITCH_SEATS_ON_PRESS", powerButton.transform.localPosition.z > restDepth + .01f);
+        yield return WaitQA(SwitchPressSeconds*.49f);
+        float travelled = powerButton.transform.localPosition.z-restDepth;
+        Check("SWITCH_MOVES_BEFORE_THE_CRT_LIGHTS", Current == Phase.SwitchPress &&
+            travelled > .012f && travelled < SwitchTravel-.004f && screen.sharedMaterial == screenOff);
+        yield return Shot(folder,"03c_switch_travel");
+        yield return WaitForPhase(Phase.Boot,.5f);
+        Check("SWITCH_SEATS_ON_PRESS", powerButton.transform.localPosition.z > restDepth + .043f &&
+            keyFace.bounds.min.z > socketLip.bounds.min.z + .005f);
         yield return WaitQA(bootSeconds * .22f);
         yield return Shot(folder, "03a_crt_line");
         yield return WaitQA(bootSeconds * .28f);

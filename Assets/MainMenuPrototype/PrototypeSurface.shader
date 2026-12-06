@@ -31,6 +31,7 @@ Shader "Scratchaholic/Prototype CRT Surface"
             float _ScratchIntroActive, _ScratchIntroHandoff, _ScratchIntroPhosphorMatch;
             float4 _ScratchIntroLighting, _ScratchIntroLamp, _ScratchIntroTarget, _ScratchIntroFx, _ScratchIntroBeam;
             float4 _ScratchIntroStandbyLens;
+            float _ScratchIntroPowerHover;
             float4 _ScratchIntroAtmosphere, _ScratchIntroVolume, _ScratchIntroCRT, _ScratchIntroCinema, _ScratchIntroAir;
             float4 _ScratchIntroAtmospherePolish, _ScratchIntroScreenRegion;
             float4 _ScratchIntroSmokeSource, _ScratchIntroPlume, _ScratchIntroRoomSmoke, _ScratchIntroNoir;
@@ -493,7 +494,8 @@ Shader "Scratchaholic/Prototype CRT Surface"
                     }
                     return fixed4((tone*wash+glint*float3(.86,.64,.36))*lighting.x,1);
                 }
-                if(_Mode<.5 || (_Mode>=20.5 && _Mode<30.5)) {
+                bool powerKey=_Mode>=41.5 && _Mode<42.5;
+                if(_Mode<.5 || (_Mode>=20.5 && _Mode<30.5) || powerKey) {
                     float3 n=normalize(i.normal);
                     float3 v=normalize(_WorldSpaceCameraPos-i.world);
                     float ndl=saturate(dot(n,l));
@@ -598,7 +600,7 @@ Shader "Scratchaholic/Prototype CRT Surface"
                         baseTone*=1-.24*ridge*sideWall;
                         spec*=1+.76*ridge*sideWall;
                     }
-                    if(_Mode>=29.5)
+                    if(_Mode>=29.5 && !powerKey)
                     {
                         float3 eye=normalize(l+v);
                         float reflected=pow(saturate(dot(n,eye)),17);
@@ -633,12 +635,19 @@ Shader "Scratchaholic/Prototype CRT Surface"
                         rim+=belowApron*rebound*.035*grazingEdge;
                     }
                     float3 shaded=max(0,baseTone*(lit+grain)*noir.rgb+noir.rgb*(spec+rim));
-                    if(_Mode>=29.5) {
+                    if(_Mode>=29.5 && !powerKey) {
                         float3 hot=_ScratchIntroSmokeSource.xyz-i.world-float3(0,.020,0);
                         float bounce=exp(-dot(hot,hot)*96)*saturate(dot(n,normalize(hot))*.62+.38);
                         shaded+=float3(.19,.035,.005)*bounce*coalBreath(fx.x)*step(.001,_ScratchIntroSmokeSource.w);
                     }
-                    if(_ScratchIntroStandbyLens.w>.5 && (_Mode<.5 || (_Mode>=24.5 && _Mode<25.5))) {
+                    if(powerKey) {
+                        // Only the moving moulding responds to hover; the room and CRT stay unchanged.
+                        float bevel=pow(1-saturate(dot(n,v)),2.0);
+                        float face=saturate(-n.z);
+                        shaded+=float3(.091,.059,.030)*bevel;
+                        shaded+=float3(.25,.15,.068)*_ScratchIntroPowerHover*(.35+.65*max(face,bevel));
+                    }
+                    if(_ScratchIntroStandbyLens.w>.5 && (_Mode<.5 || (_Mode>=24.5 && _Mode<25.5) || powerKey)) {
                         // A faint lens reflection on the real bezel/key, not a screen-space highlight.
                         float3 jewel=(i.world-_ScratchIntroStandbyLens.xyz)/float3(.22,.18,.11);
                         float reflection=exp(-dot(jewel,jewel)*1.45)*saturate(-n.z*.65+.35);

@@ -90,10 +90,11 @@ internal static class ScratchNoirPropBaker
         var label=MaterialAsset("Cigar embossed paper and foil",shader,39,new Color(.67f,.381f,.104f));
         var ash=MaterialAsset("Cigar compact ash",shader,40,new Color(.194f,.177f,.146f));
         var coal=MaterialAsset("Cigar recessed live coal",shader,41,new Color(.93f,.25f,.035f));
-        set.localRotation = Quaternion.Euler(0,-119f,0);
+        set.localRotation = Quaternion.Euler(0,-141f,0);
         var axis = new Vector3(.97815f,.20791f,0f); // 12 degrees down into the bowl toward the ember.
         var rotation = Quaternion.LookRotation(axis,Vector3.up);
-        var cigarPivot = new Vector3(.177f,.132f,0f);
+        // The mouth end rests in the outer notch. Ash and coal hang over the centre of the well.
+        var cigarPivot = new Vector3(.275f,.159f,0f);
         void Replace(string name, Mesh mesh, Material material, Quaternion orientation, float? cigarOffset = null)
         {
             var item=set.Find(name);
@@ -674,14 +675,13 @@ internal static class ScratchNoirPropBaker
             EditorUtility.SetDirty(material);
         }
 
-        // Match the cabinet moulding: a recessed shadow gap, matte face and ink on the panel,
-        // not an oversized protruding button with a UI label floating over it.
+        // The socket stays inset; the moving key stands proud of it at rest.
         const float x=1.605f, y=.947f;
         var hardware=ReplaceGeneratedGroup(tv,"Recessed mains switch - baked");
         director.powerHardware=hardware;
         var rubber=AssetDatabase.LoadAssetAtPath<Material>(Root+"/Rubber and shadow channels.mat");
         var fascia=AssetDatabase.LoadAssetAtPath<Material>(Root+"/Smoked brushed CRT fascia.mat");
-        var key=MaterialAsset("Moulded CRT power key",shader,25,new Color(.30f,.271f,.217f));
+        var key=MaterialAsset("Moulded CRT power key",shader,42,new Color(.31f,.279f,.226f));
         var ink=MaterialAsset("CRT power legend ink",shader,0,new Color(.67f,.60f,.48f));
         var seat=MeshAsset("CRT power socket lip",Annulus(
             new Slice(.006f,.412f,.230f,.035f),new Slice(-.007f,.398f,.215f,.032f),
@@ -690,11 +690,12 @@ internal static class ScratchNoirPropBaker
         Make("Shadow inside switch seat",hardware,new Vector3(x,y,-.873f),Quaternion.identity,
             MeshAsset("CRT power socket backing",SoftBlock(.351f,.184f,.024f,.025f)),rubber);
 
-        power.localPosition=new Vector3(x,y,-.895f);
+        power.localPosition=new Vector3(x,y,-.928f);
         power.localScale=Vector3.one;
         Assign(power,MeshAsset("Rounded CRT power plunger",Profile(
             new Slice(-.025f,.293f,.116f,.023f),new Slice(-.020f,.310f,.132f,.028f),
-            new Slice(-.009f,.327f,.146f,.027f),new Slice(.019f,.329f,.148f,.027f))),key);
+            new Slice(-.009f,.327f,.146f,.027f),new Slice(.012f,.329f,.148f,.027f),
+            new Slice(.064f,.328f,.147f,.027f))),key);
         var hit=power.GetComponent<BoxCollider>();
         hit.size=new Vector3(.43f,.245f,.13f);
         hit.center=Vector3.zero;
