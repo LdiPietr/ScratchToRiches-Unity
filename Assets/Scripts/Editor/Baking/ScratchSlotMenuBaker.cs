@@ -52,7 +52,9 @@ internal static class ScratchSlotMenuBaker
         var finale=FindNamed(owner.transform,"DemoEndOverlay");
         if (!curtain || !finale) throw new InvalidOperationException("Missing options curtain or finale canvas.");
         var source=curtain.Find("MainMenu");
-        var sourceTicket=source?.Find("Printed ticket");
+        var sourceTicket=source?.Find("Printed ticket") as RectTransform;
+        if (!sourceTicket) throw new InvalidOperationException("The authored Classico ticket was not found.");
+        ScratchClassicoPrintBaker.Apply(sourceTicket);
         var sourcePrint=sourceTicket?.Find("Classico artwork")?.GetComponent<RawImage>();
         var sourceShadow=sourceTicket?.Find("Contact shadow")?.GetComponent<Image>();
         var sourceMat=source?.Find("Original gameplay mat")?.GetComponent<Image>();
@@ -82,9 +84,9 @@ internal static class ScratchSlotMenuBaker
         var deletes=new Button[3];
         for (int i=0;i<3;i++)
         {
-            float y=0-i*98;
+            float y=-3-i*98;
             var row=Rect("ChooseSlot"+(i+1),sheet,0,y,608,82);
-            var paper=Image(row,new Color32(236,214,164,255),true);
+            var paper=Image(row,new Color32(239,222,181,255),true);
             var line=Image(Stretch("Printed rule",row),new Color32(155,113,56,255),false);
             line.rectTransform.offsetMin=new Vector2(0,0);
             line.rectTransform.offsetMax=new Vector2(0,-80);
@@ -111,21 +113,23 @@ internal static class ScratchSlotMenuBaker
             dates[i].enableAutoSizing=true;
             dates[i].fontSizeMin=12;
             dates[i].fontSizeMax=15;
-            foils[i]=MakeFoil(Rect("Action foil",row,216,0,132,51),sourceFoil,5);
+            var actionInlay=Rect("Action foil",row,216,0,132,51);
+            Image(actionInlay,new Color32(246,227,184,255),false);
+            foils[i]=MakeFoil(actionInlay,sourceFoil,3);
             actions[i]=Print("Label",row,216,0,138,46,16,"INIZIA",font);
             var deleteTab=Rect("DeleteSlot"+(i+1),sheet,216,y,132,51);
-            var deleteHit=Image(deleteTab,new Color32(245,222,174,255),true);
-            var deleteLine=Undo.AddComponent<Outline>(deleteTab.gameObject);
-            deleteLine.effectColor=new Color32(154,72,48,220);
-            deleteLine.effectDistance=new Vector2(1,-1);
+            var deleteHit=Image(deleteTab,new Color32(246,227,184,255),true);
+            Image(Rect("Ink rule",deleteTab,0,-15,105,1),new Color32(160,84,54,170),false);
             var deleteButton=Undo.AddComponent<Button>(deleteTab.gameObject);
             deleteButton.targetGraphic=deleteHit;
             deletes[i]=deleteButton;
             deleteLabels[i]=Print("Label",deleteTab,0,0,126,42,16,"ELIMINA",font);
             deleteLabels[i].color=Red;
         }
-        var back=FoilCell("BackSlots",sheet,0,-291,214,59,frame,sourceFoil);
-        var backLabel=Print("Label",back.transform,0,0,198,49,21,"INDIETRO",font);
+        var backRect=Rect("BackSlots",sheet,0,-300,176,49);
+        var backInk=Image(backRect,new Color32(232,210,158,255),true);
+        var back=Undo.AddComponent<Button>(backRect.gameObject); back.targetGraphic=backInk;
+        var backLabel=Print("Label",back.transform,0,0,160,40,19,"INDIETRO",font);
 
         var delete=Stretch("DeleteSlotConfirmation",page);
         Image(delete,new Color32(12,21,17,220),true);
@@ -279,9 +283,10 @@ internal static class ScratchSlotMenuBaker
             oldShadow.color,false);
         shadow.sprite=oldShadow.sprite;
         var print=Undo.AddComponent<RawImage>(Stretch("Classico artwork",ticket).gameObject);
-        print.texture=oldPrint.texture;
+        print.texture=oldPrint.texture; print.material=oldPrint.material;
         print.uvRect=oldPrint.uvRect;
         print.raycastTarget=false;
+        ScratchClassicoPrintBaker.CopyStamps(rect,ticket);
         return ticket;
     }
 

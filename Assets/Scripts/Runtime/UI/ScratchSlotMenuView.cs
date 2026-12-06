@@ -26,6 +26,8 @@ public sealed class ScratchSlotMenuView : MonoBehaviour
     private int deletion;
     [SerializeField] private CanvasGroup finaleCard;
     private Coroutine warningMotion,finaleMotion;
+    private readonly Material[] slotScratchMaterials=new Material[3];
+    private static readonly int ScratchProgress=Shader.PropertyToID("_ScratchProgress");
 
     internal bool IsVisible => slotPanel != null && slotPanel.activeSelf;
 
@@ -37,6 +39,9 @@ public sealed class ScratchSlotMenuView : MonoBehaviour
         for (int i=0;i<3;i++)
         {
             int number=i+1;
+            var foil=slotActionFoils[i];
+            if (foil != null && foil.material != null)
+                slotScratchMaterials[i]=foil.material=new Material(foil.material);
             slotButtons[i].onClick.AddListener(()=>Pick(number));
             deleteButtons[i].onClick.AddListener(()=>AskDelete(number));
         }
@@ -81,8 +86,9 @@ public sealed class ScratchSlotMenuView : MonoBehaviour
         bool en=ScratchOptionsMenu.EnglishSelected;
         title.text=creating ? T("NUOVA PARTITA","NEW GAME") : T("CONTINUA","CONTINUE");
         subheading.text=game.SlotError != null ? T("Impossibile leggere i salvataggi.","Couldn't read save files.") :
-            creating ? T("Scegli uno slot libero, oppure liberane uno.",
-                         "Choose an empty slot, or free one up.") :
+            creating ? (System.Array.Exists(slots,s=>s.State==SaveSlotState.Empty) ?
+                T("Scegli uno slot libero.","Choose an empty slot.") :
+                T("Elimina una partita per liberare uno slot.","Delete a game to free a slot.")) :
                        T("Scegli la partita da riprendere.","Choose a game to resume.");
         backLabel.text=T("INDIETRO","BACK");
         for (int i=0;i<3;i++)
@@ -139,8 +145,10 @@ public sealed class ScratchSlotMenuView : MonoBehaviour
 
     private void Pick(int number)
     {
-        if (!IsVisible || deletion!=0 || menu.IsChangingChannel || !slotButtons[number-1].interactable) return;
-        menu.SelectSaveSlot(number,creating);
+        if (!IsVisible || deletion!=0 || menu.IsChangingChannel || menu.IsScratchingTitle || !slotButtons[number-1].interactable) return;
+        var foil=slotScratchMaterials[number-1];
+        if (foil != null) foil.SetFloat(ScratchProgress,0f);
+        menu.SelectSaveSlot(number,creating,foil);
     }
 
     private void AskDelete(int number)
@@ -237,6 +245,11 @@ public sealed class ScratchSlotMenuView : MonoBehaviour
         yield return new WaitForSecondsRealtime(4f);
         saveWarning.SetActive(false);
         warningMotion=null;
+    }
+
+    private void OnDestroy()
+    {
+        foreach (var material in slotScratchMaterials) if (material != null) Destroy(material);
     }
 
     private static string T(string it,string en)=>ScratchOptionsMenu.EnglishSelected?en:it;

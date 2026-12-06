@@ -721,15 +721,15 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
     internal void NavigateBack() => Back();
     internal void ReportSaveFailure() => slotView?.Warn();
 
-    internal void SelectSaveSlot(int number,bool create)
+    internal void SelectSaveSlot(int number,bool create,Material foil)
     {
-        if (!UseSlots || !slotView.IsVisible || channelBusy) return;
-        ChangeChannel(()=>
+        if (!UseSlots || !slotView.IsVisible || channelBusy || scratchingTitle || closing) return;
+        StartCoroutine(ScratchAndEnter(foil,()=>
         {
             if (!titleGame.EnterSlot(number,create)) { slotView.RefreshSlots(); return; }
             slotView.Hide();
             LeaveForGameplay();
-        });
+        }));
     }
 
     internal void PrepareFinaleActions()

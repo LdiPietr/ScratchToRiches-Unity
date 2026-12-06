@@ -27,6 +27,8 @@ internal static class ScratchSlotIntegrationQA
     private static string receipt,runId,folder;
     private static double start,step;
     private static bool slotReady,quitReached;
+    private static readonly System.Collections.Generic.HashSet<string> scratchFrames=new();
+    private static ScratchAutoplayMovieRecorder auditMovie;
 
     static ScratchSlotIntegrationQA()=>EditorApplication.playModeStateChanged+=PlayChanged;
 
@@ -60,6 +62,7 @@ internal static class ScratchSlotIntegrationQA
         ScratchGameFeelPrefs.BeginPreview();
         ScratchGameFeelPrefs.SetInt("STR_Options_Language",language);
         SessionState.SetString(Key,folder);
+        SessionState.SetInt(Key+".Language",language);
         try
         {
             if (SceneManager.GetActiveScene().path!=ScenePath) EditorSceneManager.OpenScene(ScenePath);
@@ -96,12 +99,14 @@ internal static class ScratchSlotIntegrationQA
             economy=menu?.GetComponent<ScratchEconomyManager>();
             start=step=EditorApplication.timeSinceStartup;
             stage=0;
+            scratchFrames.Clear();
             slotReady=quitReached=false;
             EditorApplication.update+=Tick;
         }
         if (state==PlayModeStateChange.ExitingPlayMode)
         {
             EditorApplication.update-=Tick;
+            auditMovie?.Stop(); auditMovie=null;
             ScratchGameFeelPrefs.EndPreview();
             SessionState.EraseString(Key);
         }
@@ -112,11 +117,27 @@ internal static class ScratchSlotIntegrationQA
         try
         {
             double elapsed=EditorApplication.timeSinceStartup-step;
-            if (EditorApplication.timeSinceStartup-start>62) throw new Exception("Timeout at stage "+stage);
+            if (EditorApplication.timeSinceStartup-start>100) throw new Exception("Timeout at stage "+stage);
+            if(stage==1) CaptureScratch("ContinueGame","main_continue");
+            if(stage==2) CaptureScratch("ChooseSlot1","slot_continue");
+            if(stage==13) CaptureScratch("NewGame","main_new");
+            if(stage==14) CaptureScratch("ChooseSlot2","slot_new");
             switch(stage)
             {
                 case 0:
                     if (menu==null || !menu.AcceptingStartupInput) return;
+                    bool english=SessionState.GetInt(Key+".Language",0)==1;
+                    if(ScratchOptionsMenu.EnglishSelected!=english) menu.Cycle(3,1);
+                    Assert(ScratchOptionsMenu.EnglishSelected==english,"requested QA language applied");
+                    CheckTypeFits("MainMenu");
+                    CheckMainGeometry();
+                    if(scratchFrames.Add("main_idle")) { Snap("main_menu"); return; }
+                    if(!ScratchOptionsMenu.EnglishSelected)
+                    {
+                        auditMovie=new ScratchAutoplayMovieRecorder();
+                        if(!auditMovie.Start(folder,1080,30,false,"Scratchaholic_verifica_menu_Classico",5f,false))
+                        { Debug.LogWarning(auditMovie.LastError); auditMovie=null; }
+                    }
                     Click("ContinueGame"); Next(); break;
                 case 1:
                     if (!Panel("SaveSlotPage") || menu.IsChangingChannel) return;
@@ -141,7 +162,7 @@ internal static class ScratchSlotIntegrationQA
                     Assert(paid.Data.economy.balance==balance,"purchase saved immediately");
                     Next(); break;
                 case 3:
-                    if (elapsed < .7) return;
+                    if (elapsed < .7 || !game.GetComponent<ScratchFlowPresentation>().CanScratch) return;
                     FinishCells(1);
                     Assert(store.Load(1).Revision==revision && game.TicketActive,"no write for individual scratch");
                     menu.Open(); Next(); break;
@@ -167,6 +188,7 @@ internal static class ScratchSlotIntegrationQA
                     Assert(game.TicketActive && game.CurrentTicketKind==ScratchGameManager.TicketKind.Fortunato &&
                         economy.Coins==balance && game.RevealedCount==0 && store.Load(1).Data.pendingTicket.id==receipt,
                         "paid ticket reopens fully covered with no second debit");
+                    if (!game.GetComponent<ScratchFlowPresentation>().CanScratch) return;
                     finished=store.Load(1).Data.economy.fortunatoCompleted;
                     FinishCells(game.MaxScratches);
                     Assert(store.Load(1).Data.pendingTicket==null && store.Load(1).Data.economy.fortunatoCompleted==finished+1 &&
@@ -223,6 +245,7 @@ internal static class ScratchSlotIntegrationQA
                     if (ScratchOptionsMenu.IsOpen || menu.IsChangingChannel || elapsed < .8) return;
                     Assert(game.TicketActive && game.CurrentTicketKind==ScratchGameManager.TicketKind.Gold &&
                         game.GetComponent<ScratchSymbolManager>().GuaranteedJollyThisTicket,"saved guarantee survives regeneration");
+                    if (!game.GetComponent<ScratchFlowPresentation>().CanScratch) return;
                     FinishCells(game.MaxScratches);
                     Assert(store.Load(3).Data.finale.phase==SavedFinalePhase.Completed &&
                         store.Load(3).Data.pendingTicket==null,"finale saved with the last Dorato before the overlay");
@@ -260,8 +283,11 @@ internal static class ScratchSlotIntegrationQA
                     if (!quitReached) return;
                     Assert(store.Load(3).Data.finale.phase==SavedFinalePhase.Completed &&
                         store.Load(2).State==SaveSlotState.Empty,"quit leaves slots intact");
+                    foreach (var name in new[]{"main_continue","slot_continue","main_new","slot_new"})
+                        Assert(scratchFrames.Contains(name+"_during") && scratchFrames.Contains(name+"_hold"),
+                            "scratch and hold captured for "+name);
                     slotReady=true;
-                    Finish("PASS: slot selection, purchases, all options exits, pending ticket, settlement, deletion and finale.");
+                    Finish((ScratchOptionsMenu.EnglishSelected ? "EN " : "IT ")+"PASS: slot selection, purchases, all options exits, pending ticket, settlement, deletion and finale.");
                     break;
             }
         }
@@ -278,10 +304,32 @@ internal static class ScratchSlotIntegrationQA
     private static void Snap(string name)=>ScreenCapture.CaptureScreenshot(Path.Combine(folder,name+".png"));
     private static void Assert(bool ok,string detail){if(!ok) throw new Exception(detail);}
 
+    private static void CaptureScratch(string button,string name)
+    {
+        if (!menu.IsScratchingTitle || menu.IsChangingChannel) return;
+        var foil=ButtonNamed(button).GetComponentInChildren<RawImage>();
+        if (foil==null || !foil.material.HasProperty("_ScratchProgress")) return;
+        float t=foil.material.GetFloat("_ScratchProgress");
+        if(t>.33f && t<.69f && scratchFrames.Add(name+"_during")) Snap(name+"_during");
+        if(t>=.999f && scratchFrames.Add(name+"_hold")) Snap(name+"_hold");
+    }
+
+    private static void CheckMainGeometry()
+    {
+        var cells=new[]{"NewGame","ContinueGame","TitleOptions","TitleExit"}
+            .Select(name=>(RectTransform)ButtonNamed(name).transform).ToArray();
+        var size=cells[0].rect.size;
+        Assert(cells.All(c=>Vector2.Distance(c.rect.size,size)<.1f),"main menu cells not the same size");
+        Assert(Mathf.Abs(cells[0].anchoredPosition.y-cells[1].anchoredPosition.y)<.1f &&
+            Mathf.Abs(cells[2].anchoredPosition.y-cells[3].anchoredPosition.y)<.1f &&
+            Mathf.Abs(cells[0].anchoredPosition.x-cells[2].anchoredPosition.x)<.1f &&
+            Mathf.Abs(cells[1].anchoredPosition.x-cells[3].anchoredPosition.x)<.1f,"main menu grid not aligned");
+    }
+
     private static void CheckTypeFits(string name)
     {
         Canvas.ForceUpdateCanvases();
-        var panel=menu.GetComponentsInChildren<Transform>(true).Single(t=>t.name==name);
+        var panel=name=="MainMenu" ? menu.transform.Find("OptionsOverlay/OptionsCurtain/MainMenu") : menu.GetComponentsInChildren<Transform>(true).Single(t=>t.name==name);
         foreach (var label in panel.GetComponentsInChildren<TMPro.TMP_Text>())
         {
             if (string.IsNullOrWhiteSpace(label.text)) continue;
@@ -307,6 +355,7 @@ internal static class ScratchSlotIntegrationQA
     private static void Finish(string result)
     {
         EditorApplication.update-=Tick;
+        auditMovie?.Stop(); auditMovie=null;
         File.WriteAllText(Path.Combine(folder,"report.txt"),result);
         if(slotReady) Debug.Log("SAVE SLOT INTEGRATION QA "+result+" "+folder);
         else Debug.LogError("SAVE SLOT INTEGRATION QA "+result+" "+folder);
