@@ -112,22 +112,29 @@ Shader "Scratchaholic/Prototype CRT Surface"
                 float3 c=plumeCentre(h,clock,current,plume);
                 float age=h/max(.05,plume.x);
                 float birth=clock-age;
-                float split=smoothstep(.18,.95,h);
-                float2 warp=float2(noise(float2(birth*.78,h*5.1)),noise(float2(birth*.58+13,h*4.7)))-.5;
-                float width=.021+plume.z*h*.36;
-                float2 radial=(q.xz-c.xz)/max(.02,width)-warp*.39*split;
-                float twist=birth*1.72+h*4.18+.48*sin(birth*.69);
-                float2 side=float2(cos(twist),sin(twist))*split*.63;
-                float2 a=radial-side*.35;
-                float2 b=radial+side*.79;
-                float compression=lerp(1.7,3.8,split);
+                float split=smoothstep(.12,.75,h);
+                float dissolve=smoothstep(.28,1.35,h);
+                float2 warp=float2(noise(float2(birth*.94,h*5.2)),noise(float2(birth*.68+13,h*5.8)))-.5;
+                float width=.016+plume.z*h*.275;
+                float2 radial=(q.xz-c.xz)/max(.016,width)-warp*.67*split;
+                float twist=birth*1.46+h*4.74+.42*sin(birth*.69);
+                float2 side=float2(cos(twist),sin(twist))*split;
+                float2 a=radial-side*.28;
+                float2 b=radial+side*1.02;
+                float2 d=radial+float2(-side.y,side.x)*1.20;
+                float compression=lerp(2.0,4.0,split);
                 float main=exp(-dot(a,a)*compression);
-                float filament=exp(-dot(b,b)*compression*1.84);
-                float knot=noise(float2(birth*1.54+4.3,h*3.4));
-                float envelope=lerp(.74,1.06,noise(float2(birth*1.12,h*3.4+1.1)));
-                float fringe=exp(-dot(radial,radial)*.94)*split*.10;
-                float density=(main*(1-.23*split)+filament*split*lerp(.20,.64,knot)+fringe)*envelope;
-                return density*smoothstep(.008,.064,h)*(1-smoothstep(2.85,5.15,h));
+                float second=exp(-dot(b,b)*compression*1.1);
+                float fine=exp(-dot(d,d)*compression*1.64);
+                // Advect separate packets of density; the base is steady but the higher strands
+                // break, overtake each other and briefly leave gaps in the lit part of the plume.
+                float packet=noise(float2(birth*1.25+3.1,h*4.8));
+                float gate=smoothstep(.28,.65,packet);
+                float offsetGate=smoothstep(.24,.70,noise(float2(birth*.95-13.4,h*4.1)));
+                float coreGain=lerp(1,lerp(.30,.90,gate),dissolve);
+                float fringe=exp(-dot(radial,radial)*.73)*dissolve*lerp(.022,.11,offsetGate);
+                float density=main*coreGain+split*(second*lerp(.19,.62,offsetGate)+fine*.23*gate)+fringe;
+                return density*smoothstep(.008,.058,h)*(1-smoothstep(2.45,4.85,h));
             }
             float upperSmoke(float3 p, float clock, float2 current)
             {
@@ -186,7 +193,9 @@ Shader "Scratchaholic/Prototype CRT Surface"
                 float3 reflected=reflect(-view,n);
                 float oval=exp(-pow((reflected.x-lampDir.x)*3.2,2)-pow((reflected.y-lampDir.y)*3.8,2));
                 float shoulder=pow(saturate(1-dot(n,view)),2.0)*.058;
-                return (pow(alignment,24)*.079+pow(alignment,80)*.058+oval*.047+sky+shoulder)*cone;
+                                float crescent=exp(-pow((reflected.y-lampDir.y)*13.0,2.0))*
+                    exp(-pow((reflected.x-lampDir.x)*3.1,2.0));
+                return (pow(alignment,24)*.063+pow(alignment,80)*.066+oval*.031+crescent*.039+sky+shoulder)*cone;
             }
 
             fixed4 frag(v2f i):SV_Target {
@@ -214,8 +223,9 @@ Shader "Scratchaholic/Prototype CRT Surface"
                     float edge=smoothstep(0,.08,uv.x)*smoothstep(0,.08,1-uv.x)*smoothstep(0,.08,1-uv.y);
                     // Only the lamp gives the upper layers enough contrast to resolve.
                     float powered=lerp(1,.22,smoothstep(.12,.90,_ScratchIntroFx.y));
-                    float a=nearSmoke*source.w*plume.w*light*(lerp(.079,.033,smoothstep(.16,.76,h))+cone*1.78)*powered*(1-smoothstep(1.64,2.54,h))*edge;
-                    return fixed4(lerp(_Color.rgb*.67,float3(.77,.68,.56),saturate(cone)) * _ScratchIntroNoir.rgb,saturate(a));
+                    float a=nearSmoke*source.w*plume.w*light*(lerp(.077,.024,smoothstep(.14,.72,h))+cone*1.42)*powered*(1-smoothstep(1.56,2.55,h))*edge;
+                    float3 wisps=lerp(float3(.45,.44,.41),float3(.75,.68,.56),saturate(cone*1.48));
+                    return fixed4(lerp(wisps,wisps*_ScratchIntroNoir.rgb,.43),saturate(a/(1+.68*a)));
                 }
                 if(_Mode>9.5 && _Mode<10.5) {
                     float4 cinema=_ScratchIntroCinema;
@@ -228,7 +238,7 @@ Shader "Scratchaholic/Prototype CRT Surface"
                     float stock=noise(sampleAt*.43-seed*.77);
                     float grain=(.72*fine+.28*stock-.5)*2.0;
                     float edge=smoothstep(.30,.75,length(p*float2(1.04,1.06)));
-                    float grainOpacity=abs(grain)*cinema.y*(1-.52*edge);
+                    float grainOpacity=abs(grain)*cinema.y*(1-.76*edge);
                     float2 dustAt=uv*float2(125.0,71.0)+seed*.21;
                     float dustCell=hash(floor(dustAt)+seed.yx);
                     float dust=step(.9988,dustCell)*(1-smoothstep(.035,.13,length((frac(dustAt)-.5)*float2(1.5,.75))));
@@ -241,9 +251,9 @@ Shader "Scratchaholic/Prototype CRT Surface"
                         (1-smoothstep(.018,.083,abs(uv.y-abrasionY)));
                     float vignette=edge*cinema.x;
                     float opacityFilm=saturate(vignette+grainOpacity+dust*.062+abrasion*.26)*cinema.z;
-                    float3 printWhite=float3(.32,.288,.245);
+                    float3 printWhite=float3(.25,.234,.206);
                     float3 flecks=printWhite*(max(0,grain)*cinema.y*(1-.73*edge)+dust*.053+abrasion*.17);
-                    float3 printShadow=float3(.016,.017,.017)*vignette;
+                    float3 printShadow=float3(.005,.005,.006)*vignette;
                     float fade=saturate(_ScratchIntroHandoff);
                     float opacity=fade+opacityFilm*(1-fade);
                     float3 color=(printShadow+flecks)*cinema.z*(1-fade)/max(opacity,.0001);
@@ -447,7 +457,8 @@ Shader "Scratchaholic/Prototype CRT Surface"
                         float broad=noise(float2(along*.6,across*11.5));
                         float pores=smoothstep(.70,.95,noise(float2(along*29,across*115)));
                         baseTone*=.84+.24*broad+.062*fine-.10*pores;
-                        spec*=.83;
+                        float sheen = pow(saturate(dot(n,normalize(l+v))),10);
+                        spec=spec*.53+sheen*cone*(.017+.013*broad);
                     }
                     if(_Mode>=22.5 && _Mode<23.5) {
                         float row=abs(frac(uv.y*15.0)-.5);
@@ -484,8 +495,8 @@ Shader "Scratchaholic/Prototype CRT Surface"
                         float rearBounce=exp(-dot((i.world.xz-float2(0,2.55))/float2(5.5,2.6),(i.world.xz-float2(0,2.55))/float2(5.5,2.6)));
                         float rebound=floorRebound(i.world.xz,lampData.xyz,targetData.xyz);
                         float spill=exp(-dot((i.world.xz-float2(-.37,-2.62))/float2(4.8,5.5),(i.world.xz-float2(-.37,-2.62))/float2(4.8,5.5)));
-                        lit+=rearBounce*.092+rebound*.172+spill*.135*(.85+.22*plankTone);
-                        spec+=spill*.019*pow(1-saturate(abs(dot(n,v))),4)*(1-join);
+                        lit+=rearBounce*.092+rebound*.172+spill*.176*(.81+.28*plankTone);
+                        spec+=spill*.025*pow(1-saturate(abs(dot(n,v))),4)*(1-join);
                         lit*=occlusion;
                         spec*=occlusion;
                         rim*=occlusion;
@@ -585,12 +596,15 @@ Shader "Scratchaholic/Prototype CRT Surface"
                     float lockOn=1-crt.x*unstable*(.5+.5*sin(crt.z*41.0));
                     float match=saturate(_ScratchIntroPhosphorMatch);
                     float3 phosphor=(_Color.rgb*lerp(vignette,max(vignette,.68),match)+grain)*lockOn;
-                    phosphor=lerp(phosphor,phosphor*float3(1.22,1.30,1.27),match);
+                    // Match the handoff's first menu frame instead of cutting from deep
+                    // CRT green to the substantially lighter, less saturated UI curtain.
+                    float3 menuGreen=float3(.133,.238,.201)*lerp(.91,1.04,vignette);
+                    phosphor=lerp(phosphor,menuGreen+grain*.25,match);
                     return fixed4(lerp(off,phosphor,fx.y),1);
                 }
                 if(_Mode<3.5) return fixed4(_Color.rgb*noir.rgb*lighting.x*(lampData.w+cone*.68),_Color.a);
                 if(_Mode<4.5) {
-                    float a=step(.73,frac(uv.y*128))*.19;
+                    float a=step(.73,frac(uv.y*128))*.19*lerp(1,.24,saturate(_ScratchIntroPhosphorMatch));
                     clip(a-.01); return fixed4(0,0,0,a);
                 }
                 if(_Mode<5.5) {

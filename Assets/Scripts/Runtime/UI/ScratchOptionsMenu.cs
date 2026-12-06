@@ -42,7 +42,9 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
     private Image curtainBackdrop;
     private Color curtainTint;
     private RectTransform startupBrand;
-    private Vector2 authoredBrandPosition;
+    private Vector2 authoredBrandPosition, startupBrandOffset;
+    private Vector3 authoredBrandScale;
+    private float startupBrandRatio = 1f;
     private Graphic[] startupContinueGraphics, startupOptionsGraphics, startupExitGraphics;
     private readonly int[] volume = {100,100,100};
     public static float MusicGain { get; private set; } = 1f;
@@ -52,10 +54,23 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
     public static event System.Action LanguageChanged;
     public static event System.Action AudioSettingsChanged;
     private static bool startupTitleRequested;
-    internal static void RequestStartupTitle() => startupTitleRequested = true;
+    private static Vector2 previousBrandCenter;
+    private static float previousBrandHeight;
+
+    internal static void RequestStartupTitle(Vector2 viewportCenter, float viewportHeight)
+    {
+        startupTitleRequested = true;
+        previousBrandCenter = viewportCenter;
+        previousBrandHeight = viewportHeight;
+    }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetStartupTitle() => startupTitleRequested = false;
+    private static void ResetStartupTitle()
+    {
+        startupTitleRequested = false;
+        previousBrandCenter = Vector2.zero;
+        previousBrandHeight = 0f;
+    }
 
     public bool ShowingTitle => atTitle && IsOpen;
     public int LanguageIndex => language;
@@ -108,6 +123,7 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
         {
             startupBrand = brand;
             authoredBrandPosition = brand.anchoredPosition;
+            authoredBrandScale = brand.localScale;
         }
         startupContinueGraphics = resumeButton.GetComponentsInChildren<Graphic>(true);
         startupOptionsGraphics = titleOptionsButton.GetComponentsInChildren<Graphic>(true);
@@ -164,8 +180,29 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
         curtainGroup.interactable=true;
         Cursor.visible=true;
         ShowTitle();
+        CacheBrandHandoff();
         startupBackdropMatch = StartCoroutine(MatchStartupBackdrop());
         EventSystem.current?.SetSelectedGameObject(null);
+    }
+
+    private void CacheBrandHandoff()
+    {
+        startupBrandOffset = Vector2.zero;
+        startupBrandRatio = 1f;
+        if (startupBrand == null || previousBrandHeight <= 0f || !(startupBrand.parent is RectTransform parent))
+            return;
+        Canvas.ForceUpdateCanvases();
+        Vector2 arrival = Vector2.Scale(previousBrandCenter,new Vector2(Screen.width,Screen.height));
+        var canvas = startupBrand.GetComponentInParent<Canvas>().rootCanvas;
+        Camera uiCamera = canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
+        Vector2 localCenter = (Vector2)parent.InverseTransformPoint(startupBrand.TransformPoint(startupBrand.rect.center));
+        if (RectTransformUtility.ScreenPointToLocalPointInRectangle(parent,arrival,uiCamera,out Vector2 previous))
+            startupBrandOffset = previous-localCenter;
+        float authoredHeight = Mathf.Abs(RectTransformUtility.WorldToScreenPoint(uiCamera,
+            startupBrand.TransformPoint(new Vector3(0,startupBrand.rect.yMax,0))).y -
+            RectTransformUtility.WorldToScreenPoint(uiCamera,
+            startupBrand.TransformPoint(new Vector3(0,startupBrand.rect.yMin,0))).y);
+        startupBrandRatio = Mathf.Clamp(Screen.height*previousBrandHeight/Mathf.Max(1f,authoredHeight),.4f,2f);
     }
 
     private IEnumerator MatchStartupBackdrop()
@@ -190,10 +227,15 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
                 curtainTint.b * gain, curtainTint.a);
         }
         if (startupBrand != null)
-            startupBrand.anchoredPosition = authoredBrandPosition + Vector2.down * (104f * (1f - ease));
-        SetStartupOpacity(startupContinueGraphics, Mathf.Lerp(.52f, 1f, ease));
-        SetStartupOpacity(startupOptionsGraphics, Mathf.Lerp(.41f, 1f, ease));
-        SetStartupOpacity(startupExitGraphics, Mathf.Lerp(.34f, 1f, ease));
+        {
+            startupBrand.localScale = authoredBrandScale * Mathf.Lerp(startupBrandRatio,1f,ease);
+            // The authored Brand rectangle is top-left pivoted, so scaling also shifts its centre.
+            Vector2 correction = (Vector2)Vector3.Scale(startupBrand.rect.center,authoredBrandScale-startupBrand.localScale);
+            startupBrand.anchoredPosition = authoredBrandPosition + startupBrandOffset * (1f-ease) + correction;
+        }
+        SetStartupOpacity(startupContinueGraphics, Mathf.SmoothStep(0f,1f,time));
+        SetStartupOpacity(startupOptionsGraphics, Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(.08f,1f,time)));
+        SetStartupOpacity(startupExitGraphics, Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(.16f,1f,time)));
     }
 
     private static void SetStartupOpacity(Graphic[] graphics, float alpha)

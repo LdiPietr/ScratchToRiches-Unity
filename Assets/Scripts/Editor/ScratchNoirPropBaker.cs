@@ -155,6 +155,38 @@ internal static class ScratchNoirPropBaker
         return mesh;
     }
 
+    [MenuItem("Tools/Scratch to Riches/Main Menu Prototype/11 - Bake shared CRT branding")]
+    private static void BakeSharedBranding()
+    {
+        if (EditorApplication.isPlayingOrWillChangePlaymode || !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+        var scene = EditorSceneManager.OpenScene(ScenePath,OpenSceneMode.Single);
+        ScratchMainMenuPrototype intro = null;
+        foreach (var root in scene.GetRootGameObjects())
+            if ((intro = root.GetComponentInChildren<ScratchMainMenuPrototype>(true)) != null) break;
+        var sprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/UI/S02_Classic/Branding/Logo_HUD.png");
+        if (intro == null || sprite == null) throw new InvalidOperationException("Missing intro or original menu logo.");
+        var brand = intro.titleGroup.transform.Find("Shared game logo");
+        var image = brand != null ? brand.GetComponent<UnityEngine.UI.Image>() : null;
+        if (image == null)
+        {
+            var item = new GameObject("Shared game logo",typeof(RectTransform),typeof(UnityEngine.UI.Image));
+            item.transform.SetParent(intro.titleGroup.transform,false);
+            image = item.GetComponent<UnityEngine.UI.Image>();
+        }
+        image.rectTransform.anchorMin = image.rectTransform.anchorMax = image.rectTransform.pivot = new Vector2(.5f,.5f);
+        image.rectTransform.anchoredPosition = Vector2.zero;
+        image.rectTransform.sizeDelta = new Vector2(740f,145f);
+        image.sprite = sprite;
+        image.preserveAspect = true;
+        image.raycastTarget = false;
+        // Retire the earlier CRT title art so only one shared logo is ever drawn.
+        foreach (var old in intro.titleGroup.GetComponentsInChildren<UnityEngine.UI.Image>(true))
+            if (old != image && old.sprite == sprite) old.gameObject.SetActive(false);
+        intro.crtBrand = image;
+        EditorSceneManager.MarkSceneDirty(scene);
+        EditorSceneManager.SaveScene(scene);
+    }
+
     private static void BakeCarpet(Transform room, Shader shader)
     {
         const float width=7.20f,length=5.1f,runnerZ=-.45f;

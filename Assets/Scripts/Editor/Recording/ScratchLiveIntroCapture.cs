@@ -76,10 +76,11 @@ internal static class ScratchLiveIntroCapture
                         { Finish(false, "Unable to activate CRT"); return; }
                         stage = 2;
                     }
-                    else if (stage == 2 && intro.Current == ScratchMainMenuPrototype.Phase.Title &&
-                        (float)typeof(ScratchMainMenuPrototype).GetField("titleAlpha", InstancePrivate).GetValue(intro) >= .99f)
+                    else if (stage == 2 && intro.Current == ScratchMainMenuPrototype.Phase.Zoom)
                     {
-                        typeof(ScratchMainMenuPrototype).GetMethod("StartZoom", InstancePrivate).Invoke(intro, null);
+                        // This must happen without a second synthetic button or key press.
+                        if (intro.crtBrand == null || intro.crtBrand.color.a < .99f)
+                        { Finish(false, "Logo not visible during the automatic CRT zoom"); return; }
                         stage = 3;
                     }
                     break;
@@ -100,7 +101,7 @@ internal static class ScratchLiveIntroCapture
                     if (now - entered < 1.65) return;
                     var options = UnityEngine.Object.FindFirstObjectByType<ScratchOptionsMenu>();
                     Finish(options != null && !options.ShowingTitle && !ScratchOptionsMenu.IsOpen && scene.path == GamePath,
-                        "CRT, title, scene activation, Continue; no ticket selected");
+                        "CRT power, automatic title and zoom, real menu, Continue; no ticket selected");
                     break;
             }
         }
