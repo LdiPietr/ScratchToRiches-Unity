@@ -135,7 +135,8 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
     public float screenWidth = 2.94f, screenHeight = 2.16f;
     public Phase Current { get; private set; }
 
-    private const float BrandHoldSeconds = .18f;
+    private const string StartPrompt = "PRESS ANY KEY";
+    public bool TitleReady => Current == Phase.Title && elapsed >= Mathf.Max(.12f,titleFadeSeconds*.8f);
 
 
 
@@ -175,7 +176,7 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
     private GameObject physicalControls;
     private float smokeClock;
     private float smokeOpacity = 1f, crtLevel, bootFlash, powerLevel;
-    private float titleAlpha, menuAlpha;
+    private float titleAlpha, menuAlpha, zoomBrandStart, zoomPromptStart;
     private TMP_Text[] titleLabels, menuLabels;
     private CanvasGroup titleOrnament;
     private Canvas screenCanvas, controlsCanvas;
@@ -214,7 +215,7 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
         oldCursor = Cursor.visible;
         Cursor.visible = false;
         bool english = ScratchLocalization.English;
-        // Power-on is the only cinematic action. The boot flows straight into the menu.
+        prompt.text = StartPrompt;
         prompt.gameObject.SetActive(false);
         powerHint.text = english ? "SWITCH ON" : "ACCENDI";
         titleGroup.SetActive(false);
@@ -232,7 +233,7 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
         titleLabels = titleGroup.GetComponentsInChildren<TMP_Text>(true);
         if (crtBrand != null)
         {
-            foreach (var label in titleLabels) label.enabled = false;
+            foreach (var label in titleLabels) label.enabled = label == prompt;
             // Keep the baked sprite reference, but only the tube's material renders it.
             crtBrand.enabled = false;
         }
@@ -432,7 +433,8 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
     private void ApplyBrandOpacity(float alpha)
     {
         Shader.SetGlobalFloat(BrandOpacityId, alpha);
-        SetAlpha(titleLabels, alpha);
+        foreach (var label in titleLabels)
+            if (label != prompt) label.alpha = alpha;
         if (crtBrand != null)
         {
             var color = crtBrand.color;
@@ -598,9 +600,11 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
         Enter(Phase.Boot);
     }
 
-    private void StartZoom()
+    private bool TryAdvanceTitle()
     {
-        if (Current != Phase.Title) return;
+        if (!TitleReady) return false;
+        zoomBrandStart = titleAlpha;
+        zoomPromptStart = prompt.alpha;
         Cursor.visible = false;
         float half = Mathf.Tan(view.fieldOfView * Mathf.Deg2Rad * .5f);
         // Cover the viewport, rather than letterbox a 4:3 physical screen.
@@ -608,8 +612,16 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
             screenWidth * .5f / (half * view.aspect)) * .90f;
 
         Begin(Phase.Zoom, screenCentre.position + Vector3.back * distance, Quaternion.identity);
-        menuGroup.SetActive(qa && Current == Phase.Menu);
+        menuGroup.SetActive(false);
         SetAlpha(menuLabels, 0f);
+        return true;
+    }
+
+    private static bool TitleInputPressed()
+    {
+        if (Input.touchCount > 0) return Input.GetTouch(0).phase == TouchPhase.Began;
+        return Input.anyKeyDown || Input.GetMouseButtonDown(0) ||
+            Input.GetMouseButtonDown(1) || Input.GetMouseButtonDown(2);
     }
 
     private void Update()
@@ -697,25 +709,34 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
                 }
                 break;
             case Phase.Title:
-                titleAlpha = Smooth(elapsed / Mathf.Max(.05f, titleFadeSeconds));
-                float settle = 1f - titleAlpha;
-                titleAlpha *= 1f - crtFlicker * settle * (.5f + .5f * Mathf.Sin(elapsed * 53f));
+                float titleFade = Smooth(elapsed / Mathf.Max(.05f, titleFadeSeconds));
+                // Small, uneven dips in the phosphor output, never a full-screen flash.
+                float dip = Mathf.Pow(.5f+.5f*Mathf.Sin(elapsed*8.6f+Mathf.Sin(elapsed*1.7f)),5f);
+                float ripple = .5f+.5f*Mathf.Sin(elapsed*15.3f+.8f);
+                titleAlpha = titleFade * (1f - .24f*dip - .045f*ripple);
                 ApplyBrandOpacity(titleAlpha);
                 if (titleOrnament != null) titleOrnament.alpha = titleAlpha;
-                if (elapsed >= titleFadeSeconds + BrandHoldSeconds) StartZoom();
+                if (TitleReady)
+                {
+                    if (!prompt.gameObject.activeSelf) prompt.gameObject.SetActive(true);
+                    prompt.alpha = .92f * Smooth((elapsed-Mathf.Max(.12f,titleFadeSeconds*.8f))/.18f);
+                    if (!qa && TitleInputPressed()) TryAdvanceTitle();
+                }
                 break;
             case Phase.Zoom:
                 float z = Mathf.Clamp01(elapsed / Mathf.Max(.1f, zoomSeconds));
                 phosphorMatch = Smooth((z - .48f) / .52f);
                 smokeOpacity = 1f - Smooth(Mathf.Clamp01(z / .78f));
                 // Keep the title locked to the glass until it dissolves into phosphor.
-                titleAlpha = 1f-Smooth((z-.53f)/.43f);
+                prompt.alpha = zoomPromptStart * (1f-Smooth(z/.28f));
+                titleAlpha = zoomBrandStart * (1f-Smooth((z-.53f)/.43f));
                 ApplyBrandOpacity(titleAlpha);
                 if (titleOrnament != null) titleOrnament.alpha = 1f-Smooth(z/.5f);
                 foreach (var label in controlsCanvas.GetComponentsInChildren<TMP_Text>(true))
                     label.alpha = 1f-Smooth(z/.46f);
                 if (Move(zoomSeconds, zoomCurve))
                 {
+                    prompt.gameObject.SetActive(false);
                     titleGroup.SetActive(false);
                     menuGroup.SetActive(qa);
                     physicalControls.SetActive(false);
@@ -758,7 +779,8 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
             Enter(Phase.Menu);
             yield break;
         }
-        ScratchOptionsMenu.RequestStartupTitle();
+        // The CRT already served as the title screen. Enter the normal gameplay scene
+        // without opening a second title menu or selecting a ticket for the player.
         if (preloadedMenu != null)
             preloadedMenu.allowSceneActivation = true;
         else
@@ -1068,10 +1090,23 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
         yield return Shot(folder, "03b_crt_boot");
         yield return WaitForPhase(Phase.Title, bootSeconds + 3f);
         Check("TITLE_VISIBLE", titleGroup.activeSelf && screen.sharedMaterial == screenOn);
-        Check("ONE_CINEMATIC_INPUT", !prompt.gameObject.activeSelf && crtBrand != null && crtBrand.sprite != null);
-        yield return WaitQA(titleFadeSeconds);
+        Check("BOOT_INPUT_DOES_NOT_TRIGGER_ZOOM", !TitleReady && !TryAdvanceTitle());
+        yield return WaitQA(titleFadeSeconds + .28f);
         yield return Shot(folder, "04_title");
-        yield return WaitForPhase(Phase.Zoom, BrandHoldSeconds + .6f);
+        Check("PRESS_ANY_KEY_VISIBLE", TitleReady && prompt.isActiveAndEnabled &&
+            prompt.text == StartPrompt && prompt.alpha > .8f && prompt.textInfo.characterCount == StartPrompt.Length);
+        float holdEnd = qaClock + 1.35f;
+        float dimmest = titleAlpha, brightest = titleAlpha;
+        while (qaClock < holdEnd && Current == Phase.Title)
+        {
+            yield return null;
+            dimmest = Mathf.Min(dimmest,titleAlpha);
+            brightest = Mathf.Max(brightest,titleAlpha);
+        }
+        Check("TITLE_WAITS_FOR_NEW_INPUT", Current == Phase.Title);
+        Check("LOGO_PHOSPHOR_FLICKERS_WITHOUT_BLANKING", dimmest > .68f && brightest-dimmest > .14f);
+        Check("FRESH_INPUT_STARTS_ZOOM", TryAdvanceTitle() && Current == Phase.Zoom);
+        yield return WaitForPhase(Phase.Zoom, .6f);
         yield return WaitQA(zoomSeconds * .45f);
         yield return Shot(folder, "05_zoom");
         Check("LOGO_RENDERED_BY_CRT_NOT_UI", crtBrand != null && !crtBrand.enabled &&

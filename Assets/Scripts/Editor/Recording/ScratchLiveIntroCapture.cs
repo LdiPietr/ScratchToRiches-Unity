@@ -5,7 +5,6 @@ using System.Reflection;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.SceneManagement;
-using UnityEngine.UI;
 
 [InitializeOnLoad]
 internal static class ScratchLiveIntroCapture
@@ -21,7 +20,7 @@ internal static class ScratchLiveIntroCapture
 
     static ScratchLiveIntroCapture() => EditorApplication.playModeStateChanged += OnPlayMode;
 
-    [MenuItem("Tools/Scratch to Riches/Main Menu Prototype/9 - Capture real menu and Continue")]
+    [MenuItem("Tools/Scratch to Riches/Main Menu Prototype/9 - Capture intro to ticket selection")]
     private static void Start()
     {
         if (EditorApplication.isPlayingOrWillChangePlaymode) return;
@@ -67,6 +66,7 @@ internal static class ScratchLiveIntroCapture
                     break;
                 case 1:
                 case 2:
+                case 3:
                     var intro = UnityEngine.Object.FindFirstObjectByType<ScratchMainMenuPrototype>();
                     if (intro == null) { Finish(false, "Missing intro controller"); return; }
                     if (stage == 1 && intro.Current == ScratchMainMenuPrototype.Phase.Power && intro.powerHint.alpha > .86f)
@@ -76,32 +76,38 @@ internal static class ScratchLiveIntroCapture
                         { Finish(false, "Unable to activate CRT"); return; }
                         stage = 2;
                     }
-                    else if (stage == 2 && intro.Current == ScratchMainMenuPrototype.Phase.Zoom)
+                    else if (stage == 2 && intro.TitleReady)
                     {
-                        // This must happen without a second synthetic button or key press.
-                        if (intro.crtBrand == null || intro.crtBrand.color.a < .99f)
-                        { Finish(false, "Logo not visible during the automatic CRT zoom"); return; }
+                        entered = now;
                         stage = 3;
                     }
-                    break;
-                case 3:
-                    if (scene.path == GamePath && UnityEngine.Object.FindFirstObjectByType<ScratchOptionsMenu>() is ScratchOptionsMenu menu && menu.ShowingTitle)
-                    { entered = now; stage = 4; }
+                    else if (stage == 3)
+                    {
+                        if (!intro.TitleReady)
+                        { Finish(false,"Title advanced without a second input"); return; }
+                        if (now-entered < 2.2) return;
+                        if (intro.crtBrand == null || intro.crtBrand.color.a <= .68f ||
+                            !intro.prompt.isActiveAndEnabled || intro.prompt.text != "PRESS ANY KEY")
+                        { Finish(false, "The title or prompt was not visible"); return; }
+                        if (!(bool)typeof(ScratchMainMenuPrototype).GetMethod("TryAdvanceTitle",InstancePrivate).Invoke(intro,null))
+                        { Finish(false, "The second input did not start the zoom"); return; }
+                        stage = 4;
+                    }
                     break;
                 case 4:
-                    if (now - entered < 2.15) return;
-                    Button button = Array.Find(UnityEngine.Object.FindObjectsByType<Button>(FindObjectsSortMode.None),
-                        b => b.name == "ContinueGame" && b.isActiveAndEnabled && b.IsInteractable());
-                    if (button == null) { Finish(false, "Continue button missing or disabled"); return; }
-                    button.onClick.Invoke();
+                    if (scene.path != GamePath) return;
+                    var choice = UnityEngine.Object.FindFirstObjectByType<ScratchTicketChoiceUI>();
+                    var game = UnityEngine.Object.FindFirstObjectByType<ScratchGameManager>();
+                    if (choice == null || game == null || !choice.ChoicePanelVisible || !game.WaitingForTicketChoice) return;
+                    if (ScratchOptionsMenu.IsOpen || game.TicketActive)
+                    { Finish(false,"A menu blocked the game or a ticket was selected"); return; }
                     entered = now;
                     stage = 5;
                     break;
                 case 5:
                     if (now - entered < 1.65) return;
-                    var options = UnityEngine.Object.FindFirstObjectByType<ScratchOptionsMenu>();
-                    Finish(options != null && !options.ShowingTitle && !ScratchOptionsMenu.IsOpen && scene.path == GamePath,
-                        "CRT power, automatic title and zoom, real menu, Continue; no ticket selected");
+                    Finish(scene.path == GamePath && !ScratchOptionsMenu.IsOpen,
+                        "CRT power, flickering title waits for a new input, zoom into real ticket selection; no ticket selected");
                     break;
             }
         }
