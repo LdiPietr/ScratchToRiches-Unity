@@ -26,6 +26,7 @@ public sealed class ScratchSlotMenuView : MonoBehaviour
     private int deletion;
     private const float DeleteHoldSeconds=1.2f;
     private float deleteHoldElapsed;
+    private ScratchIntroAudio holdAudio;
     private string subtitleBeforeDelete;
     private int deleteHoldInput; // 1=mouse, 2=Enter, 3=numpad Enter, 4=Space
     [SerializeField] private RectTransform[] deleteFills;
@@ -190,6 +191,8 @@ public sealed class ScratchSlotMenuView : MonoBehaviour
             deleteFills.Length<number || !deleteFills[number-1]) return;
         deletion=number;
         deleteHoldInput=input;
+        holdAudio=ScratchIntroAudio.GetOrCreate();
+        holdAudio.StartDeleteHold();
         subtitleBeforeDelete=subheading.text;
         subheading.text=T("Tieni premuto finché il pulsante diventa rosso.","Keep holding until the button turns red.");
     }
@@ -244,6 +247,8 @@ public sealed class ScratchSlotMenuView : MonoBehaviour
 
     private void ResetDeleteHold()
     {
+        holdAudio?.StopDeleteHold();
+        holdAudio=null;
         SetDeleteFill(0);
         if (deleteHoldInput!=0 && subheading!=null) subheading.text=subtitleBeforeDelete;
         deletion=0;
@@ -257,6 +262,7 @@ public sealed class ScratchSlotMenuView : MonoBehaviour
         int removed=deletion;
         ResetDeleteHold();
         if (!game.DeleteSaveSlot(removed)) return;
+        ScratchIntroAudio.GetOrCreate().TearDeletedSlot();
         RefreshSlots();
         EventSystem.current?.SetSelectedGameObject(slotButtons[removed-1].gameObject);
     }
@@ -307,6 +313,7 @@ public sealed class ScratchSlotMenuView : MonoBehaviour
     internal void Warn()
     {
         if (saveWarning == null) return;
+        if (warningMotion == null) ScratchIntroAudio.GetOrCreate().SaveWarning();
         warningLabel.text=T("Salvataggio non riuscito. Riprova.","Couldn't save. Try again.");
         saveWarning.transform.SetAsLastSibling();
         if (warningMotion != null) StopCoroutine(warningMotion);
@@ -323,6 +330,7 @@ public sealed class ScratchSlotMenuView : MonoBehaviour
 
     private void OnDestroy()
     {
+        holdAudio?.StopDeleteHold();
         foreach (var material in slotScratchMaterials) if (material != null) Destroy(material);
     }
 

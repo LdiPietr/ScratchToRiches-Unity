@@ -141,6 +141,9 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
 
 
     private float elapsed;
+    private ScratchIntroAudio introAudio;
+    private int nextFootfall;
+    private bool introChannelPlayed, tubeSettled;
     private Vector3 from, to;
     private Quaternion rotationFrom, rotationTo;
     private float earlyApproachProgress = -1f;
@@ -265,6 +268,9 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
         Shader.SetGlobalVector(FxId, new Vector4(0f,0f,0f,powerLevel));
         Shader.SetGlobalVector(CinemaId, Vector4.zero);
         UpdateCinematicOverlay();
+        ScratchOptionsMenu.ApplySavedAudio();
+        introAudio = ScratchIntroAudio.GetOrCreate();
+        introAudio.BeginIntro();
         Enter(Phase.Black);
 #if UNITY_EDITOR
         qa = UnityEditor.EditorPrefs.GetBool(QaKey, false);
@@ -583,6 +589,7 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
         if (Current != Phase.Power || !HitPower(pointer)) return false;
         Cursor.visible = false;
         powerHint.gameObject.SetActive(false);
+        introAudio.PressSwitch();
         if (powerHardware != null) Enter(Phase.SwitchPress);
         else StartBoot();
         if (!qa)
@@ -605,6 +612,8 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
         bootFlash = 0f;
         bootLine.SetActive(true);
         Enter(Phase.Boot);
+        tubeSettled = false;
+        introAudio.PowerOn();
     }
 
     private bool TryAdvanceTitle()
@@ -672,6 +681,7 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
                 if (elapsed >= revealHoldSeconds) StartApproach();
                 break;
             case Phase.Approach:
+                introAudio.ApplyFootfalls((elapsed - approachStartDelay) / Mathf.Max(.01f, approachSeconds), ref nextFootfall);
                 if (Move(approachSeconds, approachCurve))
                 {
                     standingPosition = view.transform.position;
@@ -706,6 +716,11 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
                 break;
             case Phase.Boot:
                 float t = Mathf.Clamp01(elapsed / Mathf.Max(.01f, bootSeconds));
+                if (!tubeSettled && t >= .32f)
+                {
+                    tubeSettled = true;
+                    introAudio.SettleTube();
+                }
                 float warm = Mathf.Clamp01((t - crtWarmup) / Mathf.Max(.01f, 1f - crtWarmup));
                 crtLevel = Smooth(warm);
                 powerLevel = 1f;
@@ -739,6 +754,11 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
                 float z = Mathf.Clamp01(elapsed / Mathf.Max(.1f, zoomSeconds));
                 phosphorMatch = Smooth((z - .48f) / .52f);
                 smokeOpacity = 1f - Smooth(Mathf.Clamp01(z / .78f));
+                if (!introChannelPlayed && z >= .67f)
+                {
+                    introChannelPlayed = true;
+                    introAudio.ChangeIntroChannel();
+                }
                 if (!qa)
                 {
                     handoffCover = Smooth((z-.64f)/.36f);
@@ -758,6 +778,7 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
                     menuGroup.SetActive(qa);
                     physicalControls.SetActive(false);
                     Cursor.visible = qa;
+                    introAudio.EnsureTableMusic();
                     Enter(qa ? Phase.Menu : Phase.Handoff);
                 }
                 break;

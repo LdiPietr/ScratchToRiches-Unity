@@ -121,6 +121,7 @@ public sealed partial class ScratchGameManager
             RefreshHud();
             return false;
         }
+        if (cost > 0) ScratchIntroAudio.GetOrCreate().PurchaseCoin();
         currentTicketId++;
         ticketNumberInRun++;
         ticketActive = true;
@@ -184,6 +185,7 @@ public sealed partial class ScratchGameManager
         targetedPreviewUsed = true;
         cell.SetPreview(symbol);
         cell.PlayInspectionFeedback();
+        ScratchIntroAudio.GetOrCreate().Inspect();
 #if UNITY_EDITOR
         ScratchManualTelemetry.Emit("C06_INSPECTION", "cell=" + cell.name);
 #endif
@@ -203,8 +205,13 @@ public sealed partial class ScratchGameManager
             "|revealed_percent=" + cell.RevealedPercentage.ToString("F0") +
             "|selected=" + selectedCells.Count + "|limit=" + MaxScratches);
 #endif
+        var audio = ScratchIntroAudio.GetOrCreate();
+        audio.FoilRevealed(selectedCells.Count == MaxScratches && RevealedCount == MaxScratches);
         if (symbolManager != null && cell == symbolManager.JollyCell)
+        {
+            audio.Jolly();
             skillTree?.OnJollyScratched();
+        }
         if (selectedCells.Count == MaxScratches && RevealedCount == MaxScratches)
             FinishTicket(RoundEndReason.AllCellsRevealed);
         else
@@ -238,6 +245,7 @@ public sealed partial class ScratchGameManager
             return;
 
         bool previouslyFinished = demoFinished;
+        int previousGoldCount = demoGoldCompleted;
         int originalPrice = paidTicket?.paidPrice ?? TicketPrice(currentTicketKind);
         bool fullyCompleted = selectedCells.Count == MaxScratches && RevealedCount == MaxScratches;
         settledMatch = symbolManager.Evaluate(selectedCells);
@@ -292,6 +300,8 @@ public sealed partial class ScratchGameManager
             if (previous != null) StartCoroutine(RecoverUncommittedTicket(previous));
             return;
         }
+        if (!demoFinished && demoGoldCompleted == FinalGoldMinTickets && previousGoldCount < FinalGoldMinTickets)
+            ScratchIntroAudio.GetOrCreate().Milestone();
         if (!previouslyFinished && demoFinished && (presentation == null || !presentation.isActiveAndEnabled))
             ShowDemoEnding();
 #if UNITY_EDITOR

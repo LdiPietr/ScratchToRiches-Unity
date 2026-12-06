@@ -9,6 +9,7 @@ using UnityEngine.UI;
 // Finale responsibility of ScratchGameManager.
 public sealed partial class ScratchGameManager
 {
+    internal bool DemoChallengeActive => demoCapstoneActive;
     public void OnDemoCapstonePurchased()
     {
         // The finale begins only AFTER both late-game powers are owned.

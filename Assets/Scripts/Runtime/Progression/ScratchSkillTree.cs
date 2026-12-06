@@ -252,6 +252,9 @@ public sealed partial class ScratchSkillTree : MonoBehaviour
         if (game == null || game.TicketActive || (game.UsesSaveSlots && !game.HasActiveSaveSlot) ||
             !CanPurchase(stableId))
             return false;
+        bool challengeWasActive = game.DemoChallengeActive;
+        bool hadFortunato = game.IsTicketUnlocked(ScratchGameManager.TicketKind.Fortunato);
+        bool hadDorato = game.IsTicketUnlocked(ScratchGameManager.TicketKind.Gold);
         int paidPrice = GetPrice(stableId);
         if (!economy.TrySpendCoins(paidPrice))
             return false;
@@ -290,6 +293,12 @@ public sealed partial class ScratchSkillTree : MonoBehaviour
         if ((stableId == "G08" || stableId == "F04") && game != null)
             game.OnDemoCapstonePurchased();
         if (game.UsesSaveSlots && !game.SaveSkillPurchase()) return false;
+        var audio = ScratchIntroAudio.GetOrCreate();
+        audio.PurchaseCoin();
+        if ((!challengeWasActive && game.DemoChallengeActive) ||
+            (!hadFortunato && game.IsTicketUnlocked(ScratchGameManager.TicketKind.Fortunato)) ||
+            (!hadDorato && game.IsTicketUnlocked(ScratchGameManager.TicketKind.Gold)))
+            audio.Milestone();
 #if UNITY_EDITOR
         ScratchManualTelemetry.Emit("SKILL_PURCHASED", "id=" + stableId +
             "|level=" + stableLevels[stableId] + "|price=" + paidPrice +

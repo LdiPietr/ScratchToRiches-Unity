@@ -80,6 +80,7 @@ public sealed partial class ScratchVintageGameplayHUD
                         Mathf.Max(.001f, payoutSpacing)), 0, payoutCoinCount);
                 if (count > arrivedCoins)
                 {
+                    if (arrivedCoins < 3 && !game.TicketVoided) ScratchIntroAudio.GetOrCreate().CoinArrived();
                     arrivedCoins = count;
                     arrivalPulseAt = now;
                 }

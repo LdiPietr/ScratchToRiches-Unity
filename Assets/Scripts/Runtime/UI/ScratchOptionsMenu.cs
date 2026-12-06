@@ -164,6 +164,18 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
             volume[i]=Mathf.Clamp(Read("Volume"+i,100),0,100);
             volumeSliders[i].SetValueWithoutNotify(volume[i]);
             volumeSliders[i].onValueChanged.AddListener(v=>SetVolume(row,Mathf.RoundToInt(v)));
+            if (i==2)
+            {
+                var trigger=volumeSliders[i].GetComponent<EventTrigger>() ?? volumeSliders[i].gameObject.AddComponent<EventTrigger>();
+                var release=new EventTrigger.Entry { eventID=EventTriggerType.PointerUp };
+                release.callback.AddListener(data=>
+                {
+                    if (data is PointerEventData pointer && pointer.button==PointerEventData.InputButton.Left &&
+                        IsOpen && !closing && !channelBusy && optionsPage.activeInHierarchy)
+                        ScratchIntroAudio.GetOrCreate().PreviewEffects();
+                });
+                trigger.triggers.Add(release);
+            }
         }
         if(!IsQA) ApplyAudio();
         Refresh();
@@ -209,9 +221,23 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
         // Keep the first render covered even after a slow scene activation.
         yield return null;
         yield return new WaitForEndOfFrame();
+        var audio = ScratchIntroAudio.GetOrCreate();
+        audio.EnsureTableMusic();
+        bool ticketLanded = false;
+        bool ticketFluttered = false;
         for (float elapsed = 0f; elapsed < TicketArrivalDuration; elapsed += Mathf.Min(.04f,Time.unscaledDeltaTime))
         {
             ApplyStartupFrame(elapsed);
+            if (!ticketFluttered && printedTicket != null && elapsed >= TicketRevealDelay)
+            {
+                ticketFluttered = true;
+                audio.FlutterTicket();
+            }
+            if (!ticketLanded && printedTicket != null && elapsed >= TicketImpactTime)
+            {
+                ticketLanded = true;
+                audio.LandTicket();
+            }
             yield return null;
         }
         ApplyStartupFrame(1f);
@@ -286,6 +312,7 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
     private void StartSlide(bool opening)
     {
         if(motion!=null) StopCoroutine(motion);
+        ScratchIntroAudio.GetOrCreate().Curtain();
         motion=StartCoroutine(Slide(opening));
     }
     private IEnumerator Slide(bool opening)
@@ -369,6 +396,7 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
         EndStartupBackdropMatch();
         curtainGroup.interactable = false;
         EventSystem.current?.SetSelectedGameObject(null);
+        ScratchIntroAudio.GetOrCreate().ScratchMenuFoil();
         const float Duration = .77f;
         for (float time=0f;time<Duration;time+=Mathf.Min(.04f,Time.unscaledDeltaTime))
         {
@@ -437,6 +465,7 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
         curtainGroup.interactable = false;
         EventSystem.current?.SetSelectedGameObject(null);
         float palette = atTitle ? 1f : 0f;
+        ScratchIntroAudio.GetOrCreate().MenuChannel();
         yield return SweepChannel(0f,.5f,.19f,palette);
         handoff();
         // Keep the new picture under the interference for at least one render.
@@ -488,7 +517,11 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
         if(exitConfirm.activeSelf) { DismissConfirmation(); return; }
         if (slotView?.IsVisible == true)
         {
-            if (!slotView.TryDismissDelete()) ChangeChannel(ShowTitle);
+            if (!slotView.TryDismissDelete())
+            {
+                ScratchIntroAudio.GetOrCreate().MenuTap();
+                ChangeChannel(ShowTitle);
+            }
             return;
         }
         if(atTitle && optionsPage.activeSelf) { OpenTitleFromOptions(); return; }
@@ -535,6 +568,7 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
     private void DismissConfirmation()
     {
         if (channelBusy) return;
+        ScratchIntroAudio.GetOrCreate().MenuTap();
         var focus=confirmingNewGame ? newGameButton : titlePage.activeSelf ? titleExitButton : exitButton;
         confirmingNewGame=false;
         exitConfirm.SetActive(false);
@@ -558,12 +592,19 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
     {
         if (channelBusy || closing || !CheckpointOptions()) return;
         Save();
-        if (!PrepareChannelVeil()) { CompleteQuit(); return; }
+        ScratchIntroAudio.GetOrCreate().PowerOff();
+        if (!PrepareChannelVeil()) { channelBusy=true; StartCoroutine(QuitAfterSound()); return; }
         channelBusy = true;
         curtainGroup.interactable = false;
         Cursor.visible = false;
         EventSystem.current?.SetSelectedGameObject(null);
         StartCoroutine(PowerDown());
+    }
+
+    private IEnumerator QuitAfterSound()
+    {
+        yield return new WaitForSecondsRealtime(.55f);
+        CompleteQuit();
     }
 
     private void CompleteQuit()
@@ -577,7 +618,7 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
     }
     public void Cycle(int row,int direction)
     {
-        if(!IsOpen || closing || channelBusy || exitConfirm.activeSelf) return;
+        if(!IsOpen || closing || channelBusy || exitConfirm.activeSelf || row<0 || row>3 || direction==0) return;
         switch(row)
         {
             case 0:
@@ -595,6 +636,7 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
                 ApplyGameLanguage();
                 LanguageChanged?.Invoke(); break;
         }
+        ScratchIntroAudio.GetOrCreate().OptionStep();
         Save(); Refresh();
     }
     private int NearestCRT()
@@ -622,10 +664,13 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
         if(!IsQA) ApplyAudio();
         Refresh();
     }
-    private void ApplyAudio()
+    internal static void ApplySavedAudio() => ApplyAudioGains(Read("Volume0",100),Read("Volume1",100),Read("Volume2",100));
+    private void ApplyAudio() => ApplyAudioGains(volume[0],volume[1],volume[2]);
+    private static void ApplyAudioGains(int master, int music, int effects)
     {
-        AudioListener.volume=volume[0]/100f;
-        MusicGain=volume[1]/100f; SfxGain=volume[2]/100f;
+        AudioListener.volume = Mathf.Clamp01(master / 100f);
+        MusicGain = Mathf.Clamp01(music / 100f);
+        SfxGain = Mathf.Clamp01(effects / 100f);
         AudioSettingsChanged?.Invoke();
     }
     private void ApplyGameLanguage()
@@ -742,11 +787,13 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
     {
         if (channelBusy) return;
         crt.SuppressForMainMenu = false;
+        ScratchIntroAudio.GetOrCreate().MenuTap();
         titleGame.ResumeAfterFinale();
     }
     internal void MainMenuFromFinale()
     {
         if (channelBusy || IsOpen) return;
+        ScratchIntroAudio.GetOrCreate().MenuChannel();
         titleGame.ResumeAfterFinale();
         ShowStartupTitle();
     }

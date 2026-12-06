@@ -58,6 +58,7 @@ public sealed partial class ScratchCell
     {
         if (pointerDown && activePointerId == eventData.pointerId)
         {
+            ScratchIntroAudio.EndFoilGesture();
             pointerDown = false;
             hasPreviousPixel = false;
             titanThisGesture = false;
@@ -79,6 +80,7 @@ public sealed partial class ScratchCell
         ScratchSkillTree tree = gameManager != null
             ? gameManager.GetComponent<ScratchSkillTree>() : null;
         titanThisGesture = tree != null && tree.TryConsumeManualTitanCharge();
+        if (titanThisGesture) ScratchIntroAudio.GetOrCreate().Titan();
         if (titanThisGesture && gameManager != null && scratchRect != null)
         {
             int n = scratchTexture != null ? scratchTexture.width : 1;

@@ -90,12 +90,14 @@ public sealed partial class ScratchCell
             }
         }
 
+        float motion = hasPreviousPixel ? Vector2.Distance(previousPixel,current) : 0f;
         previousPixel = current;
         hasPreviousPixel = true;
         if (!changed)
             return;
 
         scratchTexture.Apply(false);
+        if (gameManager != null) ScratchIntroAudio.GetOrCreate().ScratchGameFoil(motion,titanThisGesture);
         // Only actual removed foil contributes to the cosmetic emission origins.
         if (gameManager != null)
         {

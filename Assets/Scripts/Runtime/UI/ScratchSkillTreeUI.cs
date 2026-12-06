@@ -233,7 +233,7 @@ public sealed partial class ScratchSkillTreeUI : MonoBehaviour
 
     public void PurchaseHeldSkill(string id)
     {
-        if (!CanPurchaseSkill(id)) return;
+        if (!CanPurchaseSkill(id)) { ScratchIntroAudio.GetOrCreate().SkillBlocked(); return; }
         if (skills.TryPurchase(id)) HoverSkill(id);
     }
 
@@ -244,6 +244,7 @@ public sealed partial class ScratchSkillTreeUI : MonoBehaviour
         if (hoveredId != id)
             ScratchManualTelemetry.Emit("SKILL_HOVER", "id=" + id);
 #endif
+        if (hoveredId != id && flow != null && flow.ShopVisible) ScratchIntroAudio.GetOrCreate().OptionStep();
         hoveredId = id;
         DrawDetails();
     }

@@ -21,6 +21,7 @@ public sealed partial class ScratchFlowPresentation
     private IEnumerator DescendCurtain()
     {
         phase = Phase.CurtainDescending;
+        ScratchIntroAudio.GetOrCreate().Curtain();
         if (primaryActionButton != null) primaryActionButton.interactable = false;
         ticketChooser.Refresh();
         if (!shopContent.activeSelf) shopContent.SetActive(true);
@@ -58,6 +59,7 @@ public sealed partial class ScratchFlowPresentation
     private IEnumerator RaiseCurtainAndReturn()
     {
         phase = Phase.CurtainAscending;
+        ScratchIntroAudio.GetOrCreate().Curtain();
         ticketChooser.Refresh();
         continueButton.interactable = false;
         float t = 0f;

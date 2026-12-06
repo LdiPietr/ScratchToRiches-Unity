@@ -35,7 +35,11 @@ public sealed partial class ScratchFlowPresentation
         HideResultActions();
         resultReadyAt = Time.unscaledTime + .18f;
         resultDepartureStarted = -1f;
-        if (!HasResultPopup) RefreshResultActions();
+        if (!HasResultPopup)
+        {
+            if (!game.TicketVoided) ScratchIntroAudio.GetOrCreate().Result(game.CurrentMatch.Tier,game.TicketPayout);
+            RefreshResultActions();
+        }
         ticketChooser.Refresh();
     }
 
@@ -49,6 +53,7 @@ public sealed partial class ScratchFlowPresentation
             if (resultDepartureStarted < 0f)
             {
                 resultDepartureStarted = Time.unscaledTime;
+                ScratchIntroAudio.GetOrCreate().TicketMove();
                 // Activate the authored modal shield/dimmer, not its card yet.
                 if (resultPopupPanel != null) resultPopupPanel.gameObject.SetActive(false);
                 resultPopup.SetActive(true);
@@ -65,6 +70,7 @@ public sealed partial class ScratchFlowPresentation
             ticketCanvasGroup.alpha = 0f;
             ticketCanvasGroup.blocksRaycasts = false;
             resultOpenedAt = Time.unscaledTime;
+            if (!game.TicketVoided) ScratchIntroAudio.GetOrCreate().Result(game.CurrentMatch.Tier,game.TicketPayout);
             if (resultPopupPanel != null) resultPopupPanel.gameObject.SetActive(true);
             ApplyRewardEntrance(0f);
             RefreshResultActions();
@@ -172,6 +178,7 @@ public sealed partial class ScratchFlowPresentation
     private IEnumerator FlyInTicket()
     {
         phase = Phase.TicketEntering;
+        ScratchIntroAudio.GetOrCreate().TicketMove();
         HideResultActions();
         ticketChooser.Refresh();
         ticketCanvasGroup.blocksRaycasts = false;
@@ -200,6 +207,7 @@ public sealed partial class ScratchFlowPresentation
         ticketTransform.localScale = Vector3.one * TicketDisplayScale;
         ticketCanvasGroup.alpha = 1f;
         phase = Phase.TicketLive;
+        ScratchIntroAudio.GetOrCreate().TicketSettle(game.CurrentTicketKind);
         ticketCanvasGroup.blocksRaycasts = true;
         // No early ticket skip: only scratching all selected cells settles.
         if (primaryActionButton != null)
@@ -210,6 +218,7 @@ public sealed partial class ScratchFlowPresentation
     private IEnumerator FlyOutTicket(ResultAction action, ScratchGameManager.TicketKind kind)
     {
         phase = Phase.TicketLeaving;
+        ScratchIntroAudio.GetOrCreate().TicketMove();
         ticketCanvasGroup.blocksRaycasts = false;
         if (primaryActionButton != null) primaryActionButton.interactable = false;
         ticketChooser.Refresh();

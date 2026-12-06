@@ -268,6 +268,7 @@ public sealed partial class ScratchGameManager : MonoBehaviour
     {
         if (ShouldShowDemoEnding && demoEndOverlay != null)
         {
+            if (!demoEndOverlay.activeSelf) ScratchIntroAudio.GetOrCreate().Finale();
             demoEndOverlay.SetActive(true);
             GetComponent<ScratchOptionsMenu>()?.PrepareFinaleActions();
         }
