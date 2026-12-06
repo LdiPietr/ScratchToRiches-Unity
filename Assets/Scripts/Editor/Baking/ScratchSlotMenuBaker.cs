@@ -37,7 +37,7 @@ internal static class ScratchSlotMenuBaker
             EditorSceneManager.MarkSceneDirty(scene);
             if (!EditorSceneManager.SaveScene(scene)) throw new InvalidOperationException("Failed to save authored slot menu.");
             Undo.CollapseUndoOperations(group);
-            Debug.Log("SAVE SLOT BAKE PASS: three slots, deletion confirmation and three finale actions.");
+            Debug.Log("SAVE SLOT BAKE PASS: three slots, in-row deletion and three finale actions.");
         }
         catch
         {
@@ -82,11 +82,16 @@ internal static class ScratchSlotMenuBaker
         var foils=new RawImage[3];
         var slots=new Button[3];
         var deletes=new Button[3];
+        var deleteFills=new RectTransform[3];
         for (int i=0;i<3;i++)
         {
             float y=-3-i*98;
             var row=Rect("ChooseSlot"+(i+1),sheet,0,y,608,82);
             var paper=Image(row,new Color32(239,222,181,255),true);
+            var fill=Stretch("Red hold progress",row);
+            fill.anchorMax=new Vector2(0,1);
+            Image(fill,new Color32(205,105,83,255),false);
+            deleteFills[i]=fill;
             var line=Image(Stretch("Printed rule",row),new Color32(155,113,56,255),false);
             line.rectTransform.offsetMin=new Vector2(0,0);
             line.rectTransform.offsetMax=new Vector2(0,-80);
@@ -118,35 +123,18 @@ internal static class ScratchSlotMenuBaker
             foils[i]=MakeFoil(actionInlay,sourceFoil,3);
             actions[i]=Print("Label",row,216,0,138,46,16,"INIZIA",font);
             var deleteTab=Rect("DeleteSlot"+(i+1),sheet,216,y,132,51);
-            var deleteHit=Image(deleteTab,new Color32(246,227,184,255),true);
+            var deleteHit=Image(deleteTab,new Color32(112,46,29,25),true);
             Image(Rect("Ink rule",deleteTab,0,-15,105,1),new Color32(160,84,54,170),false);
             var deleteButton=Undo.AddComponent<Button>(deleteTab.gameObject);
             deleteButton.targetGraphic=deleteHit;
             deletes[i]=deleteButton;
             deleteLabels[i]=Print("Label",deleteTab,0,0,126,42,16,"ELIMINA",font);
-            deleteLabels[i].color=Red;
+            deleteLabels[i].color=new Color32(89,36,26,255);
         }
         var backRect=Rect("BackSlots",sheet,0,-300,176,49);
         var backInk=Image(backRect,new Color32(232,210,158,255),true);
         var back=Undo.AddComponent<Button>(backRect.gameObject); back.targetGraphic=backInk;
         var backLabel=Print("Label",back.transform,0,0,160,40,19,"INDIETRO",font);
-
-        var delete=Stretch("DeleteSlotConfirmation",page);
-        Image(delete,new Color32(12,21,17,220),true);
-        var confirmSheet=PlaceClassico(delete,sourceTicket,sourceMat,sourcePrint,sourceShadow,false);
-        var deletePrompt=Print("Prompt",confirmSheet,0,96,630,62,31,"ELIMINARE LA PARTITA?",font);
-        var deleteHint=Print("HoldInstruction",confirmSheet,0,45,620,40,22,"Tieni premuto per eliminare la partita.",font,false);
-        var cancel=FoilCell("CancelDelete",confirmSheet,-151,-109,286,148,frame,sourceFoil);
-        var confirm=FoilCell("ConfirmDelete",confirmSheet,151,-109,286,148,frame,sourceFoil);
-        var cancelLabel=Print("Label",cancel.transform,0,0,268,132,27,"ANNULLA",font);
-        var fillFrame=Stretch("Red fill inset",confirm.transform);
-        fillFrame.offsetMin=new Vector2(8,8);
-        fillFrame.offsetMax=new Vector2(-8,-8);
-        var deleteFill=Stretch("Red hold progress",fillFrame);
-        deleteFill.anchorMax=new Vector2(0,1);
-        Image(deleteFill,new Color32(205,105,83,255),false);
-        var confirmLabel=Print("Label",confirm.transform,0,0,268,132,27,"ELIMINA",font);
-        confirmLabel.color=new Color32(43,27,22,255);
 
         var oldFinaleButton=finale.GetComponent<Button>();
         if (oldFinaleButton != null)
@@ -199,11 +187,11 @@ internal static class ScratchSlotMenuBaker
             list.arraySize=entries.Length;
             for (int i=0;i<entries.Length;i++) list.GetArrayElementAtIndex(i).objectReferenceValue=entries[i];
         }
-        Set("slotPanel",page.gameObject); Set("deletePanel",delete.gameObject); Set("saveWarning",warn.gameObject);
-        Set("title",title); Set("subheading",subheading); Set("backLabel",backLabel); Set("deletePrompt",deletePrompt);
-        Set("cancelLabel",cancelLabel); Set("confirmLabel",confirmLabel); Set("warningLabel",warningLabel);
-        Set("deleteHint",deleteHint); Set("deleteFill",deleteFill);
-        Set("backButton",back); Set("cancelDelete",cancel); Set("confirmDelete",confirm);
+        Set("slotPanel",page.gameObject); Set("saveWarning",warn.gameObject);
+        Set("title",title); Set("subheading",subheading); Set("backLabel",backLabel);
+        Set("warningLabel",warningLabel);
+        SetList("deleteFills",deleteFills);
+        Set("backButton",back);
         Set("finalePlay",keep); Set("finaleMenu",main); Set("finaleQuit",quit);
         Set("finalePlayLabel",keepLabel); Set("finaleMenuLabel",mainLabel); Set("finaleQuitLabel",quitLabel);
         Set("finaleTitle",finaleCopy); Set("finaleSubtitle",finaleSubtitle); Set("finaleRecap",recap);
@@ -212,7 +200,6 @@ internal static class ScratchSlotMenuBaker
         SetList("actionLabels",actions); SetList("slotActionFoils",foils);
         SetList("deleteLabels",deleteLabels); SetList("slotButtons",slots); SetList("deleteButtons",deletes);
         refs.ApplyModifiedProperties();
-        delete.gameObject.SetActive(false);
         page.gameObject.SetActive(false);
         warn.gameObject.SetActive(false);
     }

@@ -9,6 +9,7 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 [InitializeOnLoad]
@@ -26,7 +27,9 @@ internal static class ScratchSlotIntegrationQA
     private static long revision;
     private static string receipt,runId,folder;
     private static double start,step;
-    private static bool slotReady,quitReached,deleteHoldCaptured;
+    private static bool slotReady,quitReached;
+    private static int deleteStage;
+    private static float lastHoldTime;
     private static readonly System.Collections.Generic.HashSet<string> scratchFrames=new();
     private static ScratchAutoplayMovieRecorder auditMovie;
 
@@ -100,7 +103,7 @@ internal static class ScratchSlotIntegrationQA
             start=step=EditorApplication.timeSinceStartup;
             stage=0;
             scratchFrames.Clear();
-            slotReady=quitReached=deleteHoldCaptured=false;
+            slotReady=quitReached=false; deleteStage=0; lastHoldTime=0;
             EditorApplication.update+=Tick;
         }
         if (state==PlayModeStateChange.ExitingPlayMode)
@@ -135,7 +138,7 @@ internal static class ScratchSlotIntegrationQA
                     if(!ScratchOptionsMenu.EnglishSelected)
                     {
                         auditMovie=new ScratchAutoplayMovieRecorder();
-                        if(!auditMovie.Start(folder,1080,30,false,"Scratchaholic_verifica_menu_Classico",5f,false))
+                        if(!auditMovie.Start(folder,720,30,false,"Scratchaholic_Elimina_sul_biglietto",.83f,false))
                         { Debug.LogWarning(auditMovie.LastError); auditMovie=null; }
                     }
                     Click("ContinueGame"); Next(); break;
@@ -224,43 +227,64 @@ internal static class ScratchSlotIntegrationQA
                     Click("NewGame"); Next(); break;
                 case 17:
                     if (!Panel("SaveSlotPage") || menu.IsChangingChannel) return;
-                    if (!deleteHoldCaptured)
-                    {
-                        Assert(!ButtonNamed("ChooseSlot2").interactable,"all three slots full");
-                        Click("DeleteSlot2");
-                        Assert(Panel("DeleteSlotConfirmation") && store.Load(2).RunId==runId,"delete requires explicit confirmation");
-                        CheckTypeFits("DeleteSlotConfirmation");
-                        Snap("delete_confirmation");
-                        Click("CancelDelete");
-                        Assert(store.Load(2).RunId==runId && !Panel("DeleteSlotConfirmation"),"cancel preserves the slot");
-                        Click("DeleteSlot2");
-                        Click("ConfirmDelete");
-                        Assert(store.Load(2).RunId==runId,"a single click cannot delete");
-                    }
                     var deleteView=menu.GetComponent<ScratchSlotMenuView>();
-                    var begin=deleteView.GetType().GetMethod("BeginDeleteHold",Hidden);
+                    var deleteButton=ButtonNamed("DeleteSlot2");
+                    var input=new PointerEventData(EventSystem.current) { button=PointerEventData.InputButton.Left };
                     var tick=deleteView.GetType().GetMethod("AdvanceDeleteHold",Hidden);
-                    var reset=deleteView.GetType().GetMethod("ResetDeleteHold",Hidden);
-                    var fill=(RectTransform)deleteView.GetType().GetField("deleteFill",Hidden).GetValue(deleteView);
-                    if (!deleteHoldCaptured)
+                    var fills=(RectTransform[])deleteView.GetType().GetField("deleteFills",Hidden).GetValue(deleteView);
+                    if (deleteStage==0)
                     {
-                        begin.Invoke(deleteView,new object[]{1});
-                        tick.Invoke(deleteView,new object[]{.5f});
-                        Assert(fill.anchorMax.x>.35f && fill.anchorMax.x<.5f && store.Load(2).RunId==runId,
-                            "red fill grows without deleting on a short hold");
-                        Snap("delete_hold_progress");
-                        deleteHoldCaptured=true;
-                        step=EditorApplication.timeSinceStartup;
-                        return;
+                        Assert(!ButtonNamed("ChooseSlot2").interactable && !Panel("DeleteSlotConfirmation"),
+                            "all slots full; deletion does not open a confirmation screen");
+                        Click("DeleteSlot2");
+                        Assert(store.Load(2).RunId==runId,"a single click cannot delete");
+                        CheckTypeFits("SaveSlotPage");
+                        if(elapsed<2.8) return;
+                        // Use the real click handlers, pacing the demo on isolated saves only.
+                        deleteView.enabled=false;
+                        ExecuteEvents.Execute(deleteButton.gameObject,input,ExecuteEvents.pointerDownHandler);
+                        deleteStage=1; lastHoldTime=0; step=EditorApplication.timeSinceStartup;
+                        break;
                     }
-                    if (elapsed<.25) return;
-                    reset.Invoke(deleteView,null);
-                    Assert(fill.anchorMax.x==0 && store.Load(2).RunId==runId,"release clears progress, preserving the run");
-                    begin.Invoke(deleteView,new object[]{1});
-                    tick.Invoke(deleteView,new object[]{1.36f});
-                    Assert(fill.anchorMax.x==0,"confirmation resets the fill");
-                    Assert(store.Load(2).State==SaveSlotState.Empty && ButtonNamed("ChooseSlot2").interactable,
-                        "confirmed deletion frees only the selected slot");
+                    if (deleteStage==1)
+                    {
+                        float t=(float)Math.Min(elapsed,.55);
+                        tick.Invoke(deleteView,new object[]{Math.Max(0,t-lastHoldTime)});
+                        lastHoldTime=t;
+                        if(elapsed<.55) return;
+                        Assert(fills[1].anchorMax.x>.35f && fills[1].anchorMax.x<.5f &&
+                            fills[0].anchorMax.x==0 && fills[2].anchorMax.x==0 && store.Load(2).RunId==runId,
+                            "red fill spans only the chosen row and does not delete early");
+                        if(scratchFrames.Add("inline_partial")) Snap("inline_delete_partial");
+                        if(elapsed<.7) return;
+                        ExecuteEvents.Execute(deleteButton.gameObject,input,ExecuteEvents.pointerUpHandler);
+                        Assert(fills[1].anchorMax.x==0 && store.Load(2).RunId==runId,"release clears full-row progress");
+                        deleteStage=2; step=EditorApplication.timeSinceStartup;
+                        break;
+                    }
+                    if (deleteStage==2)
+                    {
+                        if(elapsed<.75) return;
+                        ExecuteEvents.Execute(deleteButton.gameObject,input,ExecuteEvents.pointerDownHandler);
+                        deleteStage=3; lastHoldTime=0; step=EditorApplication.timeSinceStartup;
+                        break;
+                    }
+                    if (deleteStage==3)
+                    {
+                        float t=(float)elapsed;
+                        tick.Invoke(deleteView,new object[]{Math.Max(0,t-lastHoldTime)});
+                        lastHoldTime=t;
+                        if(fills[1].anchorMax.x>.99f && scratchFrames.Add("inline_full")) Snap("inline_delete_full");
+                        if(store.Load(2).State!=SaveSlotState.Empty) return;
+                        deleteView.enabled=true;
+                        Assert(Panel("SaveSlotPage") && ButtonNamed("ChooseSlot2").interactable &&
+                            store.Load(1).CanContinue && store.Load(3).CanContinue,
+                            "full hold frees only the selected slot without leaving the ticket");
+                        Snap("inline_delete_freed_slot");
+                        deleteStage=4; step=EditorApplication.timeSinceStartup;
+                        break;
+                    }
+                    if(elapsed<1.1) return;
                     Click("BackSlots"); Next(); break;
                 case 18:
                     if (elapsed < .6 || menu.IsChangingChannel) return;

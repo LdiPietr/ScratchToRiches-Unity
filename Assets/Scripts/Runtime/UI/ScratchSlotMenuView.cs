@@ -11,12 +11,12 @@ using UnityEngine.UI;
 [DisallowMultipleComponent]
 public sealed class ScratchSlotMenuView : MonoBehaviour
 {
-    [SerializeField] private GameObject slotPanel, deletePanel, saveWarning;
-    [SerializeField] private TMP_Text title, subheading, backLabel, deletePrompt, cancelLabel, confirmLabel, warningLabel;
+    [SerializeField] private GameObject slotPanel, saveWarning;
+    [SerializeField] private TMP_Text title, subheading, backLabel, warningLabel;
     [SerializeField] private TMP_Text[] slotLabels, slotDetails, slotDates, actionLabels, deleteLabels;
     [SerializeField] private RawImage[] slotActionFoils;
     [SerializeField] private Button[] slotButtons, deleteButtons;
-    [SerializeField] private Button backButton, cancelDelete, confirmDelete;
+    [SerializeField] private Button backButton;
     [SerializeField] private Button finalePlay, finaleMenu, finaleQuit;
     [SerializeField] private TMP_Text finalePlayLabel, finaleMenuLabel, finaleQuitLabel, finaleTitle, finaleSubtitle, finaleRecap;
     private ScratchOptionsMenu menu;
@@ -26,9 +26,9 @@ public sealed class ScratchSlotMenuView : MonoBehaviour
     private int deletion;
     private const float DeleteHoldSeconds=1.2f;
     private float deleteHoldElapsed;
+    private string subtitleBeforeDelete;
     private int deleteHoldInput; // 1=mouse, 2=Enter, 3=numpad Enter, 4=Space
-    [SerializeField] private RectTransform deleteFill;
-    [SerializeField] private TMP_Text deleteHint;
+    [SerializeField] private RectTransform[] deleteFills;
     [SerializeField] private CanvasGroup finaleCard;
     private Coroutine warningMotion,finaleMotion;
     private readonly Material[] slotScratchMaterials=new Material[3];
@@ -50,23 +50,23 @@ public sealed class ScratchSlotMenuView : MonoBehaviour
             if (foil != null && foil.material != null)
                 slotScratchMaterials[i]=foil.material=new Material(foil.material);
             slotButtons[i].onClick.AddListener(()=>Pick(number));
-            deleteButtons[i].onClick.AddListener(()=>AskDelete(number));
+            var trigger=deleteButtons[i].gameObject.AddComponent<EventTrigger>();
+            AddDeleteEvent(trigger,EventTriggerType.PointerDown,data=>
+            {
+                if (data is PointerEventData pointer && pointer.button==PointerEventData.InputButton.Left)
+                    BeginDeleteHold(number,1);
+            });
+            AddDeleteEvent(trigger,EventTriggerType.PointerUp,data=>
+            {
+                if (data is PointerEventData pointer && pointer.button==PointerEventData.InputButton.Left &&
+                    deleteHoldInput==1 && deletion==number) ResetDeleteHold();
+            });
+            AddDeleteEvent(trigger,EventTriggerType.PointerExit,_=>
+            { if (deleteHoldInput==1 && deletion==number) ResetDeleteHold(); });
+            AddDeleteEvent(trigger,EventTriggerType.Deselect,_=>
+            { if (deletion==number) ResetDeleteHold(); });
         }
         backButton.onClick.AddListener(menu.NavigateBack);
-        cancelDelete.onClick.AddListener(DismissDelete);
-        var trigger=confirmDelete.gameObject.AddComponent<EventTrigger>();
-        AddDeleteEvent(trigger,EventTriggerType.PointerDown,data=>
-        {
-            if (data is PointerEventData pointer && pointer.button==PointerEventData.InputButton.Left)
-                BeginDeleteHold(1);
-        });
-        AddDeleteEvent(trigger,EventTriggerType.PointerUp,data=>
-        {
-            if (data is PointerEventData pointer && pointer.button==PointerEventData.InputButton.Left && deleteHoldInput==1)
-                ResetDeleteHold();
-        });
-        AddDeleteEvent(trigger,EventTriggerType.PointerExit,_=>{ if (deleteHoldInput==1) ResetDeleteHold(); });
-        AddDeleteEvent(trigger,EventTriggerType.Deselect,_=>ResetDeleteHold());
         finalePlay?.onClick.AddListener(menu.ContinueFromFinale);
         finaleMenu?.onClick.AddListener(menu.MainMenuFromFinale);
         finaleQuit?.onClick.AddListener(menu.QuitFromFinale);
@@ -78,7 +78,6 @@ public sealed class ScratchSlotMenuView : MonoBehaviour
         ResetDeleteHold();
         creating=create;
         deletion=0;
-        deletePanel.SetActive(false);
         slotPanel.SetActive(true);
         RefreshSlots();
         FocusFirst();
@@ -88,14 +87,13 @@ public sealed class ScratchSlotMenuView : MonoBehaviour
     {
         ResetDeleteHold();
         if (slotPanel != null) slotPanel.SetActive(false);
-        if (deletePanel != null) deletePanel.SetActive(false);
         deletion=0;
     }
 
     internal bool TryDismissDelete()
     {
         if (deletion==0) return false;
-        DismissDelete();
+        ResetDeleteHold();
         return true;
     }
 
@@ -109,7 +107,7 @@ public sealed class ScratchSlotMenuView : MonoBehaviour
         subheading.text=game.SlotError != null ? T("Impossibile leggere i salvataggi.","Couldn't read save files.") :
             creating ? (System.Array.Exists(slots,s=>s.State==SaveSlotState.Empty) ?
                 T("Scegli uno slot libero.","Choose an empty slot.") :
-                T("Elimina una partita per liberare uno slot.","Delete a game to free a slot.")) :
+                T("Tieni premuto ELIMINA per liberare uno slot.","Hold DELETE to free a slot.")) :
                        T("Scegli la partita da riprendere.","Choose a game to resume.");
         backLabel.text=T("INDIETRO","BACK");
         for (int i=0;i<3;i++)
@@ -177,35 +175,6 @@ public sealed class ScratchSlotMenuView : MonoBehaviour
         menu.SelectSaveSlot(number,creating,foil);
     }
 
-    private void AskDelete(int number)
-    {
-        if (!IsVisible || !creating || deletion!=0 || menu.IsChangingChannel ||
-            !deleteButtons[number-1].gameObject.activeInHierarchy) return;
-        ResetDeleteHold();
-        deletion=number;
-        deletePrompt.text=T("ELIMINARE LA PARTITA ","DELETE GAME ")+number+"?";
-        cancelLabel.text=T("ANNULLA","CANCEL");
-        confirmLabel.text=T("ELIMINA","DELETE");
-        if (deleteHint != null)
-            deleteHint.text=T("Tieni premuto per eliminare la partita.","Press and hold to delete this game.");
-        foreach (var b in slotButtons) b.interactable=false;
-        foreach (var b in deleteButtons) b.interactable=false;
-        backButton.interactable=false;
-        deletePanel.SetActive(true);
-        deletePanel.transform.SetAsLastSibling();
-        EventSystem.current?.SetSelectedGameObject(cancelDelete.gameObject);
-    }
-
-    private void DismissDelete()
-    {
-        if (deletion==0) return;
-        ResetDeleteHold();
-        deletion=0;
-        deletePanel.SetActive(false);
-        RefreshSlots();
-        FocusFirst();
-    }
-
     private static void AddDeleteEvent(EventTrigger trigger,EventTriggerType type,Action<BaseEventData> callback)
     {
         var entry=new EventTrigger.Entry { eventID=type };
@@ -213,24 +182,40 @@ public sealed class ScratchSlotMenuView : MonoBehaviour
         trigger.triggers.Add(entry);
     }
 
-    private void BeginDeleteHold(int input)
+    private void BeginDeleteHold(int number,int input)
     {
-        if (deletion==0 || !deletePanel.activeInHierarchy || !confirmDelete.IsInteractable() || deleteHoldInput!=0) return;
+        if (!IsVisible || !creating || menu.IsChangingChannel || menu.IsScratchingTitle ||
+            deleteHoldInput!=0 || !deleteButtons[number-1].isActiveAndEnabled ||
+            !deleteButtons[number-1].IsInteractable() || deleteFills==null ||
+            deleteFills.Length<number || !deleteFills[number-1]) return;
+        deletion=number;
         deleteHoldInput=input;
+        subtitleBeforeDelete=subheading.text;
+        subheading.text=T("Tieni premuto fino a riempire la riga.","Keep holding until the row fills.");
     }
 
     private void Update()
     {
-        if (deletion==0 || !deletePanel.activeInHierarchy || !Application.isFocused)
+        if (!IsVisible || !creating || !Application.isFocused || menu.IsChangingChannel ||
+            menu.IsScratchingTitle || Input.GetKeyDown(KeyCode.Escape))
         {
             if (deleteHoldInput!=0) ResetDeleteHold();
             return;
         }
-        if (deleteHoldInput==0 && EventSystem.current?.currentSelectedGameObject==confirmDelete.gameObject)
+        if (deleteHoldInput==0)
         {
-            if (Input.GetKeyDown(KeyCode.Return)) BeginDeleteHold(2);
-            else if (Input.GetKeyDown(KeyCode.KeypadEnter)) BeginDeleteHold(3);
-            else if (Input.GetKeyDown(KeyCode.Space)) BeginDeleteHold(4);
+            var selected=EventSystem.current?.currentSelectedGameObject;
+            if (selected!=null)
+            {
+                for (int i=0;i<deleteButtons.Length;i++)
+                {
+                    if (deleteButtons[i].gameObject!=selected) continue;
+                    if (Input.GetKeyDown(KeyCode.Return)) BeginDeleteHold(i+1,2);
+                    else if (Input.GetKeyDown(KeyCode.KeypadEnter)) BeginDeleteHold(i+1,3);
+                    else if (Input.GetKeyDown(KeyCode.Space)) BeginDeleteHold(i+1,4);
+                    break;
+                }
+            }
         }
         if (deleteHoldInput==0) return;
         bool stillHeld=deleteHoldInput switch {
@@ -250,28 +235,28 @@ public sealed class ScratchSlotMenuView : MonoBehaviour
         SetDeleteFill(Mathf.Clamp01(deleteHoldElapsed/DeleteHoldSeconds));
         if (deleteHoldElapsed<DeleteHoldSeconds+.15f) return;
         ConfirmDelete();
-        ResetDeleteHold();
     }
 
     private void SetDeleteFill(float value)
     {
-        if (deleteFill != null) deleteFill.anchorMax=new Vector2(value,1);
+        if (deletion>0) deleteFills[deletion-1].anchorMax=new Vector2(value,1);
     }
 
     private void ResetDeleteHold()
     {
+        SetDeleteFill(0);
+        if (deleteHoldInput!=0 && subheading!=null) subheading.text=subtitleBeforeDelete;
+        deletion=0;
         deleteHoldInput=0;
         deleteHoldElapsed=0;
-        SetDeleteFill(0);
     }
 
     private void ConfirmDelete()
     {
         if (deletion==0) return;
         int removed=deletion;
+        ResetDeleteHold();
         if (!game.DeleteSaveSlot(removed)) return;
-        deletion=0;
-        deletePanel.SetActive(false);
         RefreshSlots();
         EventSystem.current?.SetSelectedGameObject(slotButtons[removed-1].gameObject);
     }
