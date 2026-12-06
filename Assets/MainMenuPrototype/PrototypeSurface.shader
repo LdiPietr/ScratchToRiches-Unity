@@ -73,11 +73,18 @@ Shader "Scratchaholic/Prototype CRT Surface"
                 float3 axis=normalize(target.xyz-lamp.xyz);
                 float forward=dot(d/dist,axis);
                 float axial=dot(d,axis);
-                float longitudinal=smoothstep(.013,.24,axial)*(1-smoothstep(5.40,7.40,axial));
+                float longitudinal=smoothstep(.007,.16,axial)*(1-smoothstep(5.40,7.40,axial));
                 float density=noise(p.xy*.8+p.z*.47+float2(clock*.013,-clock*.032));
                 float detail=noise(p.xy*2.7-p.z*.8+float2(-clock*.024,clock*.019));
                 float opticalEdge=clamp(softness*.29,.016,.029);
                 float scatter=practicalMask(forward,target.w+(density-.5)*opticalEdge*.18*irregularity,opticalEdge);
+                // Close to the fixture the diffuser is a disc, not a point source.
+                // Blend the near field continuously into the distant angular cone.
+                float radial=length(d-axis*axial);
+                float aperture=.204+max(axial,0)*.20;
+                float diffuser=1-smoothstep(aperture*.52,aperture,radial);
+                float nearField=smoothstep(.004,.045,axial)*(1-smoothstep(.24,.62,axial));
+                scatter=max(scatter,diffuser*nearField*.86);
                 float pockets=.65+.61*density+.14*detail;
                 return scatter*longitudinal*lerp(1,pockets,turbulence*.67)*practicalGain(dist*dist)*practicalVisibility(p,lamp.xyz);
             }
@@ -100,8 +107,10 @@ Shader "Scratchaholic/Prototype CRT Surface"
                 float2 radial=(q.xz-c.xz)/max(.02,width);
                 float core=exp(-dot(radial,radial)*1.8);
                 float n=noise(float2(q.x*4.4+q.z*3.1,h*2.3-clock*plume.x));
-                float strand=exp(-pow((n-.53)*3.1,2));
-                return core*lerp(.35,1,strand)*smoothstep(.01,.08,h)*(1-smoothstep(3.0,5.5,h));
+                float ribbon=noise(float2(h*5.2-clock*.54,q.z*5.7+q.x*3.1+clock*.18));
+                float strand=exp(-pow((n-.53+(ribbon-.5)*.24)*5.1,2));
+                float breakup=lerp(1,lerp(.50,1.10,smoothstep(.27,.75,ribbon)),smoothstep(.20,1.3,h));
+                return core*lerp(.30,1,strand)*breakup*smoothstep(.01,.08,h)*(1-smoothstep(3.0,5.5,h));
             }
             float upperSmoke(float3 p, float clock, float2 current)
             {
@@ -227,13 +236,37 @@ Shader "Scratchaholic/Prototype CRT Surface"
                     float aperture=1-smoothstep(.03,.24,abs(i.world.y-lampData.y));
                     float underRim=saturate(-normal.y);
                     float3 enamel=_Color.rgb*patina*(.13+.16*band+.08*underRim);
+                    float axial=dot(i.world-lampData.xyz,lampAxis);
+                    float reveal=exp(-pow((axial+.018)*25,2));
+                    float lowerLip=reveal*lerp(.42,1,saturate(underRim+rolledEdge*.7));
                     enamel+=float3(.105,.058,.022)*(rolledEdge*.40+aperture*(.18+.82*underRim));
+                    enamel+=float3(.29,.145,.05)*lowerLip;
                     return fixed4(enamel*lighting.x,1);
                 }
                 if(_Mode>=31.5 && _Mode<32.5)
                 {
                     float center=1-smoothstep(.08,.51,length(p));
                     return fixed4(_Color.rgb*lighting.x*(.47+.45*center),1);
+                }
+                if(_Mode>=32.5 && _Mode<34.5) {
+                    // Low-level light for architecture only. No added shaft across the set.
+                    float2 xy=i.world.xy;
+                    float2 door=(xy-float2(-4.5,1.22))*float2(.26,.26);
+                    float2 window=(xy-float2(5.28,3.73))*float2(.25,.36);
+                    float doorway=exp(-dot(door,door))*smoothstep(-1.38,-.72,xy.y);
+                    float coolWall=exp(-dot(window,window))*smoothstep(1.3,3.0,i.world.z);
+                    float returns=smoothstep(6.7,8.0,abs(i.world.x))*smoothstep(-14.0,2.5,i.world.z);
+                    float contact=smoothstep(-1.35,-.73,i.world.y);
+                    float grain=.77+.19*noise(i.world.xy*2.7+i.world.z*.38)+.075*noise(i.world.xy*35.7);
+                    float3 spill=(doorway*float3(.26,.19,.122)+coolWall*float3(.078,.110,.121)
+                        +returns*float3(.027,.040,.045)+.012)*contact;
+                    if(_Mode>=33.5) {
+                        float pressure=.62+.24*noise(xy*1.72)+.14*noise(xy*8.6);
+                        float2 wire=abs(frac(float2(xy.x+xy.y,xy.x-xy.y)*12.5)-.5);
+                        float etch=.95+.05*smoothstep(.03,.13,min(wire.x,wire.y));
+                        return fixed4(_Color.rgb*pressure*etch*lighting.x*.62,1);
+                    }
+                    return fixed4(_Color.rgb*spill*grain*lighting.x,1);
                 }
                 if(_Mode<.5 || (_Mode>=20.5 && _Mode<30.5)) {
                     float3 n=normalize(i.normal);
@@ -280,7 +313,7 @@ Shader "Scratchaholic/Prototype CRT Surface"
                         float join=smoothstep(.472,.497,plank);
                         baseTone*=.90+.17*noise(float2(floor(i.world.x*1.35+.17),i.world.z*.41))-.13*join;
                         float rearBounce=exp(-dot((i.world.xz-float2(0,2.55))/float2(5.5,2.6),(i.world.xz-float2(0,2.55))/float2(5.5,2.6)));
-                        lit+=rearBounce*.030;
+                        lit+=rearBounce*.075;
                         lit*=occlusion;
                         spec*=occlusion;
                         rim*=occlusion;

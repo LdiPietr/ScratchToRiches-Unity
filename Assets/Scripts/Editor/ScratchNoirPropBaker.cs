@@ -21,6 +21,90 @@ internal static class ScratchNoirPropBaker
         { Depth = depth; Width = width; Height = height; Radius = radius; }
     }
 
+    [MenuItem("Tools/Scratch to Riches/Main Menu Prototype/7 - Bake back room set")]
+    private static void BakeBackRoom()
+    {
+        if (EditorApplication.isPlayingOrWillChangePlaymode || !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+        var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+        var intro = Array.Find(scene.GetRootGameObjects(), go => go.name == "Main Menu Prototype");
+        var room = intro != null ? intro.transform.Find("Dark room") : null;
+        var shader = Shader.Find("Scratchaholic/Prototype CRT Surface");
+        if (room == null || shader == null) throw new InvalidOperationException("Missing authored room or shader.");
+        BakeBackRoomSet(room, shader);
+        EditorSceneManager.MarkSceneDirty(scene);
+        EditorSceneManager.SaveScene(scene);
+        AssetDatabase.SaveAssets();
+    }
+
+    private static void BakeBackRoomSet(Transform room, Shader shader)
+    {
+        var set = ReplaceGeneratedGroup(room, "Service room set - baked");
+        var plaster = MaterialAsset("Service room wall plaster", shader, 33, new Color(.22f,.196f,.17f));
+        var timber = MaterialAsset("Service room stained oak", shader, 33, new Color(.23f,.16f,.097f));
+        var dark = MaterialAsset("Service room deep recesses", shader, 33, new Color(.048f,.047f,.039f));
+        var iron = MaterialAsset("Service room worn nickel", shader, 33, new Color(.43f,.40f,.31f));
+        var glass = MaterialAsset("Service room occluded wired glass", shader, 34, new Color(.095f,.131f,.123f));
+        var backing = room.Find("Room architecture - baked");
+        if (backing != null)
+            foreach (Transform child in backing)
+                if (child.name.StartsWith("Closed wall panel", StringComparison.Ordinal) ||
+                    child.name.StartsWith("Door recessed joint", StringComparison.Ordinal) ||
+                    child.name == "Muted door handle")
+                    child.gameObject.SetActive(false);
+
+        void Block(string name, Vector3 position, Vector3 size, Material material, float bevel = .015f)
+        {
+            Make(name, set, position, Quaternion.identity,
+                MeshAsset("Set " + name, SoftBlock(size.x,size.y,size.z,bevel)), material);
+        }
+        foreach (float x in new[]{-8.05f,8.05f})
+        {
+            string side = x < 0 ? "west" : "east";
+            Block(side+" return plaster",new Vector3(x,3.23f,-10.65f),new Vector3(.26f,8.95f,28.15f),plaster,.065f);
+            float trimX=x-Mathf.Sign(x)*.15f;
+            Block(side+" dado",new Vector3(trimX,-.48f,-10.65f),new Vector3(.13f,1.52f,28.3f),timber,.03f);
+            Block(side+" baseboard",new Vector3(trimX,-1.15f,-10.65f),new Vector3(.17f,.20f,28.3f),timber,.027f);
+            Block(side+" chair rail",new Vector3(trimX,.31f,-10.65f),new Vector3(.16f,.10f,28.3f),timber,.021f);
+            Block(side+" upper coving",new Vector3(trimX,7.36f,-10.65f),new Vector3(.23f,.23f,28.3f),timber,.035f);
+        }
+        Block("low ceiling",new Vector3(0,7.62f,-10.65f),new Vector3(16.2f,.29f,28.3f),plaster,.07f);
+        Block("rear cornice",new Vector3(0,7.32f,3.30f),new Vector3(16.0f,.26f,.26f),timber,.041f);
+
+        const float doorX=-4.92f, doorZ=3.14f;
+        Block("deep service door surround",new Vector3(doorX,1.01f,doorZ),new Vector3(2.31f,4.52f,.14f),dark,.038f);
+        Block("solid service door",new Vector3(doorX,.96f,doorZ-.075f),new Vector3(1.95f,4.32f,.11f),timber,.037f);
+        foreach (float dir in new[]{-1f,1f})
+        {
+            string side=dir<0?"left":"right";
+            Block("door "+side+" jamb",new Vector3(doorX+dir*1.07f,1.02f,doorZ-.095f),
+                new Vector3(.14f,4.52f,.18f),timber,.027f);
+            Block("door "+side+" vertical lip",new Vector3(doorX+dir*.785f,.98f,doorZ-.148f),
+                new Vector3(.041f,3.86f,.05f),iron,.009f);
+        }
+        Block("door lintel",new Vector3(doorX,3.27f,doorZ-.095f),new Vector3(2.28f,.17f,.18f),timber,.028f);
+        Block("door kick plate",new Vector3(doorX,-.990f,doorZ-.144f),new Vector3(1.57f,.29f,.038f),iron,.020f);
+        Block("rectangular door push plate",new Vector3(doorX+.66f,.86f,doorZ-.166f),new Vector3(.16f,.53f,.036f),iron,.011f);
+        Block("handle and latch",new Vector3(doorX+.55f,.86f,doorZ-.222f),new Vector3(.32f,.067f,.11f),iron,.022f);
+
+        const float windowX=5.28f, windowY=4.05f;
+        Block("frosted window deep casing",new Vector3(windowX,windowY,3.23f),new Vector3(3.12f,2.52f,.22f),dark,.057f);
+        Block("frosted window recessed panes",new Vector3(windowX,windowY,3.102f),new Vector3(2.82f,2.23f,.050f),glass,.024f);
+        foreach(float dir in new[]{-1f,1f})
+        {
+            string side=dir<0?"lower":"upper";
+            Block("window "+side+" trim",new Vector3(windowX,windowY+dir*1.125f,3.035f),
+                new Vector3(3.03f,.14f,.22f),timber,.023f);
+            Block("window "+side+" post",new Vector3(windowX+dir*1.43f,windowY,3.035f),
+                new Vector3(.14f,2.25f,.22f),timber,.022f);
+        }
+        Block("window centre muntin",new Vector3(windowX,windowY,3.025f),new Vector3(.095f,2.24f,.17f),timber);
+        Block("window horizontal muntin",new Vector3(windowX,windowY-.17f,3.023f),new Vector3(2.83f,.093f,.17f),timber);
+        Block("worn timber window sill",new Vector3(windowX,windowY-1.23f,2.97f),new Vector3(3.29f,.13f,.46f),timber,.028f);
+        Block("low register dark well",new Vector3(5.58f,-.5f,3.12f),new Vector3(1.83f,.82f,.16f),dark,.035f);
+        for(int i=0;i<6;i++)
+            Block("vent slat "+i,new Vector3(5.58f,-.782f+i*.108f,3.002f),new Vector3(1.66f,.034f,.07f),iron,.007f);
+    }
+
     [MenuItem("Tools/Scratch to Riches/Main Menu Prototype/5 - Bake TV and coffee table")]
     private static void Bake()
     {
@@ -80,6 +164,7 @@ internal static class ScratchNoirPropBaker
         Make("Door recessed joint lower",architecture,new Vector3(-4.84f,.67f,3.189f),Quaternion.identity,insetTrim,wallWood);
         Make("Muted door handle",architecture,new Vector3(-4.30f,1.06f,3.169f),Quaternion.identity,
             MeshAsset("Noir door handle bar",SoftBlock(.175f,.044f,.058f,.016f)),metal);
+        BakeBackRoomSet(room, shader);
         var table = ReplaceGeneratedGroup(room, "Walnut coffee table - baked");
         var details = ReplaceGeneratedGroup(tv, "CRT hardware - baked");
         var tabletop = room.Find("Tabletop");
