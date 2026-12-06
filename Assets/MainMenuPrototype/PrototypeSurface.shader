@@ -30,6 +30,7 @@ Shader "Scratchaholic/Prototype CRT Surface"
             float4 _PropContact;
             float _ScratchIntroActive, _ScratchIntroHandoff, _ScratchIntroPhosphorMatch;
             float4 _ScratchIntroLighting, _ScratchIntroLamp, _ScratchIntroTarget, _ScratchIntroFx, _ScratchIntroBeam;
+            float4 _ScratchIntroStandbyLens;
             float4 _ScratchIntroAtmosphere, _ScratchIntroVolume, _ScratchIntroCRT, _ScratchIntroCinema, _ScratchIntroAir;
             float4 _ScratchIntroAtmospherePolish, _ScratchIntroScreenRegion;
             float4 _ScratchIntroSmokeSource, _ScratchIntroPlume, _ScratchIntroRoomSmoke, _ScratchIntroNoir;
@@ -210,6 +211,11 @@ Shader "Scratchaholic/Prototype CRT Surface"
                 return (pow(alignment,24)*.063+pow(alignment,80)*.066+oval*.031+crescent*.039+sky+shoulder)*cone;
             }
 
+            float coalBreath(float clock)
+            {
+                return .76+.13*sin(clock*2.7+.3)+.09*sin(clock*5.9+1.7);
+            }
+
             // Recover only the light-producing strokes from the branding artwork.
             // Dark outlines and shadows have no separate opacity on the tube.
             float3 brandPhosphor(float2 q)
@@ -265,8 +271,10 @@ Shader "Scratchaholic/Prototype CRT Surface"
                     // Only the lamp gives the upper layers enough contrast to resolve.
                     float powered=lerp(1,.22,smoothstep(.12,.90,_ScratchIntroFx.y));
                     float rootLight=lerp(.105,.014,smoothstep(.12,.70,h));
+                    rootLight+=.10*coalBreath(clock)*(1-smoothstep(.03,.24,h));
                     float a=nearSmoke*source.w*plume.w*light*(rootLight+cone*1.27)*powered*(1-smoothstep(1.68,2.58,h))*edge;
                     float3 wisps=lerp(float3(.50,.50,.49),float3(.73,.68,.61),saturate(cone*1.22));
+                    wisps=lerp(wisps,float3(.60,.34,.19),.20*(1-smoothstep(.04,.21,h)));
                     return fixed4(lerp(wisps,wisps*_ScratchIntroNoir.rgb,.26),saturate(a/(1+.96*a)));
                 }
                 if(_Mode>9.5 && _Mode<10.5) {
@@ -468,12 +476,20 @@ Shader "Scratchaholic/Prototype CRT Surface"
                         float flake=noise(at*float2(115,43));
                         float crust=.67+.35*flake+.19*noise(at*float2(29,15));
                         tone*=crust*(.86+.14*cos(at.y*41+flake*3.1));
-                        glint=0;
+                        // Heat leaks through a few cracks in the ash, not through the wrapper.
+                        float3 ashHot=_ScratchIntroSmokeSource.xyz-i.world-float3(0,.020,0);
+                        float heat=exp(-dot(ashHot,ashHot)*720)*
+                            smoothstep(.49,.75,noise(i.world.xy*116+i.world.z*67));
+                        return fixed4(tone*wash*lighting.x+
+                            float3(.99,.16,.017)*heat*coalBreath(fx.x)*smoothstep(.025,.43,lighting.x),1);
                     } else {
-                        float crack=noise(at*float2(46,27));
-                        float pores=smoothstep(.34,.77,crack);
-                        float heart=(.20+.80*pores)*(.94+.06*sin(fx.x*4.4+crack*3.0));
-                        return fixed4(lerp(float3(.061,.026,.013),tone*.69,heart)*smoothstep(.09,.45,lighting.x),1);
+                        // Live carbon under a porous ash crust; emission is not tied to the lamp cone.
+                        float crack=noise(i.world.xy*61.0+i.world.z*37.0);
+                        float pores=smoothstep(.30,.73,crack);
+                        float heart=pow(pores,2.1)*coalBreath(fx.x);
+                        float3 warm=lerp(float3(.14,.021,.005),tone*(.55+heart*.65),.23+pores*.77);
+                        warm+=float3(.22,.092,.012)*heart;
+                        return fixed4(warm*smoothstep(.025,.43,lighting.x),1);
                     }
                     return fixed4((tone*wash+glint*float3(.86,.64,.36))*lighting.x,1);
                 }
@@ -617,6 +633,18 @@ Shader "Scratchaholic/Prototype CRT Surface"
                         rim+=belowApron*rebound*.035*grazingEdge;
                     }
                     float3 shaded=max(0,baseTone*(lit+grain)*noir.rgb+noir.rgb*(spec+rim));
+                    if(_Mode>=29.5) {
+                        float3 hot=_ScratchIntroSmokeSource.xyz-i.world-float3(0,.020,0);
+                        float bounce=exp(-dot(hot,hot)*96)*saturate(dot(n,normalize(hot))*.62+.38);
+                        shaded+=float3(.19,.035,.005)*bounce*coalBreath(fx.x)*step(.001,_ScratchIntroSmokeSource.w);
+                    }
+                    if(_ScratchIntroStandbyLens.w>.5 && (_Mode<.5 || (_Mode>=24.5 && _Mode<25.5))) {
+                        // A faint lens reflection on the real bezel/key, not a screen-space highlight.
+                        float3 jewel=(i.world-_ScratchIntroStandbyLens.xyz)/float3(.22,.18,.11);
+                        float reflection=exp(-dot(jewel,jewel)*1.45)*saturate(-n.z*.65+.35);
+                        float3 tint=lerp(float3(.20,.067,.013),float3(.055,.108,.037),smoothstep(.03,.55,fx.y));
+                        shaded+=tint*reflection*fx.w*.57;
+                    }
                     return fixed4(shaded*lighting.x,1);
                 }
                 if(_Mode<1.5) {
@@ -775,7 +803,11 @@ Shader "Scratchaholic/Prototype CRT Surface"
                     float3 phosphor=lerp(float3(.82,.96,1),_Color.rgb,expand);
                     clip(a-.002); return fixed4(lerp(phosphor,float3(.53,.21,.115),tint),a);
                 }
-                return fixed4(lerp(float3(.17,.12,.045),_Color.rgb,fx.w)*lighting.x,1);
+                float3 lensNormal=normalize(i.normal);
+                float lensFace=pow(saturate(dot(lensNormal,normalize(_WorldSpaceCameraPos-i.world))),2.1);
+                float3 ledColor=lerp(float3(1,.46,.115),float3(.53,.87,.29),smoothstep(.02,.53,fx.y));
+                float glow=fx.w*(.59+.40*lensFace);
+                return fixed4((float3(.057,.025,.007)+ledColor*glow)*lighting.x,1);
             }
             ENDCG
         }

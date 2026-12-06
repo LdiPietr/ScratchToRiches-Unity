@@ -181,6 +181,7 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
     private Canvas screenCanvas, controlsCanvas;
     private RectTransform titleRect, menuRect;
     private Vector3 powerCentre;
+    private static readonly int StandbyLensId = Shader.PropertyToID("_ScratchIntroStandbyLens");
     private static readonly int FxId = Shader.PropertyToID("_ScratchIntroFx");
     private static readonly int LightingId = Shader.PropertyToID("_ScratchIntroLighting");
     private static readonly int LampId = Shader.PropertyToID("_ScratchIntroLamp");
@@ -236,6 +237,8 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
         titleOrnament = titleGroup.transform.Find("CRT typographic rule")?.GetComponent<CanvasGroup>();
         menuLabels = menuGroup.GetComponentsInChildren<TMP_Text>(true);
         powerCentre = powerButton.bounds.center;
+        Vector3 jewel = powerGlow.bounds.center;
+        Shader.SetGlobalVector(StandbyLensId, new Vector4(jewel.x,jewel.y,jewel.z,powerHardware != null ? 1f : 0f));
         ApplyBrandOpacity(0f);
         if (titleOrnament != null)
         {
@@ -272,6 +275,7 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
         Shader.SetGlobalFloat(HandoffId, 0f);
         Shader.SetGlobalFloat(PhosphorMatchId, 0f);
         Shader.SetGlobalVector(FxId, Vector4.zero);
+        Shader.SetGlobalVector(StandbyLensId, Vector4.zero);
         Shader.SetGlobalVector(CinemaId, Vector4.zero);
         Shader.SetGlobalVector(AirId, Vector4.zero);
         Shader.SetGlobalVector(RoomSmokeId, Vector4.zero);
@@ -645,12 +649,24 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
                 }
                 break;
             case Phase.Power:
-                bool hover = HitPower(Input.mousePosition);
-                powerLevel = Smooth(elapsed / Mathf.Max(.05f, powerFadeSeconds)) * (hover ? .84f : .56f);
-                powerHint.alpha = Smooth(elapsed / Mathf.Max(.05f, powerFadeSeconds));
-                if (!qa && Input.GetMouseButtonDown(0)) TryPower(Input.mousePosition);
-                else if (!qa && (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.JoystickButton0)))
-                    TryPower(view.WorldToScreenPoint(powerCentre));
+                bool hover = !qa && HitPower(Input.mousePosition);
+                // One short arrival cue, then a steady standby lamp. No repeated prompt or flashing button.
+                float lensRise = Smooth(elapsed / Mathf.Max(.05f, powerFadeSeconds));
+                float wake = (1f-Smooth((elapsed-.56f)/1.20f))*.34f;
+                float standby = lensRise * (.55f + wake);
+                powerLevel = Mathf.MoveTowards(powerLevel, hover ? Mathf.Max(.96f,standby) : standby, delta*3.8f);
+                powerHint.alpha = lensRise;
+                if (!qa)
+                {
+                    if (Input.touchCount > 0)
+                    {
+                        Touch touch = Input.GetTouch(0);
+                        if (touch.phase == TouchPhase.Began) TryPower(touch.position);
+                    }
+                    else if (Input.GetMouseButtonDown(0)) TryPower(Input.mousePosition);
+                    else if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.JoystickButton0))
+                        TryPower(view.WorldToScreenPoint(powerCentre));
+                }
                 break;
             case Phase.Boot:
                 float t = Mathf.Clamp01(elapsed / Mathf.Max(.01f, bootSeconds));
@@ -830,6 +846,26 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
                     }
                 Check(name == "04_title" ? "TITLE_GOLD_PIXELS" : "MENU_GOLD_PIXELS", gold > 35);
             }
+            if (name == "03a_standby_cue")
+            {
+                var pixels = image.GetPixels32();
+                int CountWarmNear(Vector3 world, int radius)
+                {
+                    Vector3 pixel = view.WorldToViewportPoint(world);
+                    int cx = Mathf.RoundToInt(pixel.x * image.width);
+                    int cy = Mathf.RoundToInt(pixel.y * image.height);
+                    int count = 0;
+                    for (int y = Mathf.Max(0,cy-radius); y < Mathf.Min(image.height,cy+radius+1); y++)
+                    for (int x = Mathf.Max(0,cx-radius); x < Mathf.Min(image.width,cx+radius+1); x++)
+                    {
+                        Color32 c = pixels[y*image.width+x];
+                        if (c.r > 112 && c.g < c.r*.72f && c.b < c.r*.35f) count++;
+                    }
+                    return count;
+                }
+                Check("VISIBLE_AMBER_STANDBY_JEWEL", CountWarmNear(powerGlow.bounds.center,14) > 10);
+                Check("LIVE_EMBER_VISIBLE_IN_THE_DARK", CountWarmNear(cigarEmber.position,18) > 10);
+            }
             if (name == "01_black")
             {
                 var pixels = image.GetPixels32();
@@ -916,7 +952,8 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
                     bowlBounds.Encapsulate(bowl.transform.TransformPoint(vertex));
                 adjacent = bowlBounds.max.x < cabinetFace.bounds.min.x - .10f &&
                     bowlBounds.min.x > top.bounds.min.x + .18f &&
-                    bowlBounds.min.z > top.bounds.min.z + .18f &&
+                    bowlBounds.min.z > top.bounds.min.z + .15f &&
+                    bowlBounds.center.z < cabinetFace.bounds.min.z-.06f &&
                     Mathf.Abs(bowlBounds.min.y - top.bounds.max.y) < .03f;
                 report.Add($"ASH clearance from cabinet={cabinetFace.bounds.min.x-bowlBounds.max.x:F3}, " +
                     $"table left/front={bowlBounds.min.x-top.bounds.min.x:F3}/{bowlBounds.min.z-top.bounds.min.z:F3}, " +
@@ -963,7 +1000,12 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
             Vector3.Distance(view.transform.position, tvCentre.position) + .1f);
         Check("OFF_SCREEN", screen.sharedMaterial == screenOff && !titleGroup.activeSelf);
         Check("CURSOR_VISIBLE", Cursor.visible);
-        yield return WaitQA(powerFadeSeconds + .7f);
+        yield return WaitQA(powerFadeSeconds + .12f);
+        float cuePeak = powerLevel;
+        yield return Shot(folder, "03a_standby_cue");
+        yield return WaitQA(1.48f);
+        Check("STANDBY_CUE_SETTLES_WITHOUT_BLINKING", cuePeak > .80f && powerLevel > .50f &&
+            powerLevel < .61f && screen.sharedMaterial == screenOff);
         Check("CHIAROSCURO_CONFIGURED", ambientIntensity <= .03f && lightIntensity >= 1.1f && smokeHighlight > .5f && foregroundSideLight > .1f && smokeExtinction < .21f);
         float flickerStart=LampVariation(2.8f,5.15f), flickerMiddle=LampVariation(5.15f,7.5f),
             flickerStandby=LampVariation(7.5f,11.0f);

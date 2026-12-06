@@ -15,7 +15,7 @@ internal static class ScratchNoirPropBaker
     private const int Ring = Corners * 4;
     private const float TableWidthScale = 1.18f;
     private const float TableFootX = 2.35f;
-    private static readonly Vector3 AshtrayBesideTV = new Vector3(-2.60f,.5f,-.59f);
+    private static readonly Vector3 AshtrayBesideTV = new Vector3(-2.60f,.5f,-1.02f);
 
     private readonly struct Slice
     {
@@ -90,6 +90,7 @@ internal static class ScratchNoirPropBaker
         var label=MaterialAsset("Cigar embossed paper and foil",shader,39,new Color(.67f,.381f,.104f));
         var ash=MaterialAsset("Cigar compact ash",shader,40,new Color(.194f,.177f,.146f));
         var coal=MaterialAsset("Cigar recessed live coal",shader,41,new Color(.93f,.25f,.035f));
+        set.localRotation = Quaternion.Euler(0,-119f,0);
         var axis = new Vector3(.97815f,.20791f,0f); // 12 degrees down into the bowl toward the ember.
         var rotation = Quaternion.LookRotation(axis,Vector3.up);
         var cigarPivot = new Vector3(.177f,.132f,0f);
@@ -119,8 +120,9 @@ internal static class ScratchNoirPropBaker
         Replace("Ash tip",Revolved(new[]{new Vector3(.027f,-.027f,0),new Vector3(.033f,-.021f,0),
             new Vector3(.036f,-.006f,0),new Vector3(.038f,.014f,0),new Vector3(.037f,.022f,0)},false,.118f),
             ash,rotation,-.251f);
-        Replace("Smouldering ember",Revolved(new[]{new Vector3(.001f,-.0046f,0),new Vector3(.021f,-.0043f,0),
-            new Vector3(.026f,-.002f,0),new Vector3(.025f,.004f,0)},false,.086f),coal,rotation,-.276f);
+        Replace("Smouldering ember",Revolved(new[]{new Vector3(.001f,-.010f,0),new Vector3(.019f,-.010f,0),
+            new Vector3(.029f,-.006f,0),new Vector3(.031f,.001f,0),new Vector3(.026f,.017f,0)},false,.086f),
+            coal,rotation,-.276f);
         var emb = set.Find("Smouldering ember").localPosition;
         var source = set.Find("SmokeSource");
         if (source == null) throw new InvalidOperationException("Missing smoke source.");
@@ -428,7 +430,6 @@ internal static class ScratchNoirPropBaker
         if (ashtray == null || director == null)
             throw new InvalidOperationException("Missing authored cigar or intro controller.");
         ashtray.localPosition = AshtrayBesideTV;
-        ashtray.localRotation = Quaternion.Euler(0,-145f,0);
         BakeSmokingSet(room, shader);
 
         Vector3 glassCentre = director.screenCentre.position;
@@ -659,7 +660,7 @@ internal static class ScratchNoirPropBaker
         top.localScale=new Vector3(TableWidthScale,1.27f,1f);
         table.localScale=new Vector3(TableWidthScale,1f,1f);
         tray.localPosition=AshtrayBesideTV;
-        director.airCurrent=new Vector2(.29f,-.136f);
+        director.airCurrent=new Vector2(.32f,-.096f);
 
         // Update the contact shadows without rebaking/replacing the rest of the set.
         foreach (var renderer in room.GetComponentsInChildren<MeshRenderer>())
