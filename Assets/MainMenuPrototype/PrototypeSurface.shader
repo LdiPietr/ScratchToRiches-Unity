@@ -110,14 +110,24 @@ Shader "Scratchaholic/Prototype CRT Surface"
                 float h=q.y;
                 if(h<0 || h>5.5) return 0;
                 float3 c=plumeCentre(h,clock,current,plume);
-                float width=.022+plume.z*h*.45;
-                float2 radial=(q.xz-c.xz)/max(.02,width);
-                float core=exp(-dot(radial,radial)*1.8);
-                float n=noise(float2(q.x*4.4+q.z*3.1,h*2.3-clock*plume.x));
-                float ribbon=noise(float2(h*5.2-clock*.54,q.z*5.7+q.x*3.1+clock*.18));
-                float strand=exp(-pow((n-.53+(ribbon-.5)*.24)*5.1,2));
-                float breakup=lerp(1,lerp(.50,1.10,smoothstep(.27,.75,ribbon)),smoothstep(.20,1.3,h));
-                return core*lerp(.30,1,strand)*breakup*smoothstep(.01,.08,h)*(1-smoothstep(3.0,5.5,h));
+                float age=h/max(.05,plume.x);
+                float birth=clock-age;
+                float split=smoothstep(.18,.95,h);
+                float2 warp=float2(noise(float2(birth*.78,h*5.1)),noise(float2(birth*.58+13,h*4.7)))-.5;
+                float width=.021+plume.z*h*.36;
+                float2 radial=(q.xz-c.xz)/max(.02,width)-warp*.39*split;
+                float twist=birth*1.72+h*4.18+.48*sin(birth*.69);
+                float2 side=float2(cos(twist),sin(twist))*split*.63;
+                float2 a=radial-side*.35;
+                float2 b=radial+side*.79;
+                float compression=lerp(1.7,3.8,split);
+                float main=exp(-dot(a,a)*compression);
+                float filament=exp(-dot(b,b)*compression*1.84);
+                float knot=noise(float2(birth*1.54+4.3,h*3.4));
+                float envelope=lerp(.74,1.06,noise(float2(birth*1.12,h*3.4+1.1)));
+                float fringe=exp(-dot(radial,radial)*.94)*split*.10;
+                float density=(main*(1-.23*split)+filament*split*lerp(.20,.64,knot)+fringe)*envelope;
+                return density*smoothstep(.008,.064,h)*(1-smoothstep(2.85,5.15,h));
             }
             float upperSmoke(float3 p, float clock, float2 current)
             {
@@ -190,18 +200,21 @@ Shader "Scratchaholic/Prototype CRT Surface"
                     float4 source=_ScratchIntroSmokeSource;
                     float4 plume=_ScratchIntroPlume;
                     float4 air=_ScratchIntroAir;
-                    float3 p3=i.world;
-                    p3.z=source.z+clamp((i.world.y-source.y)/max(.05,plume.x),0,8)*air.y;
+                    // Evaluate the wisp at its moving world depth, not the nearer proxy depth.
+                    // Otherwise the base appears to slide sideways off the ember on the approach.
+                    float3 eye=_WorldSpaceCameraPos;
+                    float3 ray=i.world-eye;
+                    float drift=air.y/max(.05,plume.x);
+                    float plane=source.z+(eye.y-source.y)*drift-eye.z;
+                    float3 p3=eye+ray*(plane/max(.001,ray.z-ray.y*drift));
                     float h=p3.y-source.y;
                     float nearSmoke=sourceSmoke(p3,_ScratchIntroFx.x,air.xy,source,plume);
                     float light=_ScratchIntroLighting.x;
                     float cone=volumeScatter(p3,_ScratchIntroLamp,_ScratchIntroTarget,max(.005,_ScratchIntroBeam.x),max(.5,_ScratchIntroBeam.z),_ScratchIntroAtmosphere.w,air.z,_ScratchIntroFx.x);
                     float edge=smoothstep(0,.08,uv.x)*smoothstep(0,.08,1-uv.x)*smoothstep(0,.08,1-uv.y);
-                    // The same optical edge lights the wisp and the solid surfaces.
-
-
+                    // Only the lamp gives the upper layers enough contrast to resolve.
                     float powered=lerp(1,.22,smoothstep(.12,.90,_ScratchIntroFx.y));
-                    float a=nearSmoke*source.w*plume.w*light*(.060+cone*1.72)*powered*(1-smoothstep(1.64,2.54,h))*edge;
+                    float a=nearSmoke*source.w*plume.w*light*(lerp(.079,.033,smoothstep(.16,.76,h))+cone*1.78)*powered*(1-smoothstep(1.64,2.54,h))*edge;
                     return fixed4(lerp(_Color.rgb*.67,float3(.77,.68,.56),saturate(cone)) * _ScratchIntroNoir.rgb,saturate(a));
                 }
                 if(_Mode>9.5 && _Mode<10.5) {
