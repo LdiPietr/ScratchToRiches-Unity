@@ -30,12 +30,43 @@ internal static class ScratchNoirPropBaker
         var room = intro != null ? intro.transform.Find("Dark room") : null;
         var shader = Shader.Find("Scratchaholic/Prototype CRT Surface");
         if (room == null || shader == null) throw new InvalidOperationException("Missing authored room or shader.");
+
         BakeBackRoomSet(room, shader);
         EditorSceneManager.MarkSceneDirty(scene);
         EditorSceneManager.SaveScene(scene);
         AssetDatabase.SaveAssets();
     }
 
+    [MenuItem("Tools/Scratch to Riches/Main Menu Prototype/8 - Bake Persian carpet")]
+    private static void BakePersianCarpet()
+    {
+        if (EditorApplication.isPlayingOrWillChangePlaymode || !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+        var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+        var intro = Array.Find(scene.GetRootGameObjects(), go => go.name == "Main Menu Prototype");
+        var room = intro != null ? intro.transform.Find("Dark room") : null;
+        var shader = Shader.Find("Scratchaholic/Prototype CRT Surface");
+        if (room == null || shader == null) throw new InvalidOperationException("Missing authored room or shader.");
+        BakeCarpet(room, shader);
+        EditorSceneManager.MarkSceneDirty(scene);
+        EditorSceneManager.SaveScene(scene);
+        AssetDatabase.SaveAssets();
+    }
+
+    private static void BakeCarpet(Transform room, Shader shader)
+    {
+        const float width=7.20f,length=5.1f,runnerZ=-.45f;
+        var carpet = ReplaceGeneratedGroup(room,"Persian carpet - baked");
+        var wool = MaterialAsset("Persian carpet madder wool",shader,35,new Color(.36f,.063f,.051f));
+        wool.SetVector("_PropContact",new Vector4(2.35f,.25f,.91f,.74f));
+        EditorUtility.SetDirty(wool);
+        var face = MeshAsset("Persian carpet tufted pile",SoftBlock(width,.017f,length,.0065f));
+        Make("Madder-red pile and woven borders",carpet,new Vector3(0,-1.249f,runnerZ),Quaternion.identity,face,wool);
+        var fringe = MaterialAsset("Persian carpet cotton warp",shader,36,new Color(.29f,.22f,.13f));
+        var end = MeshAsset("Persian carpet fringe strip",SoftBlock(width-.045f,.004f,.245f,.0015f));
+        foreach(float dir in new[]{-1f,1f})
+            Make(dir<0?"Near cotton warp fringe":"Far cotton warp fringe",carpet,
+                new Vector3(0,-1.256f,runnerZ+dir*(length*.5f+.107f)),Quaternion.identity,end,fringe);
+    }
     private static void BakeBackRoomSet(Transform room, Shader shader)
     {
         var set = ReplaceGeneratedGroup(room, "Service room set - baked");
@@ -164,6 +195,7 @@ internal static class ScratchNoirPropBaker
         Make("Door recessed joint lower",architecture,new Vector3(-4.84f,.67f,3.189f),Quaternion.identity,insetTrim,wallWood);
         Make("Muted door handle",architecture,new Vector3(-4.30f,1.06f,3.169f),Quaternion.identity,
             MeshAsset("Noir door handle bar",SoftBlock(.175f,.044f,.058f,.016f)),metal);
+
         BakeBackRoomSet(room, shader);
         var table = ReplaceGeneratedGroup(room, "Walnut coffee table - baked");
         var details = ReplaceGeneratedGroup(tv, "CRT hardware - baked");

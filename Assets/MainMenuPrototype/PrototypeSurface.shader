@@ -268,6 +268,57 @@ Shader "Scratchaholic/Prototype CRT Surface"
                     }
                     return fixed4(_Color.rgb*spill*grain*lighting.x,1);
                 }
+                if(_Mode>=34.5 && _Mode<36.5) {
+                    const float2 halfExtent=float2(3.60,2.55);
+                    float2 at=i.world.xz-float2(0,-.45);
+                    float2 around=abs(at);
+                    float2 uvRug=at/halfExtent;
+                    float2 edge=halfExtent-around;
+                    float e=min(edge.x,edge.y);
+                    float under=exp(-dot(at/float2(2.44,1.37),at/float2(2.44,1.37))*1.40);
+                    float2 feet=(abs(i.world.xz-float2(0,_PropContact.y))-_PropContact.xz)/float2(.21,.23);
+                    float footprint=exp(-dot(feet,feet)*1.75)*_PropContact.w;
+                    float pool=exp(-dot((at-float2(-.15,-.54))/float2(3.08,1.72),(at-float2(-.15,-.54))/float2(3.08,1.72)));
+                    float3 illumination=(float3(.090,.088,.078)+pool*float3(.60,.44,.28)+cone*float3(.085,.059,.030));
+                    if(_Mode>=35.5) {
+                        float index=floor((at.x+3.6)*33.5);
+                        float slot=frac((at.x+3.6)*33.5);
+                        float fiber=hash(float2(index,7.44));
+                        clip(min(.35-abs(slot-.5),(-edge.y<.021 ? .24 : .095+.116*fiber)+edge.y));
+                        return fixed4(_Color.rgb*(.62+.37*fiber)*illumination*.91*lighting.x,1);
+                    }
+                    float3 cream=float3(.43,.285,.136);
+                    float3 ink=float3(.053,.081,.078);
+                    float3 rust=float3(.29,.089,.056);
+                    float a=atan2(uvRug.y,uvRug.x);
+                    float m=length(uvRug*float2(1.04,1.13))/(1+.13*cos(a*8)+.052*cos(a*16));
+                    float medallion=1-smoothstep(.435,.465,m);
+                    float center=1-smoothstep(.285,.309,m);
+                    float contour=1-smoothstep(.013,.029,abs(m-.426));
+                    float2 cell=frac(at*float2(1.05,1.18)+float2(.5,.5))-.5;
+                    float rosette=length(cell)/(1+.25*cos(atan2(cell.y,cell.x)*6));
+                    float flower=(1-smoothstep(.105,.142,rosette))*(.45+.55*smoothstep(.49,.57,m));
+                    float vine=1-smoothstep(.014,.036,abs(abs(cell.y)-.24+.11*cos(cell.x*6.283)));
+                    float3 woven=lerp(_Color.rgb,rust,vine*.52);
+                    woven=lerp(woven,cream,flower*.54);
+                    woven=lerp(woven,ink,medallion*.91);
+                    woven=lerp(woven,rust,center*.88);
+                    woven=lerp(woven,cream,contour*.65+flower*center*.28);
+                    // Parallel guard stripes, with a chain of little palmettes on the wide band.
+                    float rail=1-smoothstep(.026,.048,abs(e-.177));
+                    float railInner=1-smoothstep(.019,.040,abs(e-.584));
+                    float wide=smoothstep(.19,.254,e)*(1-smoothstep(.485,.548,e));
+                    float along=edge.x<edge.y ? at.y : at.x;
+                    float2 chain=float2(frac(along*1.72+.5)-.5,(e-.371)*2.22);
+                    float palmette=1-smoothstep(.22,.285,abs(chain.x)+abs(chain.y));
+                    float knot=1-smoothstep(.063,.116,length(chain*float2(.78,1.4)));
+                    woven=lerp(woven,ink,wide*.91);
+                    woven=lerp(woven,cream,saturate((rail+railInner)*.76+wide*(palmette*.61+knot*.2)));
+                    float nap=.84+.22*noise(at*float2(17,26))+.10*noise(at*float2(155,191));
+                    float abrasion=noise(at*.92+float2(19,3))*.11;
+                    float3 wool=lerp(woven*nap,cream*.72,abrasion*(.52+.48*pool));
+                    return fixed4(wool*illumination*(1-saturate(under*.29+footprint))*lighting.x,1);
+                }
                 if(_Mode<.5 || (_Mode>=20.5 && _Mode<30.5)) {
                     float3 n=normalize(i.normal);
                     float3 v=normalize(_WorldSpaceCameraPos-i.world);
