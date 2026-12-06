@@ -27,6 +27,7 @@ public sealed class ScratchSlotMenuView : MonoBehaviour
     [SerializeField] private CanvasGroup finaleCard;
     private Coroutine warningMotion,finaleMotion;
     private readonly Material[] slotScratchMaterials=new Material[3];
+    private readonly float[] slotTitleWithSubtitleY=new float[3];
     private static readonly int ScratchProgress=Shader.PropertyToID("_ScratchProgress");
 
     internal bool IsVisible => slotPanel != null && slotPanel.activeSelf;
@@ -39,6 +40,7 @@ public sealed class ScratchSlotMenuView : MonoBehaviour
         for (int i=0;i<3;i++)
         {
             int number=i+1;
+            slotTitleWithSubtitleY[i]=slotDetails[i].rectTransform.anchoredPosition.y;
             var foil=slotActionFoils[i];
             if (foil != null && foil.material != null)
                 slotScratchMaterials[i]=foil.material=new Material(foil.material);
@@ -108,6 +110,11 @@ public sealed class ScratchSlotMenuView : MonoBehaviour
             slotDates[i].text=available ? (recovered ? T("Backup recuperato","Backup recovered") :
                 slot.Data.economy.balance.ToString("N0",culture)+" "+T("monete","coins")+"  /  "+
                 (slot.SavedAtUtc?.ToLocalTime().ToString("g",culture) ?? "")) : "";
+            // A one-line status sits on the same row axis as the slot number.
+            var titleRect=slotDetails[i].rectTransform;
+            var titlePosition=titleRect.anchoredPosition;
+            titlePosition.y=available ? slotTitleWithSubtitleY[i] : slotLabels[i].rectTransform.anchoredPosition.y;
+            titleRect.anchoredPosition=titlePosition;
             bool canPick=creating ? empty : available;
             bool canDelete=creating && (available || damaged);
             slotButtons[i].interactable=canPick;
