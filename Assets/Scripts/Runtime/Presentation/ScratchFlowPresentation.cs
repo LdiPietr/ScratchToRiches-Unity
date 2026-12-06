@@ -84,7 +84,7 @@ public sealed partial class ScratchFlowPresentation : MonoBehaviour
     private Canvas scratchCanvas;
     private bool coinCursorShowing;
     private bool cursorWasVisible;
-    private const float ScratchCursorPixels = 16f;
+    private const float ScratchCursorPixels = 18f;
     public bool CanScratch => phase == Phase.TicketLive;
     public bool ScratchCursorRequested => CanScratch && game != null && game.TicketActive &&
         !ScratchOptionsMenu.IsOpen && scratchCoinCursor != null;
