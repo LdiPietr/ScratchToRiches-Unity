@@ -69,33 +69,63 @@ internal static class ScratchSlotMenuBaker
 
         var page=Stretch("SaveSlotPage",curtain);
         var sheet=PlaceClassico(page,sourceTicket,sourceMat,sourcePrint,sourceShadow);
-        var title=Print("SlotHeading",sheet,0,119,650,47,38,"CONTINUA",font);
-        var subheading=Print("SlotPrompt",sheet,0,81,650,31,20,"Scegli la partita da riprendere.",font,false);
+        var title=Print("SlotHeading",sheet,0,116,640,48,38,"NUOVA PARTITA",font);
+        var subheading=Print("SlotPrompt",sheet,0,73,640,30,20,"Scegli una partita.",font,false);
+        Image(Rect("Ink rule",sheet,0,49,608,2),new Color32(162,122,66,235),false);
         var slotNames=new TMP_Text[3];
         var details=new TMP_Text[3];
+        var dates=new TMP_Text[3];
         var actions=new TMP_Text[3];
         var deleteLabels=new TMP_Text[3];
+        var foils=new RawImage[3];
         var slots=new Button[3];
         var deletes=new Button[3];
         for (int i=0;i<3;i++)
         {
-            float y=11-i*108;
-            slots[i]=FoilCell("ChooseSlot"+(i+1),sheet,0,y,620,92,frame,sourceFoil);
-            var card=slots[i].transform;
-            slotNames[i]=Print("Number",card,-188,15,175,34,25,"PARTITA 0"+(i+1),font);
-            actions[i]=Print("Label",card,-188,-17,175,26,17,"INIZIA",font);
-            details[i]=Print("Details",card,33,0,258,79,20,"Slot libero",font,false);
-            var deleteTab=Rect("DeleteSlot"+(i+1),sheet,231,y,111,46);
-            var deleteHit=Image(deleteTab,new Color32(228,211,171,255),true);
-            deleteHit.sprite=frame;
+            float y=0-i*98;
+            var row=Rect("ChooseSlot"+(i+1),sheet,0,y,608,82);
+            var paper=Image(row,new Color32(236,214,164,255),true);
+            var line=Image(Stretch("Printed rule",row),new Color32(155,113,56,255),false);
+            line.rectTransform.offsetMin=new Vector2(0,0);
+            line.rectTransform.offsetMax=new Vector2(0,-80);
+            var choose=Undo.AddComponent<Button>(row.gameObject);
+            choose.targetGraphic=paper;
+            var colors=choose.colors;
+            colors.highlightedColor=new Color(1f,1f,.88f);
+            colors.selectedColor=new Color(1f,.94f,.76f);
+            colors.pressedColor=new Color(.91f,.86f,.73f);
+            colors.disabledColor=new Color(.94f,.94f,.94f);
+            choose.colors=colors;
+            slots[i]=choose;
+            var serial=Rect("Serial column",row,-246,0,102,58);
+            Image(Rect("Serial rule",row,-187,0,2,52),new Color32(177,134,74,210),false);
+            slotNames[i]=Print("Number",serial,0,0,94,58,33,(i+1).ToString("00"),font);
+            slotNames[i].color=Red;
+            details[i]=Print("Details",row,-12,14,310,38,23,"Slot libero",font);
+            details[i].alignment=TextAlignmentOptions.MidlineLeft;
+            details[i].enableAutoSizing=true;
+            details[i].fontSizeMin=17;
+            details[i].fontSizeMax=23;
+            dates[i]=Print("Date",row,-12,-17,310,27,15,"",font,false);
+            dates[i].alignment=TextAlignmentOptions.MidlineLeft;
+            dates[i].enableAutoSizing=true;
+            dates[i].fontSizeMin=12;
+            dates[i].fontSizeMax=15;
+            foils[i]=MakeFoil(Rect("Action foil",row,216,0,132,51),sourceFoil,5);
+            actions[i]=Print("Label",row,216,0,138,46,16,"INIZIA",font);
+            var deleteTab=Rect("DeleteSlot"+(i+1),sheet,216,y,132,51);
+            var deleteHit=Image(deleteTab,new Color32(245,222,174,255),true);
+            var deleteLine=Undo.AddComponent<Outline>(deleteTab.gameObject);
+            deleteLine.effectColor=new Color32(154,72,48,220);
+            deleteLine.effectDistance=new Vector2(1,-1);
             var deleteButton=Undo.AddComponent<Button>(deleteTab.gameObject);
             deleteButton.targetGraphic=deleteHit;
             deletes[i]=deleteButton;
-            deleteLabels[i]=Print("Label",deleteTab,0,0,105,38,16,"ELIMINA",font);
+            deleteLabels[i]=Print("Label",deleteTab,0,0,126,42,16,"ELIMINA",font);
             deleteLabels[i].color=Red;
         }
-        var back=FoilCell("BackSlots",sheet,0,-305,272,58,frame,sourceFoil);
-        var backLabel=Print("Label",back.transform,0,0,254,51,23,"INDIETRO",font);
+        var back=FoilCell("BackSlots",sheet,0,-291,214,59,frame,sourceFoil);
+        var backLabel=Print("Label",back.transform,0,0,198,49,21,"INDIETRO",font);
 
         var delete=Stretch("DeleteSlotConfirmation",page);
         Image(delete,new Color32(12,21,17,220),true);
@@ -131,15 +161,19 @@ internal static class ScratchSlotMenuBaker
         finaleRect.offsetMin=finaleRect.offsetMax=Vector2.zero;
         var finaleActions=Stretch("SaveFinaleActions",finale);
         var finaleSheet=PlaceClassico(finaleActions,sourceTicket,sourceMat,sourcePrint,sourceShadow);
-        var finaleCopy=Print("FinaleHeadline",finaleSheet,0,105,630,53,38,"DEMO COMPLETATA!",font);
-        var finaleSubtitle=Print("FinaleSubtitle",finaleSheet,0,60,625,36,21,
-            "Il vero potere ti aspetta nel gioco completo.",font,false);
-        var keep=FoilCell("ContinueAfterFinale",finaleSheet,0,-32,620,91,frame,sourceFoil);
-        var main=FoilCell("MainMenuAfterFinale",finaleSheet,0,-146,620,91,frame,sourceFoil);
-        var quit=FoilCell("QuitAfterFinale",finaleSheet,0,-260,620,91,frame,sourceFoil);
-        var keepLabel=Print("Label",keep.transform,0,0,581,72,29,"CONTINUA A GRATTARE",font);
-        var mainLabel=Print("Label",main.transform,0,0,581,72,29,"MENU PRINCIPALE",font);
-        var quitLabel=Print("Label",quit.transform,0,0,581,72,29,"ESCI DAL GIOCO",font);
+        var finaleCardGroup=Undo.AddComponent<CanvasGroup>(finaleSheet.gameObject);
+        var finaleCopy=Print("FinaleHeadline",finaleSheet,0,109,636,56,43,"DEMO COMPLETATA!",font);
+        finaleCopy.color=Red;
+        var finaleSubtitle=Print("FinaleSubtitle",finaleSheet,0,64,625,34,21,
+            "Grazie per aver giocato.",font,false);
+        Image(Rect("Ink rule",finaleSheet,0,40,604,2),new Color32(162,122,66,235),false);
+        var recap=Print("FinaleRecap",finaleSheet,0,10,604,30,17,"",font);
+        var keep=FoilCell("ContinueAfterFinale",finaleSheet,0,-80,620,114,frame,sourceFoil);
+        var main=FoilCell("MainMenuAfterFinale",finaleSheet,-159,-215,302,111,frame,sourceFoil);
+        var quit=FoilCell("QuitAfterFinale",finaleSheet,159,-215,302,111,frame,sourceFoil);
+        var keepLabel=Print("Label",keep.transform,0,0,583,85,31,"CONTINUA A GRATTARE",font);
+        var mainLabel=Print("Label",main.transform,0,0,272,75,24,"MENU PRINCIPALE",font);
+        var quitLabel=Print("Label",quit.transform,0,0,272,75,24,"ESCI DAL GIOCO",font);
         quitLabel.color=Red;
 
         var warn=Box("SaveWarning",owner.transform,0,459,750,54,Red);
@@ -160,8 +194,10 @@ internal static class ScratchSlotMenuBaker
         Set("backButton",back); Set("cancelDelete",cancel); Set("confirmDelete",confirm);
         Set("finalePlay",keep); Set("finaleMenu",main); Set("finaleQuit",quit);
         Set("finalePlayLabel",keepLabel); Set("finaleMenuLabel",mainLabel); Set("finaleQuitLabel",quitLabel);
-        Set("finaleTitle",finaleCopy); Set("finaleSubtitle",finaleSubtitle);
-        SetList("slotLabels",slotNames); SetList("slotDetails",details); SetList("actionLabels",actions);
+        Set("finaleTitle",finaleCopy); Set("finaleSubtitle",finaleSubtitle); Set("finaleRecap",recap);
+        Set("finaleCard",finaleCardGroup);
+        SetList("slotLabels",slotNames); SetList("slotDetails",details); SetList("slotDates",dates);
+        SetList("actionLabels",actions); SetList("slotActionFoils",foils);
         SetList("deleteLabels",deleteLabels); SetList("slotButtons",slots); SetList("deleteButtons",deletes);
         refs.ApplyModifiedProperties();
         delete.gameObject.SetActive(false);
@@ -258,6 +294,18 @@ internal static class ScratchSlotMenuBaker
         return label;
     }
 
+    private static RawImage MakeFoil(RectTransform parent,RawImage sharedFoil,float inset)
+    {
+        var center=Stretch("Classico silver foil",parent);
+        center.offsetMin=new Vector2(inset,inset);
+        center.offsetMax=new Vector2(-inset,-inset);
+        var foil=Undo.AddComponent<RawImage>(center.gameObject);
+        foil.texture=sharedFoil.texture;
+        foil.material=sharedFoil.material;
+        foil.raycastTarget=false;
+        return foil;
+    }
+
     private static Button FoilCell(string name,Transform parent,float x,float y,float w,float h,
         Sprite frame,RawImage sharedFoil)
     {
@@ -266,13 +314,7 @@ internal static class ScratchSlotMenuBaker
         img.sprite=frame;
         var frameType=frame!=null && frame.border.sqrMagnitude>0 ? UnityEngine.UI.Image.Type.Sliced : UnityEngine.UI.Image.Type.Simple;
         img.type=frameType;
-        var center=Stretch("Classico silver foil",r);
-        center.offsetMin=new Vector2(8,8);
-        center.offsetMax=new Vector2(-8,-8);
-        var foil=Undo.AddComponent<RawImage>(center.gameObject);
-        foil.texture=sharedFoil.texture;
-        foil.material=sharedFoil.material;
-        foil.raycastTarget=false;
+        var foil=MakeFoil(r,sharedFoil,8);
         var button=Undo.AddComponent<Button>(r.gameObject);
         button.targetGraphic=foil;
         var colors=button.colors;

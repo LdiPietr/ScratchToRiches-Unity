@@ -31,7 +31,12 @@ internal static class ScratchSlotIntegrationQA
     static ScratchSlotIntegrationQA()=>EditorApplication.playModeStateChanged+=PlayChanged;
 
     [MenuItem("Tools/Scratch to Riches/QA save slots (isolated)")]
-    private static void Start()
+    private static void Start()=>StartWithLanguage(0);
+
+    [MenuItem("Tools/Scratch to Riches/QA save slots (isolated EN)")]
+    private static void StartEnglish()=>StartWithLanguage(1);
+
+    private static void StartWithLanguage(int language)
     {
         if (EditorApplication.isPlayingOrWillChangePlaymode || SceneManager.GetActiveScene().isDirty ||
             ScratchGameFeelPrefs.Active || ScratchGameFeelPrefs.IsolatedPreview) return;
@@ -53,6 +58,7 @@ internal static class ScratchSlotIntegrationQA
         tempStore.Commit(ready,ready.Data,SaveCheckpoint.TicketPurchase);
 
         ScratchGameFeelPrefs.BeginPreview();
+        ScratchGameFeelPrefs.SetInt("STR_Options_Language",language);
         SessionState.SetString(Key,folder);
         try
         {
@@ -116,7 +122,7 @@ internal static class ScratchSlotIntegrationQA
                     if (!Panel("SaveSlotPage") || menu.IsChangingChannel) return;
                     Assert(ButtonNamed("ChooseSlot1").interactable && !ButtonNamed("ChooseSlot2").interactable &&
                         ButtonNamed("ChooseSlot3").interactable,"Continue shows only occupied slots");
-                    Snap("continue_slots");
+                    CheckTypeFits("SaveSlotPage"); Snap("continue_slots");
                     Click("ChooseSlot1"); Next(); break;
                 case 2:
                     if (ScratchOptionsMenu.IsOpen || menu.IsChangingChannel) return;
@@ -179,7 +185,7 @@ internal static class ScratchSlotIntegrationQA
                     if (!Panel("SaveSlotPage") || menu.IsChangingChannel) return;
                     Assert(ButtonNamed("ChooseSlot2").interactable && !ButtonNamed("ChooseSlot1").interactable,
                         "new game cannot overwrite an occupied slot");
-                    Snap("new_game_slots");
+                    CheckTypeFits("SaveSlotPage"); Snap("new_game_slots");
                     Click("ChooseSlot2"); Next(); break;
                 case 14:
                     if (ScratchOptionsMenu.IsOpen || menu.IsChangingChannel || elapsed < .7) return;
@@ -231,7 +237,7 @@ internal static class ScratchSlotIntegrationQA
                     Assert(Panel("DemoEndOverlay") && ButtonNamed("ContinueAfterFinale").interactable &&
                         ButtonNamed("MainMenuAfterFinale").interactable && ButtonNamed("QuitAfterFinale").interactable,
                         "finale offers all three destinations");
-                    Snap("finale_actions");
+                    CheckTypeFits("SaveFinaleActions"); Snap("finale_actions");
                     Next(); break;
                 case 23:
                     if (elapsed < .4) return;
@@ -271,6 +277,21 @@ internal static class ScratchSlotIntegrationQA
         .Any(t=>t.name==name && t.gameObject.activeInHierarchy);
     private static void Snap(string name)=>ScreenCapture.CaptureScreenshot(Path.Combine(folder,name+".png"));
     private static void Assert(bool ok,string detail){if(!ok) throw new Exception(detail);}
+
+    private static void CheckTypeFits(string name)
+    {
+        Canvas.ForceUpdateCanvases();
+        var panel=menu.GetComponentsInChildren<Transform>(true).Single(t=>t.name==name);
+        foreach (var label in panel.GetComponentsInChildren<TMPro.TMP_Text>())
+        {
+            if (string.IsNullOrWhiteSpace(label.text)) continue;
+            label.ForceMeshUpdate();
+            var size=label.textBounds.size;
+            var frame=label.rectTransform.rect;
+            Assert(!label.isTextOverflowing && size.x<=frame.width+1f && size.y<=frame.height+1f,
+                "Text outside frame: "+name+"/"+label.name+" ("+label.text+"): "+size+" vs "+frame.size+", overflow="+label.isTextOverflowing);
+        }
+    }
 
     private static void FinishCells(int count)
     {

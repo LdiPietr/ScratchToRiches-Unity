@@ -13,17 +13,19 @@ public sealed class ScratchSlotMenuView : MonoBehaviour
 {
     [SerializeField] private GameObject slotPanel, deletePanel, saveWarning;
     [SerializeField] private TMP_Text title, subheading, backLabel, deletePrompt, cancelLabel, confirmLabel, warningLabel;
-    [SerializeField] private TMP_Text[] slotLabels, slotDetails, actionLabels, deleteLabels;
+    [SerializeField] private TMP_Text[] slotLabels, slotDetails, slotDates, actionLabels, deleteLabels;
+    [SerializeField] private RawImage[] slotActionFoils;
     [SerializeField] private Button[] slotButtons, deleteButtons;
     [SerializeField] private Button backButton, cancelDelete, confirmDelete;
     [SerializeField] private Button finalePlay, finaleMenu, finaleQuit;
-    [SerializeField] private TMP_Text finalePlayLabel, finaleMenuLabel, finaleQuitLabel, finaleTitle, finaleSubtitle;
+    [SerializeField] private TMP_Text finalePlayLabel, finaleMenuLabel, finaleQuitLabel, finaleTitle, finaleSubtitle, finaleRecap;
     private ScratchOptionsMenu menu;
     private ScratchGameManager game;
     private bool creating;
     internal bool Creating => creating;
     private int deletion;
-    private Coroutine warningMotion;
+    [SerializeField] private CanvasGroup finaleCard;
+    private Coroutine warningMotion,finaleMotion;
 
     internal bool IsVisible => slotPanel != null && slotPanel.activeSelf;
 
@@ -90,27 +92,29 @@ public sealed class ScratchSlotMenuView : MonoBehaviour
             bool empty=slot?.State == SaveSlotState.Empty;
             bool damaged=slot?.State == SaveSlotState.Damaged;
             bool recovered=slot?.State == SaveSlotState.Recovered;
-            slotLabels[i].text=(en?"SLOT ":"PARTITA ")+(i+1).ToString("00");
-            slotDetails[i].text=available ? Describe(slot,en) :
+            slotLabels[i].text=(i+1).ToString("00");
+            slotDetails[i].text=available ? Describe(slot) :
                 empty ? T("Slot libero","Empty slot") :
                 damaged ? T("Salvataggio illeggibile","Unreadable save") :
                 slot?.State == SaveSlotState.NewerVersion ? T("Versione più recente","Newer version") :
                 T("Non disponibile","Unavailable");
-            if (recovered) slotDetails[i].text+="\n"+T("Backup recuperato","Backup recovered");
-            slotButtons[i].interactable=creating ? empty : available;
-            actionLabels[i].color=slotButtons[i].interactable ?
-                new Color32(32,48,38,255) : new Color32(76,67,53,255);
-            actionLabels[i].text=creating ? (empty?T("INIZIA","START"):T("OCCUPATO","IN USE")) :
-                available ? T("RIPRENDI","RESUME") : T("NON DISPONIBILE","UNAVAILABLE");
-            deleteButtons[i].gameObject.SetActive(creating && (available || damaged));
+            var culture=CultureInfo.GetCultureInfo(en?"en-GB":"it-IT");
+            slotDates[i].text=available ? (recovered ? T("Backup recuperato","Backup recovered") :
+                slot.Data.economy.balance.ToString("N0",culture)+" "+T("monete","coins")+"  /  "+
+                (slot.SavedAtUtc?.ToLocalTime().ToString("g",culture) ?? "")) : "";
+            bool canPick=creating ? empty : available;
+            bool canDelete=creating && (available || damaged);
+            slotButtons[i].interactable=canPick;
+            slotActionFoils[i].transform.parent.gameObject.SetActive(canPick);
+            actionLabels[i].gameObject.SetActive(canPick);
+            actionLabels[i].text=creating ? T("INIZIA","START") : T("RIPRENDI","RESUME");
+            deleteButtons[i].gameObject.SetActive(canDelete);
             deleteLabels[i].text=T("ELIMINA","DELETE");
         }
     }
 
-    private static string Describe(ScratchSaveSlot slot,bool en)
+    private static string Describe(ScratchSaveSlot slot)
     {
-        var date=slot.SavedAtUtc?.ToLocalTime().ToString("g",en?CultureInfo.GetCultureInfo("en-GB"):
-            CultureInfo.GetCultureInfo("it-IT")) ?? "";
         var data=slot.Data;
         SavedTicketKind latest=SavedTicketKind.Classico;
         foreach (var granted in data.grantedTickets) if ((int)granted>(int)latest) latest=granted;
@@ -120,8 +124,7 @@ public sealed class ScratchSlotMenuView : MonoBehaviour
             if (skill.id=="C05" && (int)latest<3) latest=SavedTicketKind.Dorato;
             if (skill.id=="C07" && (int)latest<4) latest=SavedTicketKind.Diamante;
         }
-        return date+"\n"+data.economy.balance.ToString("N0",en?CultureInfo.GetCultureInfo("en-GB"):
-            CultureInfo.GetCultureInfo("it-IT"))+" "+T("monete","coins")+"  /  "+latest;
+        return latest.ToString();
     }
 
     private void FocusFirst()
@@ -180,11 +183,42 @@ public sealed class ScratchSlotMenuView : MonoBehaviour
     {
         if (finalePlay == null) return;
         if (finaleTitle != null) finaleTitle.text=T("DEMO COMPLETATA!","DEMO COMPLETE!");
-        if (finaleSubtitle != null) finaleSubtitle.text=T("Il vero potere ti aspetta nel gioco completo.",
-            "The real power awaits in the full game.");
+        if (finaleSubtitle != null) finaleSubtitle.text=T("Grazie per aver giocato.","Thanks for playing.");
+        if (finaleRecap != null)
+        {
+            int count=game.DemoFinalGoldTickets;
+            var culture=CultureInfo.GetCultureInfo(ScratchOptionsMenu.EnglishSelected?"en-GB":"it-IT");
+            finaleRecap.text=count>0 ? string.Format(culture,T("{0} DORATI  /  {1:N0} MONETE VINTE",
+                "{0} DORATO TICKETS  /  {1:N0} COINS WON"),count,game.DemoFinalGoldPayout) : "";
+        }
         finalePlayLabel.text=T("CONTINUA A GRATTARE","KEEP SCRATCHING");
         finaleMenuLabel.text=T("MENU PRINCIPALE","MAIN MENU");
         finaleQuitLabel.text=T("ESCI DAL GIOCO","EXIT GAME");
+        if (finaleCard == null) { EventSystem.current?.SetSelectedGameObject(finalePlay.gameObject); return; }
+        if (finaleMotion != null) StopCoroutine(finaleMotion);
+        finaleMotion=StartCoroutine(LandFinale());
+    }
+
+    private IEnumerator LandFinale()
+    {
+        var card=(RectTransform)finaleCard.transform;
+        const float Duration=.33f;
+        finaleCard.interactable=false;
+        EventSystem.current?.SetSelectedGameObject(null);
+        for (float elapsed=0f;elapsed<Duration;elapsed+=Mathf.Min(.04f,Time.unscaledDeltaTime))
+        {
+            float t=elapsed/Duration;
+            float ease=1f-Mathf.Pow(1f-t,3f);
+            card.anchoredPosition=new Vector2(0f,48f*(1f-ease)-4f*Mathf.Sin(t*Mathf.PI));
+            card.localEulerAngles=new Vector3(0f,0f,2.2f+3.8f*(1f-ease));
+            finaleCard.alpha=Mathf.Lerp(.30f,1f,Mathf.SmoothStep(0f,1f,Mathf.Min(1f,t*2f)));
+            yield return null;
+        }
+        card.anchoredPosition=Vector2.zero;
+        card.localEulerAngles=new Vector3(0f,0f,2.2f);
+        finaleCard.alpha=1f;
+        finaleCard.interactable=true;
+        finaleMotion=null;
         EventSystem.current?.SetSelectedGameObject(finalePlay.gameObject);
     }
 
