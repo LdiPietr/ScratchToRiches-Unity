@@ -12,7 +12,8 @@ public sealed class ScratchCRTController : MonoBehaviour
     private static readonly int OverrideId = Shader.PropertyToID("_ScratchCRTOverride");
     [SerializeField] private Material crtMaterial;
     public Material CRTMaterial => crtMaterial;
-    public bool EffectActive => isActiveAndEnabled && strengthPercent > 0 && crtMaterial != null && crtMaterial.shader.isSupported;
+    public bool SuppressForMainMenu { get; set; }
+    public bool EffectActive => !SuppressForMainMenu && isActiveAndEnabled && strengthPercent > 0 && crtMaterial != null && crtMaterial.shader.isSupported;
     [SerializeField, Range(0, 100)] private int defaultStrengthPercent = 82;
     [SerializeField, Range(1, 25)] private int keyboardStepPercent = 10;
     private int strengthPercent;

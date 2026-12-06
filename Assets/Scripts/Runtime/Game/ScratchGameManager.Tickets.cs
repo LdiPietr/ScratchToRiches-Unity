@@ -37,6 +37,31 @@ public sealed partial class ScratchGameManager
         return BeginTicket(kind, true);
     }
 
+    public bool CanStartFromTitle => !ticketActive && skillTree != null &&
+        (state == RoundState.Ready || state == RoundState.Playing || demoFinished);
+
+    public bool HasSavedProgress
+    {
+        get
+        {
+            if (demoFinished || demoCapstoneActive || (economyManager?.Coins ?? 0) > 0 ||
+                (economyManager?.TotalEarned ?? 0) > 0 || (skillTree != null && skillTree.HasPurchasedSkills))
+                return true;
+            foreach (int total in completedByTier)
+                if (total > 0) return true;
+            return false;
+        }
+    }
+
+    internal bool StartClassicoFromTitle(bool replaceProgress)
+    {
+        if (!CanStartFromTitle) return false;
+        if (replaceProgress) skillTree.ResetProgress();
+        state = RoundState.Ready;
+        RefreshHud();
+        return ChooseNextTicket(TicketKind.Standard);
+    }
+
     private bool BeginTicket(TicketKind kind, bool charge)
     {
         if (state != RoundState.Playing || ticketActive || !IsTicketUnlocked(kind))

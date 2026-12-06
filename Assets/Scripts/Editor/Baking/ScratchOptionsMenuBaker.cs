@@ -160,14 +160,51 @@ internal static class ScratchOptionsMenuBaker
             labels[11].color=Ink;
             var exit=ActionButton("Exit",general,42,562,488,88,"ESCI",32,secondaryAction,out labels[12]);
 
-            // A reversible interim title page; the production main menu is a separate task.
-            var title=Stretch("MainMenuPreview",curtain);
-            Box("Header",title,0,0,1920,128,Color.white,header,Image.Type.Tiled);
-            var titleBrand=Box("Brand",title,500,165,920,180,Color.white,logo);
-            titleBrand.GetComponent<Image>().preserveAspect=true;
-            var resume=MakeButton("ContinueGame",title,650,420,620,104,"CONTINUA",38,out labels[13]);
-            var titleOptions=MakeButton("TitleOptions",title,650,555,620,104,"OPZIONI",38,out labels[14]);
-            var titleExit=MakeButton("TitleExit",title,650,690,620,104,"ESCI",38,out labels[15]);
+            var cursorImporter=AssetImporter.GetAtPath("Assets/Resources/ScratchCoinCursor.png") as TextureImporter;
+            if(cursorImporter==null) throw new InvalidOperationException("Missing Classico scratch cursor");
+            if(cursorImporter.textureType!=TextureImporterType.Cursor || !cursorImporter.isReadable ||
+                cursorImporter.mipmapEnabled || cursorImporter.textureCompression!=TextureImporterCompression.Uncompressed)
+            {
+                cursorImporter.textureType=TextureImporterType.Cursor;
+                cursorImporter.isReadable=true;
+                cursorImporter.mipmapEnabled=false;
+                cursorImporter.alphaIsTransparency=true;
+                cursorImporter.textureCompression=TextureImporterCompression.Uncompressed;
+                cursorImporter.SaveAndReimport();
+            }
+            // The Classico is a physical card on the same mat as the ticket pane.
+            var title=Stretch("MainMenu",curtain);
+            var mat=AssetDatabase.LoadAssetAtPath<Sprite>(Classic+"Background/Gameplay_Background_Matte.png");
+            var print=AssetDatabase.LoadAssetAtPath<Texture2D>(Art+"MainMenu_Classico_Print.png");
+            if(mat==null||print==null) throw new InvalidOperationException("Missing Classico print or gameplay mat");
+            AddImage(Stretch("Original gameplay mat",title),Color.white,mat);
+            var ticket=Rect("Printed ticket",title,564,90,792,900);
+            ticket.anchorMin=ticket.anchorMax=new Vector2(.5f,.5f);
+            ticket.pivot=new Vector2(.5f,.5f);
+            ticket.anchoredPosition=Vector2.zero;
+            ticket.localEulerAngles=new Vector3(0,0,2.2f);
+            var shadow=AssetDatabase.LoadAssetAtPath<Sprite>(Classic+"Ticket/Ticket_Shadow.png");
+            Box("Contact shadow",ticket,-16,-7,834,945,new Color(0f,.033f,.021f,.43f),shadow);
+            var sheet=Stretch("Classico artwork",ticket).gameObject.AddComponent<RawImage>();
+            sheet.texture=print;
+            sheet.raycastTarget=false;
+
+            // Inset the grid inside the measured cream well (x: 49–742, y: 296–819).
+            // Equal 22px gutters and approximately 26px of paper on every outside edge.
+            const float left=75f, right=407f, top=322f, bottom=568f;
+            var newGame=TitleRow("NewGame",ticket,left,top,"NUOVA PARTITA",out var newGameLabel,true);
+            var foil=MakeMenuFoil((RectTransform)newGame.transform);
+            newGameLabel.transform.SetAsLastSibling();
+            var resume=TitleRow("ContinueGame",ticket,right,top,"CONTINUA",out labels[13],locked:true);
+            var titleOptions=TitleRow("TitleOptions",ticket,left,bottom,"OPZIONI",out labels[14]);
+            var titleExit=TitleRow("TitleExit",ticket,right,bottom,"ESCI",out labels[15]);
+            var resumeFoil=MakeMenuFoil((RectTransform)resume.transform);
+            var optionsFoil=MakeMenuFoil((RectTransform)titleOptions.transform);
+            var exitFoil=MakeMenuFoil((RectTransform)titleExit.transform);
+            labels[13].transform.SetAsLastSibling();
+            labels[14].transform.SetAsLastSibling();
+            labels[15].transform.SetAsLastSibling();
+            LinkTitleButtons(newGame,resume,titleOptions,titleExit);
             title.gameObject.SetActive(false);
 
             var confirm=Stretch("ExitConfirmation",curtain);
@@ -180,6 +217,9 @@ internal static class ScratchOptionsMenuBaker
             var yes=ActionButton("ConfirmExit",dialog,450,225,330,92,"ESCI",32,primaryAction,out labels[18]);
             labels[18].color=Ink;
             confirm.gameObject.SetActive(false);
+            var arrival=Stretch("Channel arrival veil",curtain);
+            var signal=AddImage(arrival,Color.white,null,true);
+            arrival.gameObject.SetActive(false);
 
             var open=frames.Select(t=>{
                 var im=t.GetComponent<Image>(); Undo.RecordObject(im,"Enable options button raycast");
@@ -198,6 +238,8 @@ internal static class ScratchOptionsMenuBaker
             Set(so,"curtain",curtain); Set(so,"curtainGroup",group);
             SetArray(so,"openButtons",open); SetArray(so,"previousButtons",previous); SetArray(so,"nextButtons",next);
             Set(so,"closeButton",close); Set(so,"mainMenuButton",main); Set(so,"exitButton",exit);
+            Set(so,"newGameButton",newGame); Set(so,"newGameLabel",newGameLabel);
+            Set(so,"titleFoil",foil); Set(so,"titleResumeFoil",resumeFoil); Set(so,"titleOptionsFoil",optionsFoil); Set(so,"titleExitFoil",exitFoil); Set(so,"startupSignalVeil",signal); Set(so,"printedTicket",ticket);
             Set(so,"resumeButton",resume); Set(so,"titleOptionsButton",titleOptions);
             Set(so,"titleExitButton",titleExit); Set(so,"cancelExitButton",cancel); Set(so,"confirmExitButton",yes);
             SetArray(so,"labels",labels); SetArray(so,"values",values);
@@ -240,7 +282,7 @@ internal static class ScratchOptionsMenuBaker
         var so=new SerializedObject(controller);
         foreach(string field in new[]{"overlay","optionsPage","titlePage","exitConfirm","curtain","curtainGroup",
             "closeButton","mainMenuButton","exitButton","resumeButton","titleOptionsButton","titleExitButton",
-            "cancelExitButton","confirmExitButton","crt"})
+            "cancelExitButton","confirmExitButton","newGameButton","newGameLabel","titleFoil","titleResumeFoil","titleOptionsFoil","titleExitFoil","startupSignalVeil","printedTicket","crt"})
         {
             var p=so.FindProperty(field);
             if(p==null||p.objectReferenceValue==null){error="Missing reference: "+field;return false;}
@@ -320,6 +362,69 @@ internal static class ScratchOptionsMenuBaker
         var b=r.gameObject.AddComponent<Button>(); ConfigureButton(b,im);
         label=Label("Label",r,12,0,w-24,h,title,size); return b;
     }
+    private static Button TitleRow(string name,Transform parent,float x,float y,string text,
+        out TMP_Text label,bool primary=false,bool locked=false)
+    {
+        const float width=310,height=224;
+        var frame=AssetDatabase.LoadAssetAtPath<Sprite>(Classic+"Ticket/Cell_Frame.png");
+        if(frame==null) throw new InvalidOperationException("Missing Classico cell frame");
+        var row=Rect(name,parent,x,y,width,height);
+        var hit=AddImage(row,new Color(.63f,.44f,.30f),frame,true);
+        row.gameObject.AddComponent<CanvasGroup>();
+        var b=row.gameObject.AddComponent<Button>(); ConfigureButton(b,hit);
+        var states=b.colors;
+        states.normalColor=primary?new Color(.98f,.95f,.81f):new Color(.84f,.85f,.73f);
+        states.highlightedColor=new Color(1.0f,.97f,.76f);
+        states.selectedColor=new Color(1.0f,.97f,.76f);
+        states.pressedColor=new Color(.85f,.75f,.48f);
+        states.disabledColor=locked?new Color(.56f,.59f,.51f):states.normalColor;
+        states.colorMultiplier=1.15f;
+        b.colors=states;
+        label=Label("Label",row,23,0,width-46,height,text,27,
+            locked?new Color(.40f,.35f,.27f):new Color(.092f,.16f,.12f));
+        label.characterSpacing=1.1f;
+        return b;
+    }
+
+    private static RawImage FoilTexture(RectTransform rect)
+    {
+        var texture=AssetDatabase.LoadAssetAtPath<Texture2D>(Classic+"Ticket/ScratchCover_Classic.png");
+        if(texture==null) throw new InvalidOperationException("Missing Classico silver foil");
+        var foil=rect.gameObject.AddComponent<RawImage>();
+        foil.texture=texture; foil.raycastTarget=false;
+        return foil;
+    }
+
+    private static RawImage MakeMenuFoil(RectTransform row)
+    {
+        const string materialPath=Art+"MainMenu_TitleFoil.mat";
+        var shader=Shader.Find("Scratchaholic/UI/Title Foil");
+        if(shader==null) throw new InvalidOperationException("Missing Classico foil shader");
+        var material=AssetDatabase.LoadAssetAtPath<Material>(materialPath);
+        if(material==null)
+        {
+            material=new Material(shader);
+            AssetDatabase.CreateAsset(material,materialPath);
+        }
+        var foil=FoilTexture(Rect("Classico silver foil",row,9,9,row.sizeDelta.x-18,row.sizeDelta.y-18));
+        foil.material=material;
+        return foil;
+    }
+
+    private static void LinkTitleButtons(params Button[] buttons)
+    {
+        for (int i=0;i<buttons.Length;i++)
+        {
+            var nav=buttons[i].navigation;
+            nav.mode=Navigation.Mode.Explicit;
+            nav.selectOnLeft=buttons[(i+buttons.Length-1)%buttons.Length];
+            nav.selectOnRight=buttons[(i+1)%buttons.Length];
+            nav.selectOnUp=buttons[(i+2)%buttons.Length];
+            nav.selectOnDown=nav.selectOnUp;
+            buttons[i].navigation=nav;
+        }
+    }
+
     private static Color SectionAccent(int index)
     {
         if(index==1)return new Color(.56f,.78f,.84f);

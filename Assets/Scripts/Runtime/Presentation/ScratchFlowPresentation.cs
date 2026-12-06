@@ -80,7 +80,14 @@ public sealed partial class ScratchFlowPresentation : MonoBehaviour
     private string previousLeft;
     private string previousRight;
 
+    private Texture2D scratchCoinCursor;
+    private Canvas scratchCanvas;
+    private bool coinCursorShowing;
+    private bool cursorWasVisible;
+    private const float ScratchCursorPixels = 18f;
     public bool CanScratch => phase == Phase.TicketLive;
+    public bool ScratchCursorRequested => CanScratch && game != null && game.TicketActive &&
+        !ScratchOptionsMenu.IsOpen && scratchCoinCursor != null;
     public bool ShowingResult => phase == Phase.TicketResult;
     public bool CanAcknowledgeResult => !previewingResult && ShowingResult && !game.TicketActive &&
         (!HasResultPopup || (ResultPopupVisible && (rewardActionsGroup == null || rewardActionsGroup.interactable)));
@@ -97,6 +104,8 @@ public sealed partial class ScratchFlowPresentation : MonoBehaviour
 
     private void Awake()
     {
+        scratchCoinCursor=Resources.Load<Texture2D>("ScratchCoinCursor");
+        scratchCanvas=GetComponent<Canvas>();
         if (game == null) game = GetComponent<ScratchGameManager>();
         if (economy == null) economy = GetComponent<ScratchEconomyManager>();
         if (ticketChooser == null) ticketChooser = GetComponent<ScratchTicketChoiceUI>();
@@ -163,8 +172,40 @@ public sealed partial class ScratchFlowPresentation : MonoBehaviour
         if (resultSkills != null) resultSkills.Changed -= RefreshResultActions;
     }
 
+    private void OnDisable() => SetScratchCursor(false);
+    private void OnApplicationFocus(bool focused) { if (!focused) SetScratchCursor(false); }
+
+    private void SetScratchCursor(bool showCoin)
+    {
+        if (coinCursorShowing==showCoin) return;
+        coinCursorShowing=showCoin;
+        if (showCoin) cursorWasVisible=Cursor.visible;
+        Cursor.visible=showCoin ? false : cursorWasVisible;
+    }
+
+    private void OnGUI()
+    {
+        if (!coinCursorShowing || scratchCoinCursor==null || Event.current.type!=EventType.Repaint) return;
+        // Render into the game view itself. Windows cursor scaling and texture
+        // import dimensions must not determine how much of a cell the coin covers.
+        Vector3 pointer=Input.mousePosition;
+        const float half=ScratchCursorPixels*.5f;
+        GL.PushMatrix();
+        try
+        {
+            GL.LoadPixelMatrix(0f,Screen.width,Screen.height,0f);
+            Graphics.DrawTexture(new Rect(Mathf.Round(pointer.x-half),
+                Mathf.Round(Screen.height-pointer.y-half),ScratchCursorPixels,ScratchCursorPixels),scratchCoinCursor);
+        }
+        finally { GL.PopMatrix(); }
+    }
+
     private void Update()
     {
+        Camera uiCamera=scratchCanvas!=null && scratchCanvas.renderMode!=RenderMode.ScreenSpaceOverlay
+            ? scratchCanvas.worldCamera : null;
+        SetScratchCursor(Application.isFocused && ScratchCursorRequested &&
+            RectTransformUtility.RectangleContainsScreenPoint(ticketTransform,Input.mousePosition,uiCamera));
         UpdateInformation();
         TickResultPopup();
         if (shopButton != null) shopButton.interactable = CanOpenShop;
