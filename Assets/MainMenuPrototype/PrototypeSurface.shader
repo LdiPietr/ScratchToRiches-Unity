@@ -49,6 +49,13 @@ Shader "Scratchaholic/Prototype CRT Surface"
             {
                 return 1.65/(1+.038*distanceSquared);
             }
+            float floorRebound(float2 worldXZ, float3 lamp, float3 aim)
+            {
+                // Pinned to the actual fixture. Broad spill follows its small pendulum arc.
+                float2 hit=lerp(lamp.xz,aim.xz,(lamp.y-.50)/max(.25,lamp.y-aim.y));
+                float2 delta=(worldXZ-hit+float2(.20,1.08))/float2(3.35,2.25);
+                return exp(-dot(delta,delta)*1.24);
+            }
             float practicalVisibility(float3 sampleWorld, float3 lamp)
             {
                 // Approximate the authored opaque cabinet and table in the volume integration.
@@ -279,7 +286,9 @@ Shader "Scratchaholic/Prototype CRT Surface"
                     float2 feet=(abs(i.world.xz-float2(0,_PropContact.y))-_PropContact.xz)/float2(.21,.23);
                     float footprint=exp(-dot(feet,feet)*1.75)*_PropContact.w;
                     float pool=exp(-dot((at-float2(-.15,-.54))/float2(3.08,1.72),(at-float2(-.15,-.54))/float2(3.08,1.72)));
-                    float3 illumination=(float3(.090,.088,.078)+pool*float3(.60,.44,.28)+cone*float3(.085,.059,.030));
+                    float rebound=floorRebound(i.world.xz,lampData.xyz,targetData.xyz);
+                    float3 illumination=float3(.078,.076,.068)+pool*float3(.50,.40,.26)
+                        +rebound*float3(.145,.106,.064)+cone*float3(.085,.059,.030);
                     if(_Mode>=35.5) {
                         float index=floor((at.x+3.6)*33.5);
                         float slot=frac((at.x+3.6)*33.5);
@@ -313,7 +322,11 @@ Shader "Scratchaholic/Prototype CRT Surface"
                     float palmette=1-smoothstep(.22,.285,abs(chain.x)+abs(chain.y));
                     float knot=1-smoothstep(.063,.116,length(chain*float2(.78,1.4)));
                     woven=lerp(woven,ink,wide*.91);
-                    woven=lerp(woven,cream,saturate((rail+railInner)*.76+wide*(palmette*.61+knot*.2)));
+                    float2 petal=abs(chain)-float2(.183,.044);
+                    float thread=1-smoothstep(.058,.093,length(petal*float2(.95,1.7)));
+                    float ring=1-smoothstep(.012,.036,abs(length(chain*float2(.78,1.40))-.162));
+                    woven=lerp(woven,rust,wide*ring*.65);
+                    woven=lerp(woven,cream,saturate((rail+railInner)*.76+wide*(palmette*.53+knot*.22+thread*.38)));
                     float nap=.84+.22*noise(at*float2(17,26))+.10*noise(at*float2(155,191));
                     float abrasion=noise(at*.92+float2(19,3))*.11;
                     float3 wool=lerp(woven*nap,cream*.72,abrasion*(.52+.48*pool));
@@ -364,7 +377,8 @@ Shader "Scratchaholic/Prototype CRT Surface"
                         float join=smoothstep(.472,.497,plank);
                         baseTone*=.90+.17*noise(float2(floor(i.world.x*1.35+.17),i.world.z*.41))-.13*join;
                         float rearBounce=exp(-dot((i.world.xz-float2(0,2.55))/float2(5.5,2.6),(i.world.xz-float2(0,2.55))/float2(5.5,2.6)));
-                        lit+=rearBounce*.075;
+                        float rebound=floorRebound(i.world.xz,lampData.xyz,targetData.xyz);
+                        lit+=rearBounce*.075+rebound*.154;
                         lit*=occlusion;
                         spec*=occlusion;
                         rim*=occlusion;
@@ -425,6 +439,16 @@ Shader "Scratchaholic/Prototype CRT Surface"
                     float nearTable=(1-smoothstep(1.35,1.94,i.world.y));
                     float footLift=exp(-pow((abs(i.world.x)-2.11)*.87,2)-pow((i.world.z+.64)*.66,2));
                     lit+=nearTable*(bouncePool*.135+footLift*.082);
+                    if(_Mode>=20.5 && _Mode<22.5)
+                    {
+                        // Only the two wood materials receive the low reflected light from the rug.
+                        float belowApron=1-smoothstep(.08,.51,i.world.y);
+                        float rebound=floorRebound(i.world.xz,lampData.xyz,targetData.xyz);
+                        float3 eye=normalize(_WorldSpaceCameraPos-i.world);
+                        float grazingEdge=pow(1-saturate(abs(dot(n,eye))),2.0);
+                        lit+=belowApron*rebound*(.25+.16*grazingEdge);
+                        rim+=belowApron*rebound*.035*grazingEdge;
+                    }
                     float3 shaded=max(0,baseTone*(lit+grain)*noir.rgb+noir.rgb*(spec+rim));
                     return fixed4(shaded*lighting.x,1);
                 }
