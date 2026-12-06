@@ -87,14 +87,16 @@ internal static class ScratchNoirPropBaker
         var label=MaterialAsset("Cigar embossed paper and foil",shader,39,new Color(.67f,.381f,.104f));
         var ash=MaterialAsset("Cigar compact ash",shader,40,new Color(.194f,.177f,.146f));
         var coal=MaterialAsset("Cigar recessed live coal",shader,41,new Color(.93f,.25f,.035f));
-        var rotation=Quaternion.Euler(0,90,0);
-        void Replace(string name, Mesh mesh, Material material, Quaternion orientation)
+        var axis = new Vector3(.97815f,.20791f,0f); // 12 degrees down into the bowl toward the ember.
+        var rotation = Quaternion.LookRotation(axis,Vector3.up);
+        var cigarPivot = new Vector3(.177f,.132f,0f);
+        void Replace(string name, Mesh mesh, Material material, Quaternion orientation, float? cigarOffset = null)
         {
             var item=set.Find(name);
             if (item == null) throw new InvalidOperationException("Missing " + name);
             item.localScale=Vector3.one;
             item.localRotation=orientation;
-            // Keep the original local position. The smoke references the live coal transform.
+            if (cigarOffset.HasValue) item.localPosition = cigarPivot + axis*cigarOffset.Value;
             Assign(item,MeshAsset("Foreground "+name,mesh),material);
         }
         // Bowl profile: underside foot, rolled rim, deep glazed well. Two cigar saddles
@@ -108,14 +110,18 @@ internal static class ScratchNoirPropBaker
         Replace("Cigar body",Revolved(new[]{new Vector3(.026f,-.235f,0),new Vector3(.037f,-.224f,0),
             new Vector3(.039f,-.131f,0),new Vector3(.040f,-.011f,0),new Vector3(.038f,.099f,0),
             new Vector3(.036f,.194f,0),new Vector3(.033f,.221f,0),new Vector3(.020f,.234f,0),
-            new Vector3(.001f,.236f,0)},false,.026f),wrapper,rotation);
+            new Vector3(.001f,.236f,0)},false,.026f),wrapper,rotation,0f);
         Replace("Cigar band",Revolved(new[]{new Vector3(.0392f,-.026f,0),new Vector3(.0398f,-.021f,0),
-            new Vector3(.0395f,.020f,0),new Vector3(.0388f,.026f,0)},false,.006f),label,rotation);
+            new Vector3(.0395f,.020f,0),new Vector3(.0388f,.026f,0)},false,.006f),label,rotation,.105f);
         Replace("Ash tip",Revolved(new[]{new Vector3(.027f,-.027f,0),new Vector3(.033f,-.021f,0),
             new Vector3(.036f,-.006f,0),new Vector3(.038f,.014f,0),new Vector3(.037f,.022f,0)},false,.118f),
-            ash,rotation);
+            ash,rotation,-.251f);
         Replace("Smouldering ember",Revolved(new[]{new Vector3(.001f,-.0046f,0),new Vector3(.021f,-.0043f,0),
-            new Vector3(.026f,-.002f,0),new Vector3(.025f,.004f,0)},false,.086f),coal,rotation);
+            new Vector3(.026f,-.002f,0),new Vector3(.025f,.004f,0)},false,.086f),coal,rotation,-.276f);
+        var emb = set.Find("Smouldering ember").localPosition;
+        var source = set.Find("SmokeSource");
+        if (source == null) throw new InvalidOperationException("Missing smoke source.");
+        source.localPosition = emb + new Vector3(-.004f,.020f,0f);
     }
 
     private static Mesh Revolved(Vector3[] profile, bool bowl, float irregularity)

@@ -130,14 +130,14 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
     [Range(0f, 1f)] public float crtFlashIntensity = .64f;
     [Header("Cinematic finish")]
     [Range(0f, .5f)] public float vignetteStrength = .23f;
-    [Range(0f, .1f)] public float filmGrain = .095f;
+    [Range(0f, .1f)] public float filmGrain = .082f;
     public float screenWidth = 2.94f, screenHeight = 2.16f;
     public Phase Current { get; private set; }
 
     private const float BrandHoldSeconds = .18f;
-    private const float FinalBrandHeight = .166f;
-    private static readonly Vector2 FinalBrandCenter = new Vector2(.5f,.765f);
-    private float brandScaleAtZoomStart = 1f;
+
+
+
     private float elapsed;
     private Vector3 from, to;
     private Quaternion rotationFrom, rotationTo;
@@ -425,8 +425,7 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
         }
     }
 
-    private float BrandZoomWeight => Current == Phase.Handoff || Current == Phase.Menu ? 1f
-        : Current == Phase.Zoom ? Smooth(elapsed / Mathf.Max(.1f, zoomSeconds)) : 0f;
+
 
     private void ProjectText()
     {
@@ -440,21 +439,10 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
         Vector2 pos = new Vector2(center.x - screenSize.x * .5f, center.y - screenSize.y * .5f);
         menuRect.anchoredPosition = pos;
         menuRect.localScale = Vector3.one * scale;
-        float weight = BrandZoomWeight;
-        if (crtBrand != null)
-        {
-            var brandEnd = Vector2.Scale(FinalBrandCenter-new Vector2(.5f,.5f),screenSize);
-            titleRect.anchoredPosition = Vector2.Lerp(pos,brandEnd,weight);
-            float finalScale = Screen.height * FinalBrandHeight / crtBrand.rectTransform.rect.height;
-            float brandScale = Current == Phase.Zoom || Current == Phase.Handoff
-                ? Mathf.Lerp(brandScaleAtZoomStart,finalScale,weight) : scale;
-            titleRect.localScale = Vector3.one * brandScale;
-        }
-        else
-        {
-            titleRect.anchoredPosition = pos;
-            titleRect.localScale = Vector3.one * scale;
-        }
+        // The title is part of the picture on the tube. It cannot animate separately
+        // into a menu graphic. Only the camera moves until the CRT fills the screen.
+        titleRect.anchoredPosition = pos;
+        titleRect.localScale = Vector3.one * scale;
         if (physicalControls.activeSelf)
         {
             var p = view.WorldToScreenPoint(powerCentre);
@@ -596,9 +584,9 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
         // Cover the viewport, rather than letterbox a 4:3 physical screen.
         float distance = Mathf.Min(screenHeight * .5f / half,
             screenWidth * .5f / (half * view.aspect)) * .90f;
-        brandScaleAtZoomStart = titleRect.localScale.x;
+
         Begin(Phase.Zoom, screenCentre.position + Vector3.back * distance, Quaternion.identity);
-        menuGroup.SetActive(qa);
+        menuGroup.SetActive(qa && Current == Phase.Menu);
         SetAlpha(menuLabels, 0f);
     }
 
@@ -682,17 +670,15 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
                 float z = Mathf.Clamp01(elapsed / Mathf.Max(.1f, zoomSeconds));
                 phosphorMatch = Smooth((z - .48f) / .52f);
                 smokeOpacity = 1f - Smooth(Mathf.Clamp01(z / .78f));
-                float overlap = Mathf.Clamp01(zoomCrossfade);
-                titleAlpha = 1f;
-                menuAlpha = qa && overlap > .001f ? Smooth((z - (1f - overlap * .5f)) / Mathf.Max(.001f, overlap * .5f)) * .65f : 0f;
-                SetAlpha(menuLabels, menuAlpha);
-                ApplyBrandOpacity(qa ? 1f-Smooth((z-.68f)/.32f) : 1f);
+                // Keep the title locked to the glass until it dissolves into phosphor.
+                titleAlpha = 1f-Smooth((z-.53f)/.43f);
+                ApplyBrandOpacity(titleAlpha);
                 if (titleOrnament != null) titleOrnament.alpha = 1f-Smooth(z/.5f);
                 foreach (var label in controlsCanvas.GetComponentsInChildren<TMP_Text>(true))
                     label.alpha = 1f-Smooth(z/.46f);
                 if (Move(zoomSeconds, zoomCurve))
                 {
-                    titleGroup.SetActive(!qa);
+                    titleGroup.SetActive(false);
                     menuGroup.SetActive(qa);
                     physicalControls.SetActive(false);
                     Cursor.visible = qa;
@@ -708,7 +694,7 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
                 }
                 break;
             case Phase.Menu:
-                menuAlpha = Mathf.Lerp(zoomCrossfade > .001f ? .65f : 0f, 1f, Smooth(elapsed / Mathf.Max(.05f, menuFadeSeconds)));
+                menuAlpha = Smooth(elapsed / Mathf.Max(.05f, menuFadeSeconds));
                 SetAlpha(menuLabels, menuAlpha);
                 break;
         }
@@ -734,7 +720,7 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
             Enter(Phase.Menu);
             yield break;
         }
-        ScratchOptionsMenu.RequestStartupTitle(FinalBrandCenter, crtBrand != null ? FinalBrandHeight : 0f);
+        ScratchOptionsMenu.RequestStartupTitle();
         if (preloadedMenu != null)
             preloadedMenu.allowSceneActivation = true;
         else
@@ -902,6 +888,12 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
             Mathf.Abs(smokeSource.position.x - screenCentre.position.x) < screenWidth * .5f);
         if (smokeSource != null)
         {
+            Transform tray = cigarEmber != null ? cigarEmber.parent : null;
+            Transform body = tray != null ? tray.Find("Cigar body") : null;
+            Vector3 tip = cigarEmber != null ? cigarEmber.localPosition : Vector3.zero;
+            Check("CIGAR_TILTS_INTO_ASH_WELL", body != null && body.localPosition.y - tip.y > .035f &&
+                new Vector2(tip.x,tip.z).magnitude < .18f && tip.y > .056f &&
+                Vector3.Angle(body.localRotation*Vector3.forward,Vector3.right) > 8f);
             Vector3 ember = smokeSource.position;
             Vector3 axis = (lampTarget - lampPosition).normalized;
             float cutoff = Mathf.Cos(lampAngle * Mathf.Deg2Rad * .5f);
@@ -966,6 +958,10 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
         yield return WaitForPhase(Phase.Zoom, BrandHoldSeconds + .6f);
         yield return WaitQA(zoomSeconds * .45f);
         yield return Shot(folder, "05_zoom");
+        Vector3 projectedGlass = view.WorldToScreenPoint(screenCentre.position);
+        Vector2 canvasSize = ((RectTransform)screenCanvas.transform).rect.size;
+        Vector2 localGlass = (Vector2)projectedGlass - canvasSize*.5f;
+        Check("LOGO_LOCKED_TO_GLASS", Vector2.Distance(titleRect.anchoredPosition,localGlass) < .75f);
         yield return WaitForPhase(Phase.Menu, zoomSeconds + 3f);
         Check("MENU_VISIBLE", menuGroup.activeSelf && !titleGroup.activeSelf);
         Check("ATMOSPHERE_CLEARS_CRT", smokeOpacity <= .001f && (foregroundHaze == null || !foregroundHaze.gameObject.activeSelf) && (cigarPlume == null || !cigarPlume.gameObject.activeSelf) && (nearRoomHaze == null || !nearRoomHaze.gameObject.activeSelf));
