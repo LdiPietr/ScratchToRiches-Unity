@@ -30,6 +30,33 @@ Shader "Scratchaholic/UI/Title Foil"
                 return o;
             }
 
+            float FoilHash(float2 p)
+            {
+                return frac(sin(dot(p,float2(127.1,311.7)))*43758.5453);
+            }
+
+            float FoilNoise(float2 p)
+            {
+                float2 g=floor(p);
+                float2 f=frac(p);
+                f=f*f*(3.-2.*f);
+                return lerp(lerp(FoilHash(g),FoilHash(g+float2(1.,0.)),f.x),
+                    lerp(FoilHash(g+float2(0.,1.)),FoilHash(g+float2(1.,1.)),f.x),f.y);
+            }
+
+            // Distance to the part of the coin's curved route already traversed.
+            float Scrape(float2 uv, float2 from, float2 to, float radius, float phase)
+            {
+                if (phase<=0.) return 2.;
+                const float2 metric=float2(1.33,1.);
+                float2 a=uv*metric-from*metric;
+                float2 d=(to-from)*metric;
+                float advance=saturate(dot(a,d)/max(dot(d,d),.0001));
+                advance=min(advance,phase);
+                float pressure=radius*(.29+.71*smoothstep(0.,.32,phase))*(1.+.33*smoothstep(.61,1.,_ScratchProgress));
+                return length(a-d*advance)-pressure;
+            }
+
             fixed4 frag(Varyings i) : SV_Target
             {
                 float2 uv = i.uv;
@@ -38,19 +65,30 @@ Shader "Scratchaholic/UI/Title Foil"
                 float erase = 0;
                 if (_ScratchProgress > 0)
                 {
-                    // Four alternating strokes with rough edges and small islands of untouched foil.
-                    float fleck = frac(sin(dot(floor(uv*float2(310,70)),float2(12.9898,78.233)))*43758.5453);
-                    [unroll] for (int k=0;k<4;k++)
-                    {
-                        float t = saturate((_ScratchProgress-float(k)*.14)/.55);
-                        float travel = (k==1 || k==3) ? 1.-uv.x : uv.x;
-                        float y = .13 + float(k)*.226 + .062*uv.x +
-                            .023*sin(uv.x*38+k*4.) + .012*sin(uv.x*95+k*1.7);
-                        float tail = smoothstep(.012,.040,travel);
-                        float tip = smoothstep(-.034,.013,t-travel+.015*(fleck-.5));
-                        float band = 1.-smoothstep(.090,.127,abs(uv.y-y)+.026*(fleck-.5));
-                        if (t > 0) erase = max(erase, tail*tip*band);
-                    }
+                    // One overlapping, uneven scrub. Each arc joins the previous
+                    // one and pressures the foil differently, rather than clearing rows.
+                    float t=_ScratchProgress;
+                    float2 p=uv+.035*float2(FoilNoise(uv*8.+4.)-.5,FoilNoise(uv*7.+19.)-.5);
+                    float d=Scrape(p,float2(.28,.40),float2(.42,.52),.14,saturate(t/.16));
+                    d=min(d,Scrape(p,float2(.40,.50),float2(.58,.65),.18,saturate((t-.085)/.17)));
+                    d=min(d,Scrape(p,float2(.55,.65),float2(.71,.60),.19,saturate((t-.17)/.17)));
+                    d=min(d,Scrape(p,float2(.71,.58),float2(.66,.38),.22,saturate((t-.25)/.17)));
+                    d=min(d,Scrape(p,float2(.65,.40),float2(.67,.26),.20,saturate((t-.33)/.16)));
+                    d=min(d,Scrape(p,float2(.64,.28),float2(.43,.29),.23,saturate((t-.41)/.16)));
+                    d=min(d,Scrape(p,float2(.44,.29),float2(.27,.39),.20,saturate((t-.50)/.16)));
+                    d=min(d,Scrape(p,float2(.27,.37),float2(.27,.63),.21,saturate((t-.58)/.15)));
+                    d=min(d,Scrape(p,float2(.26,.61),float2(.42,.75),.19,saturate((t-.67)/.16)));
+                    d=min(d,Scrape(p,float2(.40,.73),float2(.62,.73),.20,saturate((t-.76)/.15)));
+                    d=min(d,Scrape(p,float2(.61,.71),float2(.72,.53),.23,saturate((t-.85)/.15)));
+
+                    // Coarse tears and fine flakes stay attached to the same places
+                    // while the front of the scratch moves past them.
+                    float grain=FoilHash(floor(uv*float2(270.,187.)));
+                    float fracture=(FoilNoise(uv*17.+3.)-.5)*.10 +
+                        (FoilNoise(uv*61.+11.)-.5)*.048 + (grain-.5)*.019;
+                    erase=1.-smoothstep(-.010,.007,d+fracture);
+                    float crumbs=step(.992,grain)*(1.-smoothstep(.004,.028,abs(d)));
+                    erase*=1.-.55*crumbs;
                 }
                 foil.a *= 1.-erase;
                 return foil*i.color;
