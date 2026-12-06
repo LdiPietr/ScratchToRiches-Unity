@@ -222,9 +222,12 @@ Shader "Scratchaholic/Prototype CRT Surface"
                     float patina=.86+.19*noise(i.world.xz*43+i.world.xy*.25);
                     float3 eye=normalize(_WorldSpaceCameraPos-i.world);
                     float rolledEdge=pow(1-saturate(abs(dot(eye,normal))),3)*band;
-                    float underRim=saturate(-normal.y)*.055;
-                    float3 enamel=_Color.rgb*patina*(.117+.19*band+underRim);
-                    enamel+=float3(.067,.038,.016)*rolledEdge;
+                    // Near the opening, the painted metal picks up warm spill from the diffuser.
+                    // Keep the cable and upper shell subdued.
+                    float aperture=1-smoothstep(.03,.24,abs(i.world.y-lampData.y));
+                    float underRim=saturate(-normal.y);
+                    float3 enamel=_Color.rgb*patina*(.13+.16*band+.08*underRim);
+                    enamel+=float3(.105,.058,.022)*(rolledEdge*.40+aperture*(.18+.82*underRim));
                     return fixed4(enamel*lighting.x,1);
                 }
                 if(_Mode>=31.5 && _Mode<32.5)

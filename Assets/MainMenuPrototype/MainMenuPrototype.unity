@@ -4651,7 +4651,7 @@ MonoBehaviour:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
-  approachDistance: 24.6
+  approachDistance: 20.25
   startOffset: {x: -3.2, y: 1.2}
   cameraFov: 40
   approachSeconds: 6.05
@@ -4698,9 +4698,9 @@ MonoBehaviour:
       outWeight: 0
     - serializedVersion: 3
       time: 0.5
-      value: 0.85
-      inSlope: 0.95
-      outSlope: 0.95
+      value: 0.825
+      inSlope: 1.07
+      outSlope: 1.07
       tangentMode: 0
       weightedMode: 0
       inWeight: 0

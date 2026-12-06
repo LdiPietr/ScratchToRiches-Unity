@@ -176,12 +176,12 @@ internal static class ScratchNoirPropBaker
         director.lampSwingSeconds=2.60f;
         director.revealHoldSeconds=.52f;
         director.approachStartDelay=.18f;
-        director.approachDistance=24.6f;
+        director.approachDistance=20.25f;
         director.approachSeconds=6.05f;
         director.approachCurve=new AnimationCurve(
             new Keyframe(0f,0f,0f,0f),new Keyframe(.10f,.025f,.65f,.65f),
             new Keyframe(.20f,.165f,2f,2f),new Keyframe(.35f,.545f,2.4f,2.4f),
-            new Keyframe(.50f,.85f,.95f,.95f),new Keyframe(.70f,.958f,.28f,.28f),
+            new Keyframe(.50f,.825f,1.07f,1.07f),new Keyframe(.70f,.958f,.28f,.28f),
             new Keyframe(.88f,.991f,.10f,.10f),new Keyframe(1f,1f,0f,0f));
         director.zoomSeconds=2.10f;
         var wordmark=director.titleGroup.transform.Find("Scratchaholic title").GetComponent<TMPro.TMP_Text>();
