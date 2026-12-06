@@ -31,7 +31,6 @@ Shader "Scratchaholic/Prototype CRT Surface"
             float _ScratchIntroActive, _ScratchIntroHandoff, _ScratchIntroPhosphorMatch;
             float4 _ScratchIntroLighting, _ScratchIntroLamp, _ScratchIntroTarget, _ScratchIntroFx, _ScratchIntroBeam;
             float4 _ScratchIntroStandbyLens;
-            float _ScratchIntroPowerHover;
             float4 _ScratchIntroAtmosphere, _ScratchIntroVolume, _ScratchIntroCRT, _ScratchIntroCinema, _ScratchIntroAir;
             float4 _ScratchIntroAtmospherePolish, _ScratchIntroScreenRegion;
             float4 _ScratchIntroSmokeSource, _ScratchIntroPlume, _ScratchIntroRoomSmoke, _ScratchIntroNoir;
@@ -641,14 +640,12 @@ Shader "Scratchaholic/Prototype CRT Surface"
                         shaded+=float3(.19,.035,.005)*bounce*coalBreath(fx.x)*step(.001,_ScratchIntroSmokeSource.w);
                     }
                     if(powerKey) {
-                        // Only the moving moulding responds to hover; the room and CRT stay unchanged.
+                        // Matte plastic lit only by the room, never by cursor or the standby jewel.
                         float bevel=pow(1-saturate(dot(n,v)),2.0);
-                        float face=saturate(-n.z);
-                        shaded+=float3(.091,.059,.030)*bevel;
-                        shaded+=float3(.25,.15,.068)*_ScratchIntroPowerHover*(.35+.65*max(face,bevel));
+                        shaded*=1+.22*bevel;
                     }
-                    if(_ScratchIntroStandbyLens.w>.5 && (_Mode<.5 || (_Mode>=24.5 && _Mode<25.5) || powerKey)) {
-                        // A faint lens reflection on the real bezel/key, not a screen-space highlight.
+                    if(_ScratchIntroStandbyLens.w>.5 && (_Mode<.5 || (_Mode>=24.5 && _Mode<25.5))) {
+                        // The separate standby jewel can reflect on the bezel, not the moving key.
                         float3 jewel=(i.world-_ScratchIntroStandbyLens.xyz)/float3(.22,.18,.11);
                         float reflection=exp(-dot(jewel,jewel)*1.45)*saturate(-n.z*.65+.35);
                         float3 tint=lerp(float3(.20,.067,.013),float3(.055,.108,.037),smoothstep(.03,.55,fx.y));

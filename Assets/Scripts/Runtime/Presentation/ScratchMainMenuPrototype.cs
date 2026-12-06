@@ -181,10 +181,8 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
     private Canvas screenCanvas, controlsCanvas;
     private RectTransform titleRect, menuRect;
     private Vector3 powerCentre, powerRestPosition;
-    private float powerHover;
     private const float SwitchTravel = .048f;
     private const float SwitchPressSeconds = .19f;
-    private static readonly int PowerHoverId = Shader.PropertyToID("_ScratchIntroPowerHover");
     private static readonly int StandbyLensId = Shader.PropertyToID("_ScratchIntroStandbyLens");
     private static readonly int FxId = Shader.PropertyToID("_ScratchIntroFx");
     private static readonly int LightingId = Shader.PropertyToID("_ScratchIntroLighting");
@@ -242,7 +240,6 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
         menuLabels = menuGroup.GetComponentsInChildren<TMP_Text>(true);
         powerCentre = powerButton.bounds.center;
         powerRestPosition = powerButton.transform.localPosition;
-        Shader.SetGlobalFloat(PowerHoverId,0f);
         Vector3 jewel = powerGlow.bounds.center;
         Shader.SetGlobalVector(StandbyLensId, new Vector4(jewel.x,jewel.y,jewel.z,powerHardware != null ? 1f : 0f));
         ApplyBrandOpacity(0f);
@@ -282,7 +279,6 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
         Shader.SetGlobalFloat(PhosphorMatchId, 0f);
         Shader.SetGlobalVector(FxId, Vector4.zero);
         Shader.SetGlobalVector(StandbyLensId, Vector4.zero);
-        Shader.SetGlobalFloat(PowerHoverId,0f);
         Shader.SetGlobalVector(CinemaId, Vector4.zero);
         Shader.SetGlobalVector(AirId, Vector4.zero);
         Shader.SetGlobalVector(RoomSmokeId, Vector4.zero);
@@ -573,13 +569,6 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
         return powerButton.Raycast(view.ScreenPointToRay(pointer), out _, 30f);
     }
 
-    private bool UpdatePowerHover(Vector3 pointer,float delta)
-    {
-        bool hit = HitPower(pointer);
-        powerHover = Mathf.MoveTowards(powerHover, hit ? 1f : 0f, delta * 8f);
-        return hit;
-    }
-
     private bool TryPower(Vector3 pointer)
     {
         if (Current != Phase.Power || !HitPower(pointer)) return false;
@@ -668,12 +657,11 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
                 }
                 break;
             case Phase.Power:
-                bool hover = !qa && UpdatePowerHover(Input.mousePosition,delta);
                 // One short arrival cue, then a steady standby lamp. No repeated prompt or flashing button.
                 float lensRise = Smooth(elapsed / Mathf.Max(.05f, powerFadeSeconds));
                 float wake = (1f-Smooth((elapsed-.56f)/1.20f))*.34f;
                 float standby = lensRise * (.55f + wake);
-                powerLevel = Mathf.MoveTowards(powerLevel, hover ? Mathf.Max(.96f,standby) : standby, delta*3.8f);
+                powerLevel = Mathf.MoveTowards(powerLevel, standby, delta*3.8f);
                 powerHint.alpha = lensRise;
                 if (!qa)
                 {
@@ -690,7 +678,6 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
             case Phase.SwitchPress:
                 float stroke = Smooth(elapsed / SwitchPressSeconds);
                 powerButton.transform.localPosition = powerRestPosition + Vector3.forward * (SwitchTravel * stroke);
-                powerHover = Mathf.MoveTowards(powerHover,0f,delta*8f);
                 if (elapsed >= SwitchPressSeconds) StartBoot();
                 break;
             case Phase.Boot:
@@ -751,7 +738,6 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
         }
         SetLight(lightLevel);
         Shader.SetGlobalVector(FxId, new Vector4(smokeClock, crtLevel, bootFlash, powerLevel));
-        Shader.SetGlobalFloat(PowerHoverId,powerHover);
         Shader.SetGlobalFloat(PhosphorMatchId, phosphorMatch);
         Shader.SetGlobalVector(CrtId, new Vector4(crtFlicker, crtWarmup, qaClock, 0f));
         UpdateCinematicOverlay();
@@ -1064,11 +1050,9 @@ public sealed class ScratchMainMenuPrototype : MonoBehaviour
         var keyFace = powerButton.GetComponent<MeshRenderer>();
         var socketLip = powerHardware.Find("Chamfered switch seat").GetComponent<MeshRenderer>();
         Check("SWITCH_PROTRUDES_AT_REST", keyFace.bounds.min.z < socketLip.bounds.min.z - .025f);
-        Check("SWITCH_HOVER_DOES_NOT_PRESS", UpdatePowerHover(point,.16f) && powerHover > .95f &&
+        Check("SWITCH_HIT_ALONE_DOES_NOT_PRESS", HitPower(point) &&
             Current == Phase.Power && screen.sharedMaterial == screenOff &&
             Mathf.Abs(powerButton.transform.localPosition.z-restDepth) < .001f);
-        yield return Shot(folder,"03b_switch_hover");
-        point = view.WorldToScreenPoint(powerButton.bounds.center);
         Check("POWER_HIT", point.z > 0 && TryPower(point));
         yield return WaitQA(SwitchPressSeconds*.49f);
         float travelled = powerButton.transform.localPosition.z-restDepth;
