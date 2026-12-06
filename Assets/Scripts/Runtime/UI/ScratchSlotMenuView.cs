@@ -191,7 +191,7 @@ public sealed class ScratchSlotMenuView : MonoBehaviour
         deletion=number;
         deleteHoldInput=input;
         subtitleBeforeDelete=subheading.text;
-        subheading.text=T("Tieni premuto fino a riempire la riga.","Keep holding until the row fills.");
+        subheading.text=T("Tieni premuto finché il pulsante diventa rosso.","Keep holding until the button turns red.");
     }
 
     private void Update()

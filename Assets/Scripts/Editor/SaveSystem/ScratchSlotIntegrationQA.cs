@@ -135,12 +135,6 @@ internal static class ScratchSlotIntegrationQA
                     CheckTypeFits("MainMenu");
                     CheckMainGeometry();
                     if(scratchFrames.Add("main_idle")) { Snap("main_menu"); return; }
-                    if(!ScratchOptionsMenu.EnglishSelected)
-                    {
-                        auditMovie=new ScratchAutoplayMovieRecorder();
-                        if(!auditMovie.Start(folder,720,30,false,"Scratchaholic_Elimina_sul_biglietto",.83f,false))
-                        { Debug.LogWarning(auditMovie.LastError); auditMovie=null; }
-                    }
                     Click("ContinueGame"); Next(); break;
                 case 1:
                     if (!Panel("SaveSlotPage") || menu.IsChangingChannel) return;
@@ -234,12 +228,20 @@ internal static class ScratchSlotIntegrationQA
                     var fills=(RectTransform[])deleteView.GetType().GetField("deleteFills",Hidden).GetValue(deleteView);
                     if (deleteStage==0)
                     {
+                        Assert(fills[1].parent==deleteButton.transform,
+                            "red fill is confined to the Delete button");
+                        if(auditMovie==null && !ScratchOptionsMenu.EnglishSelected)
+                        {
+                            auditMovie=new ScratchAutoplayMovieRecorder();
+                            if(!auditMovie.Start(folder,720,30,false,"Scratchaholic_Solo_pulsante_Elimina",2.4f,false))
+                                Debug.LogWarning(auditMovie.LastError);
+                        }
                         Assert(!ButtonNamed("ChooseSlot2").interactable && !Panel("DeleteSlotConfirmation"),
                             "all slots full; deletion does not open a confirmation screen");
                         Click("DeleteSlot2");
                         Assert(store.Load(2).RunId==runId,"a single click cannot delete");
                         CheckTypeFits("SaveSlotPage");
-                        if(elapsed<2.8) return;
+                        if(elapsed<3.35) return;
                         // Use the real click handlers, pacing the demo on isolated saves only.
                         deleteView.enabled=false;
                         ExecuteEvents.Execute(deleteButton.gameObject,input,ExecuteEvents.pointerDownHandler);
@@ -254,11 +256,11 @@ internal static class ScratchSlotIntegrationQA
                         if(elapsed<.55) return;
                         Assert(fills[1].anchorMax.x>.35f && fills[1].anchorMax.x<.5f &&
                             fills[0].anchorMax.x==0 && fills[2].anchorMax.x==0 && store.Load(2).RunId==runId,
-                            "red fill spans only the chosen row and does not delete early");
+                            "red fill stays within the chosen button and does not delete early");
                         if(scratchFrames.Add("inline_partial")) Snap("inline_delete_partial");
                         if(elapsed<.7) return;
                         ExecuteEvents.Execute(deleteButton.gameObject,input,ExecuteEvents.pointerUpHandler);
-                        Assert(fills[1].anchorMax.x==0 && store.Load(2).RunId==runId,"release clears full-row progress");
+                        Assert(fills[1].anchorMax.x==0 && store.Load(2).RunId==runId,"release clears button progress");
                         deleteStage=2; step=EditorApplication.timeSinceStartup;
                         break;
                     }
@@ -285,6 +287,7 @@ internal static class ScratchSlotIntegrationQA
                         break;
                     }
                     if(elapsed<1.1) return;
+                    auditMovie?.Stop(); auditMovie=null;
                     Click("BackSlots"); Next(); break;
                 case 18:
                     if (elapsed < .6 || menu.IsChangingChannel) return;

@@ -88,10 +88,6 @@ internal static class ScratchSlotMenuBaker
             float y=-3-i*98;
             var row=Rect("ChooseSlot"+(i+1),sheet,0,y,608,82);
             var paper=Image(row,new Color32(239,222,181,255),true);
-            var fill=Stretch("Red hold progress",row);
-            fill.anchorMax=new Vector2(0,1);
-            Image(fill,new Color32(205,105,83,255),false);
-            deleteFills[i]=fill;
             var line=Image(Stretch("Printed rule",row),new Color32(155,113,56,255),false);
             line.rectTransform.offsetMin=new Vector2(0,0);
             line.rectTransform.offsetMax=new Vector2(0,-80);
@@ -124,6 +120,10 @@ internal static class ScratchSlotMenuBaker
             actions[i]=Print("Label",row,216,0,138,46,16,"INIZIA",font);
             var deleteTab=Rect("DeleteSlot"+(i+1),sheet,216,y,132,51);
             var deleteHit=Image(deleteTab,new Color32(112,46,29,25),true);
+            var fill=Stretch("Red hold progress",deleteTab);
+            fill.anchorMax=new Vector2(0,1);
+            Image(fill,new Color32(205,105,83,255),false);
+            deleteFills[i]=fill;
             Image(Rect("Ink rule",deleteTab,0,-15,105,1),new Color32(160,84,54,170),false);
             var deleteButton=Undo.AddComponent<Button>(deleteTab.gameObject);
             deleteButton.targetGraphic=deleteHit;
