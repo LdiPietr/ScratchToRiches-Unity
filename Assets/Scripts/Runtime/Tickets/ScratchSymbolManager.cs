@@ -51,7 +51,7 @@ public sealed partial class ScratchSymbolManager : MonoBehaviour
     /// Ensures that two consecutive RANDOM full boards cannot be identical.
     /// </summary>
     public bool GenerateRound(int poolSize = 7,
-        ScratchGameManager.TicketKind ticketKind = ScratchGameManager.TicketKind.Standard)
+        ScratchGameManager.TicketKind ticketKind = ScratchGameManager.TicketKind.Standard, bool? savedGuarantee = null)
     {
         if (cellManager == null)
             cellManager = GetComponent<ScratchCellManager>();
@@ -185,7 +185,7 @@ public sealed partial class ScratchSymbolManager : MonoBehaviour
             {
                 GuaranteedJollyThisTicket =
                     ticketKind == ScratchGameManager.TicketKind.Gold &&
-                    skillTree.JollyGoldGuaranteesRemaining > 0;
+                    (savedGuarantee ?? skillTree.JollyGoldGuaranteesRemaining > 0);
                 if (GuaranteedJollyThisTicket || UnityEngine.Random.value < (float)skillTree.Effect(SkillStat.JollyChance))
                     layout[UnityEngine.Random.Range(0, layout.Length)] = JollyId;
             }

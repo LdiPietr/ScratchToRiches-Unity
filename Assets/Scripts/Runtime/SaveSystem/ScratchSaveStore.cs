@@ -106,9 +106,21 @@ namespace Scratchaholic.Saves
             if (current.legacy) EnsureImportReceipt();
             // The marker is the commit point. If cleanup is interrupted, Load still
             // treats the slot as empty, including when a previous backup survives.
-            WriteMarker(PathFor(current.slot, ".deleted"));
-            BestEffortDelete(PathFor(current.slot, ".json"));
-            BestEffortDelete(PathFor(current.slot, ".bak"));
+            DeleteFiles(current.slot);
+        }
+
+        public void DeleteDamagedConfirmed(int slot)
+        {
+            if (Load(slot).State != SaveSlotState.Damaged)
+                throw new InvalidOperationException("The selected slot is not damaged.");
+            DeleteFiles(slot);
+        }
+
+        private void DeleteFiles(int slot)
+        {
+            WriteMarker(PathFor(slot, ".deleted"));
+            BestEffortDelete(PathFor(slot, ".json"));
+            BestEffortDelete(PathFor(slot, ".bak"));
         }
 
         /// <summary>Explicit one-time import; does not read or modify PlayerPrefs itself.</summary>
@@ -326,8 +338,11 @@ namespace Scratchaholic.Saves
                         SameSkillLevels(before.powers, after.powers) && before.finale.phase == after.finale.phase) return;
                     break;
                 case SaveCheckpoint.Finale:
-                    if (old == null && next == null && before.finale.phase != SavedFinalePhase.Completed &&
-                        after.finale.phase == SavedFinalePhase.Completed) return;
+                    if (old == null && next == null &&
+                        ((before.finale.phase == SavedFinalePhase.NotStarted && after.finale.phase == SavedFinalePhase.InProgress &&
+                          SameEconomy(before.economy,after.economy) && SameSkillLevels(before.powers,after.powers)) ||
+                         (before.finale.phase != SavedFinalePhase.Completed && after.finale.phase == SavedFinalePhase.Completed)))
+                        return;
                     break;
             }
             throw new InvalidOperationException("Invalid transition for " + why + ".");

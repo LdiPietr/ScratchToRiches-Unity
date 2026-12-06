@@ -246,6 +246,7 @@ internal static class ScratchOptionsMenuBaker
             SetArray(so,"volumeValues",volumeValues); SetArray(so,"volumeSliders",volumes); Set(so,"crt",crt);
             so.ApplyModifiedPropertiesWithoutUndo();
             root.SetAsLastSibling(); root.gameObject.SetActive(false);
+            ScratchSlotMenuBaker.Bake(controller);
             stage="validate authored references";
             if(!ValidateAuthored(controller,out string validationError))
                 throw new InvalidOperationException(validationError);

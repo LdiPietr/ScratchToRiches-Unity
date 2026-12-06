@@ -40,6 +40,8 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
 #endif
     public bool IsChangingChannel => channelBusy;
     private ScratchGameManager titleGame;
+    private ScratchSlotMenuView slotView;
+    private bool UseSlots => titleGame != null && titleGame.UsesSaveSlots && slotView != null;
     private bool confirmingNewGame;
     private bool HasRun => Read("StartedGame",0)==1 || (titleGame != null && titleGame.HasSavedProgress);
     private bool scratchingTitle;
@@ -131,13 +133,16 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
             nextButtons[i].onClick.AddListener(()=>Cycle(row,1));
         }
         closeButton.onClick.AddListener(Back);
-        mainMenuButton.onClick.AddListener(ShowTitle);
+        mainMenuButton.onClick.AddListener(OpenTitleFromOptions);
         exitButton.onClick.AddListener(AskExit);
         if (newGameButton != null)
         {
             titleGame=GetComponent<ScratchGameManager>();
+            slotView=GetComponent<ScratchSlotMenuView>();
+            slotView?.Bind(this,titleGame);
             newGameButton.onClick.AddListener(StartNewGame);
-            resumeButton.onClick.AddListener(()=>BeginScratch(animatedResumeFoil,LeaveForGameplay));
+            resumeButton.onClick.AddListener(()=>BeginScratch(animatedResumeFoil,
+                ()=>{ if (UseSlots) ShowSlots(false); else LeaveForGameplay(); }));
             animatedFoil = AnimateFoil(titleFoil);
             animatedResumeFoil = AnimateFoil(titleResumeFoil);
             animatedOptionsFoil = AnimateFoil(titleOptionsFoil);
@@ -168,7 +173,7 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
         if (!IsQA && Read("DisplayConfigured",0)!=0) ApplyDisplay();
         ApplyGameLanguage();
         Refresh();
-        if (startupTitleRequested)
+        if (startupTitleRequested || UseSlots)
         {
             startupTitleRequested = false;
             ShowStartupTitle();
@@ -324,8 +329,9 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
 
     private void StartNewGame()
     {
-        if (titleGame == null || !titleGame.CanStartFromTitle) return;
+        if (titleGame == null || (!UseSlots && !titleGame.CanStartFromTitle)) return;
         BeginScratch(animatedFoil,()=>{
+            if (UseSlots) { ShowSlots(true); return; }
             if (HasRun) OpenConfirmation(true);
             else LaunchClassico(false);
         });
@@ -470,7 +476,7 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
 
     public void Close()
     {
-        if(!IsOpen || closing || scratchingTitle || channelBusy) return;
+        if(!IsOpen || closing || scratchingTitle || channelBusy || (UseSlots && atTitle) || !CheckpointOptions()) return;
         EndStartupBackdropMatch();
         closing=true; exitConfirm.SetActive(false);
         EventSystem.current?.SetSelectedGameObject(null);
@@ -480,8 +486,13 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
     {
         if (scratchingTitle || channelBusy) return;
         if(exitConfirm.activeSelf) { DismissConfirmation(); return; }
-        if(atTitle && optionsPage.activeSelf) { ChangeChannel(ShowTitle); return; }
-        if(waitingAtStartup) { ChangeChannel(AskExit); return; }
+        if (slotView?.IsVisible == true)
+        {
+            if (!slotView.TryDismissDelete()) ChangeChannel(ShowTitle);
+            return;
+        }
+        if(atTitle && optionsPage.activeSelf) { OpenTitleFromOptions(); return; }
+        if(waitingAtStartup || (UseSlots && atTitle)) { ChangeChannel(AskExit); return; }
         Close();
     }
     private void ShowTitle()
@@ -489,6 +500,7 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
         if (scratchingTitle) return;
         crt.SuppressForMainMenu = true;
         ResetTitleFoils();
+        slotView?.Hide();
         atTitle=true; optionsPage.SetActive(false); titlePage.SetActive(true);
         exitConfirm.SetActive(false); Refresh();
         if (newGameButton != null)
@@ -497,6 +509,7 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
     private void ShowOptions()
     {
         if (scratchingTitle) return;
+        slotView?.Hide();
         crt.SuppressForMainMenu = false;
         titlePage.SetActive(false); optionsPage.SetActive(true); Refresh();
         EventSystem.current?.SetSelectedGameObject(closeButton.gameObject);
@@ -543,7 +556,7 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
     }
     private void Quit()
     {
-        if (channelBusy || closing) return;
+        if (channelBusy || closing || !CheckpointOptions()) return;
         Save();
         if (!PrepareChannelVeil()) { CompleteQuit(); return; }
         channelBusy = true;
@@ -638,8 +651,17 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
             labels[13].text = en ? "CONTINUE" : "CONTINUA";
             labels[14].text = en ? "OPTIONS" : "OPZIONI";
             labels[15].text = en ? "EXIT" : "ESCI";
-            resumeButton.interactable=HasRun || (titleGame != null && titleGame.TicketActive);
-            newGameButton.interactable=titleGame != null && titleGame.CanStartFromTitle;
+            if (UseSlots)
+            {
+                if (titlePage.activeSelf)
+                    resumeButton.interactable=System.Array.Exists(titleGame.ReadSlotList(),slot=>slot.CanContinue);
+                newGameButton.interactable=true;
+            }
+            else
+            {
+                resumeButton.interactable=HasRun || (titleGame != null && titleGame.TicketActive);
+                newGameButton.interactable=titleGame != null && titleGame.CanStartFromTitle;
+            }
             labels[13].color=resumeButton.interactable ? newGameLabel.color : new Color(.41f,.39f,.35f);
             var nav=newGameButton.navigation;
             nav.selectOnRight=resumeButton.interactable ? resumeButton : titleOptionsButton;
@@ -673,6 +695,66 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
         textRect.sizeDelta=new Vector2(textWidth,textRect.sizeDelta.y);
         lockup.sizeDelta=new Vector2(width,80f);
         lockup.anchoredPosition=new Vector2((panel.rect.width-(width-badgeLeft))*.5f-badgeLeft,-19f);
+    }
+
+    private bool CheckpointOptions()
+    {
+        if (!UseSlots || !optionsPage.activeSelf) return true;
+        Save(); // Options remain global and are never rolled back with a slot.
+        return titleGame.SaveOnOptionsExit();
+    }
+
+    private void OpenTitleFromOptions()
+    {
+        if (channelBusy || closing || !CheckpointOptions()) return;
+        ChangeChannel(ShowTitle);
+    }
+
+    private void ShowSlots(bool create)
+    {
+        if (!UseSlots) return;
+        titlePage.SetActive(false);
+        optionsPage.SetActive(false);
+        slotView.Show(create);
+    }
+
+    internal void NavigateBack() => Back();
+    internal void ReportSaveFailure() => slotView?.Warn();
+
+    internal void SelectSaveSlot(int number,bool create)
+    {
+        if (!UseSlots || !slotView.IsVisible || channelBusy) return;
+        ChangeChannel(()=>
+        {
+            if (!titleGame.EnterSlot(number,create)) { slotView.RefreshSlots(); return; }
+            slotView.Hide();
+            LeaveForGameplay();
+        });
+    }
+
+    internal void PrepareFinaleActions() => slotView?.PresentFinale();
+    internal void ContinueFromFinale()
+    {
+        if (channelBusy) return;
+        titleGame.ResumeAfterFinale();
+    }
+    internal void MainMenuFromFinale()
+    {
+        if (channelBusy || IsOpen) return;
+        titleGame.ResumeAfterFinale();
+        ShowStartupTitle();
+    }
+    internal void QuitFromFinale()
+    {
+        if (channelBusy || IsOpen) return;
+        // The saved finale stays under the power-off veil until the window closes.
+        overlay.transform.SetAsLastSibling();
+        overlay.SetActive(true);
+        optionsPage.SetActive(false);
+        titlePage.SetActive(false);
+        exitConfirm.SetActive(false);
+        curtain.gameObject.SetActive(false);
+        Quit();
     }
 
     private void OnDestroy()

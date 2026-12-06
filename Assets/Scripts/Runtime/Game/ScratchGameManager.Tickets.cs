@@ -1,6 +1,5 @@
-#if UNITY_EDITOR
-using PlayerPrefs = ScratchGameFeelPrefs;
-#endif
+using PlayerPrefs = ScratchProgressPrefs;
+using Scratchaholic.Saves;
 using System;
 using System.Collections.Generic;
 using TMPro;
@@ -30,7 +29,7 @@ public sealed partial class ScratchGameManager
     /// </summary>
     public bool ChooseNextTicket(TicketKind kind)
     {
-        if (presentation != null && !presentation.CanShowTicketChoices) return false;
+        if ((UsesSaveSlots && !HasActiveSaveSlot) || (presentation != null && !presentation.CanShowTicketChoices)) return false;
         if (!WaitingForTicketChoice || !CanChooseTicket(kind))
             return false;
         if (state == RoundState.Ready) StartNewRun();
@@ -62,9 +61,9 @@ public sealed partial class ScratchGameManager
         return ChooseNextTicket(TicketKind.Standard);
     }
 
-    private bool BeginTicket(TicketKind kind, bool charge)
+    private bool BeginTicket(TicketKind kind, bool charge, SavedPendingTicket resume = null)
     {
-        if (state != RoundState.Playing || ticketActive || !IsTicketUnlocked(kind))
+        if (state != RoundState.Playing || ticketActive || (resume == null && !IsTicketUnlocked(kind)))
             return false;
 
         int cost = charge ? TicketPrice(kind) : 0;
@@ -92,7 +91,7 @@ public sealed partial class ScratchGameManager
         cellManager.ResetAllCells();
         internalReset = false;
 
-        if (!symbolManager.GenerateRound(SymbolPoolSize(kind), kind))
+        if (!symbolManager.GenerateRound(SymbolPoolSize(kind), kind, resume?.guaranteedJolly))
         {
             Debug.LogError("V2: could not generate a scratch ticket.", this);
             if (ticketNumberInRun == 0) state = RoundState.Ready;
@@ -112,8 +111,16 @@ public sealed partial class ScratchGameManager
         }
 
         currentTicketKind = kind;
-        if (symbolManager.GuaranteedJollyThisTicket && kind == TicketKind.Gold)
+        if (resume == null && symbolManager.GuaranteedJollyThisTicket && kind == TicketKind.Gold)
             skillTree?.OnGoldenJollyTicketPurchased();
+        if (UsesSaveSlots && resume == null && !CommitSlot(SaveCheckpoint.TicketPurchase,
+            ScratchSaveStore.NewTicket(ToSavedKind(kind),cost,symbolManager.GuaranteedJollyThisTicket)))
+        {
+            if (activeSlot != null) RestoreProgress(activeSlot.Data);
+            cellManager.EndTicketVisualPreparation();
+            RefreshHud();
+            return false;
+        }
         currentTicketId++;
         ticketNumberInRun++;
         ticketActive = true;
@@ -218,11 +225,20 @@ public sealed partial class ScratchGameManager
     // Keep the method for serialization compatibility; it cannot void progress.
     public void EndRoundEarly() { }
 
+    private System.Collections.IEnumerator RecoverUncommittedTicket(ScratchSaveSlot previous)
+    {
+        // Let the cell's completion callback unwind before rebuilding its cover.
+        yield return null;
+        ApplySlot(previous);
+    }
+
     private void FinishTicket(RoundEndReason reason)
     {
         if (state != RoundState.Playing || !ticketActive)
             return;
 
+        bool previouslyFinished = demoFinished;
+        int originalPrice = paidTicket?.paidPrice ?? TicketPrice(currentTicketKind);
         bool fullyCompleted = selectedCells.Count == MaxScratches && RevealedCount == MaxScratches;
         settledMatch = symbolManager.Evaluate(selectedCells);
         ticketActive = false;
@@ -233,12 +249,12 @@ public sealed partial class ScratchGameManager
         {
             settledMatch = default;
             ticketPayout = economyManager.SettleTicket(currentTicketId, settledMatch, false,
-                TicketPrize(currentTicketKind), TicketPrice(currentTicketKind));
+                TicketPrize(currentTicketKind), originalPrice);
         }
         else
         {
             ticketPayout = economyManager.SettleTicket(currentTicketId, settledMatch, fullyCompleted,
-                TicketPrize(currentTicketKind), TicketPrice(currentTicketKind));
+                TicketPrize(currentTicketKind), originalPrice);
             if (fullyCompleted)
             {
                 ticketsCompleted++;
@@ -266,10 +282,18 @@ public sealed partial class ScratchGameManager
                 demoFinished = true;
                 state = RoundState.Finished;
                 PlayerPrefs.SetInt(DemoDoneKey, 1);
-                if (presentation == null || !presentation.isActiveAndEnabled) ShowDemoEnding();
+                finaleAwaitingChoice = true;
             }
             PlayerPrefs.Save();
         }
+        if (UsesSaveSlots && !CommitSlot(SaveCheckpoint.TicketSettlement,null,paidTicket?.id))
+        {
+            ScratchSaveSlot previous=activeSlot;
+            if (previous != null) StartCoroutine(RecoverUncommittedTicket(previous));
+            return;
+        }
+        if (!previouslyFinished && demoFinished && (presentation == null || !presentation.isActiveAndEnabled))
+            ShowDemoEnding();
 #if UNITY_EDITOR
         ScratchManualTelemetry.Emit("TICKET_END", "ticket=" + ticketNumberInRun +
             "|kind=" + currentTicketKind + "|complete=" + fullyCompleted +

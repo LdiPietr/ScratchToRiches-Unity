@@ -1,6 +1,5 @@
-#if UNITY_EDITOR
-using PlayerPrefs = ScratchGameFeelPrefs;
-#endif
+using PlayerPrefs = ScratchProgressPrefs;
+using Scratchaholic.Saves;
 using System;
 using TMPro;
 using UnityEngine;
@@ -29,6 +28,17 @@ public sealed class ScratchEconomyManager : MonoBehaviour
     private const string StreakKey = "STR_GDDV2_WinStreak";
 
     public event Action Changed;
+    internal int InitialBalance => Mathf.Max(0,startingCoins);
+    internal void RestoreSlotEconomy(SavedEconomy saved)
+    {
+        coins=saved.balance;
+        totalEarned=saved.totalEarned;
+        consecutiveWinningTickets=saved.winStreak;
+        lastSettledTicketId=0;
+        lastTicketWin=0;
+        RefreshWallet();
+    }
+
     public int Coins => coins;
     public int Score => coins;
     public int BasePrize => basePrize;

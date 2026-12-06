@@ -1,12 +1,13 @@
 # Scratchaholic: isolated save module
 
-The runtime classes under `Assets/Scripts/Runtime/SaveSystem` are opt-in. No scene,
-menu, gameplay component, settings path, or legacy preference is modified by
-adding or importing these scripts. No persistent files are written until an
-explicit create, commit, import or delete call. Design target for this module:
-desktop single-player, one writer, three slots.
+The Windows/desktop game uses an explicit, single-writer save store. The three
+save slots and finale controls are authored into `ScratchToRiches.unity`. Only
+the new store writes desktop progression; legacy PlayerPrefs are kept unchanged
+and read once for a non-overwriting import. Options remain global and separate.
+WebGL retains the original local save backend until browser persistence can be
+implemented and tested separately.
 
-## Integration contract for later
+## Gameplay wiring
 
 - Read `ListSlots` for Continue and New Game. Continue loads only occupied or
   recovered slots; show recovery/damage rather than silently resetting. Compute
@@ -28,7 +29,7 @@ desktop single-player, one writer, three slots.
   explicit finale checkpoint if there is no pending ticket. Then offer continuing
   with ticket selection, returning to main menu, or exiting, without replaying
   or paying the finale twice.
-- If enabling legacy import, call `ScratchLegacySaveReader.Capture` with the
+- On first desktop menu access, we call `ScratchLegacySaveReader.Capture` with the
   existing preference readers, catalog IDs/ranks and starting balance, then
   `TryImportLegacy`. It never rewrites preferences, never replaces an occupied
   slot and does not invent a pending ticket. Leave the source available.
@@ -37,6 +38,9 @@ desktop single-player, one writer, three slots.
 
 ## Validation
 
-Editor: **Tools > Scratch to Riches > QA > Verify isolated save system**.
+Editor store tests: **Tools > Scratch to Riches > QA > Verify isolated save system**.
+Scene and gameplay test: **Tools > Scratch to Riches > QA save slots (isolated)**.
+To update the authored slot/finale UI, open the saved gameplay scene and run
+**Tools > Scratch to Riches > Bake Save Slots and Finale**.
 Batch: `-batchmode -nographics -executeMethod ScratchSaveSystemQA.Run -quit`.
 Tests use freshly created temporary locations outside the player's save folder.

@@ -1,6 +1,5 @@
-#if UNITY_EDITOR
-using PlayerPrefs = ScratchGameFeelPrefs;
-#endif
+using PlayerPrefs = ScratchProgressPrefs;
+using Scratchaholic.Saves;
 using System;
 using System.Collections.Generic;
 using TMPro;
@@ -164,6 +163,7 @@ public sealed partial class ScratchGameManager : MonoBehaviour
 
     public bool IsTicketUnlocked(TicketKind kind)
     {
+        if (activeSlot != null && (int)kind>=0 && (int)kind<=3 && activeSlot.Data.grantedTickets.Contains(ToSavedKind(kind))) return true;
         switch (kind)
         {
             case TicketKind.Standard: return true;
@@ -266,7 +266,11 @@ public sealed partial class ScratchGameManager : MonoBehaviour
 
     public void ShowDemoEnding()
     {
-        if (demoFinished && demoEndOverlay != null) demoEndOverlay.SetActive(true);
+        if (ShouldShowDemoEnding && demoEndOverlay != null)
+        {
+            demoEndOverlay.SetActive(true);
+            GetComponent<ScratchOptionsMenu>()?.PrepareFinaleActions();
+        }
     }
 
     public void OnRoundAction()
