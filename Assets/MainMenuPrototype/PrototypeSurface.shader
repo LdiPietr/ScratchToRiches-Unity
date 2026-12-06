@@ -231,8 +231,8 @@ Shader "Scratchaholic/Prototype CRT Surface"
                 float4 lighting = _ScratchIntroActive > .5 ? _ScratchIntroLighting : float4(1,1.35,.82,.78);
                 float4 contrast = _ScratchIntroActive > .5 ? _ScratchIntroChiaroscuro : float4(1.35,.55,.095,.26);
                 float4 noir = _ScratchIntroActive > .5 ? _ScratchIntroNoir : float4(1,.85,.67,.065);
-                float4 lampData = _ScratchIntroActive > .5 ? _ScratchIntroLamp : float4(.45,5.65,-2.35,.022);
-                float4 targetData = _ScratchIntroActive > .5 ? _ScratchIntroTarget : float4(.05,2.20,-.32,.930418);
+                float4 lampData = _ScratchIntroActive > .5 ? _ScratchIntroLamp : float4(0,5.65,-2.35,.022);
+                float4 targetData = _ScratchIntroActive > .5 ? _ScratchIntroTarget : float4(0,2.20,-.65,.95319);
                 float4 fx = _ScratchIntroActive > .5 ? _ScratchIntroFx : float4(0,1,1,1);
                 float softness = _ScratchIntroActive > .5 ? max(.005,_ScratchIntroBeam.x) : .095;
                 float fill = _ScratchIntroActive > .5 ? _ScratchIntroBeam.y : .09;

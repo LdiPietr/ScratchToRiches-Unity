@@ -250,12 +250,16 @@ internal static class ScratchNoirPropBaker
             if ((director = root.GetComponentInChildren<ScratchMainMenuPrototype>(true)) != null) break;
         if (ashtray == null || director == null)
             throw new InvalidOperationException("Missing authored cigar or intro controller.");
-        ashtray.localPosition = new Vector3(-1.75f,.5f,-1.16f);
+        ashtray.localPosition = new Vector3(-1.51f,.5f,-1.16f);
         ashtray.localRotation = Quaternion.Euler(0,-145f,0);
         var bowl=ashtray.Find("Ceramic ashtray");
         if(bowl!=null) bowl.GetComponent<MeshRenderer>().sharedMaterial=ceramic;
         director.airCurrent = new Vector2(.175f,-.062f);
-        director.lampTarget = new Vector3(-.10f,2.20f,-.65f);
+        float keyCentreX = director.tvCentre.position.x;
+        director.lampPosition = new Vector3(keyCentreX,5.65f,-2.35f);
+        director.lampTarget = new Vector3(keyCentreX,2.20f,-.65f);
+        director.lampInstability=.07f;
+        director.lampDropDepth=.24f;
         // The beam begins at a tangible overhead fixture, not at a free-floating apex.
         var fixture=ReplaceGeneratedGroup(room,"Overhead practical - baked");
         Vector3 lightMouth=room.InverseTransformPoint(director.lampPosition);
@@ -283,7 +287,7 @@ internal static class ScratchNoirPropBaker
         Make("Recessed lamp diffuser",fixture,Vector3.zero,down,
             MeshAsset("Noir pendant diffuser",Profile(new Slice(-.095f,.436f,.436f,.218f),
                 new Slice(-.070f,.442f,.442f,.221f),new Slice(-.064f,.43f,.43f,.215f))),opal);
-        Make("Pendant cable",fixture,new Vector3(.047f,1.03f,-.12f),Quaternion.identity,
+        Make("Pendant cable",fixture,new Vector3(0,1.03f,-.12f),Quaternion.identity,
             MeshAsset("Noir pendant cable",SoftBlock(.035f,1.55f,.035f,.012f)),enamel);
         director.lampAngle = 35.2f;
         director.smokeSourceStrength = .98f;
