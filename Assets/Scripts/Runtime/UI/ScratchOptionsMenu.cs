@@ -20,7 +20,7 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
     [SerializeField] private Button[] openButtons, previousButtons, nextButtons;
     [SerializeField] private Button closeButton, mainMenuButton, exitButton, resumeButton, titleOptionsButton, titleExitButton, cancelExitButton, confirmExitButton;
     [SerializeField] private Button newGameButton;
-    [SerializeField] private TMP_Text newGameLabel, menuTagline;
+    [SerializeField] private TMP_Text newGameLabel;
     [SerializeField] private RawImage titleFoil;
     private static readonly int ScratchProgress = Shader.PropertyToID("_ScratchProgress");
     private Material animatedFoil;
@@ -426,8 +426,7 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
     private void Refresh()
     {
         bool en=EnglishSelected;
-        if (newGameLabel != null) newGameLabel.text = en ? "New game" : "Nuova partita";
-        if (menuTagline != null) menuTagline.text = en ? "SCRATCH. MATCH. WIN." : "GRATTA. ABBINA. VINCI.";
+        if (newGameLabel != null) newGameLabel.text = en ? "NEW GAME" : "NUOVA PARTITA";
         for(int i=0;i<labels.Length && i<Italian.Length;i++)
             if(labels[i]!=null) labels[i].text=(en?English:Italian)[i];
         // Only reposition existing scene-authored title groups; no UI is constructed at runtime.
@@ -435,9 +434,9 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
             if(section<labels.Length && labels[section]!=null) CenterSectionTitle(labels[section]);
         if (newGameButton != null)
         {
-            labels[13].text = en ? "Continue" : "Continua";
-            labels[14].text = en ? "Options" : "Opzioni";
-            labels[15].text = en ? "Exit" : "Esci";
+            labels[13].text = en ? "CONTINUE" : "CONTINUA";
+            labels[14].text = en ? "OPTIONS" : "OPZIONI";
+            labels[15].text = en ? "EXIT" : "ESCI";
         }
         var r=Resolutions[resolution];
         values[0].text=r.x+" x "+r.y;
