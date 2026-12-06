@@ -21,7 +21,7 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
     [SerializeField] private Button closeButton, mainMenuButton, exitButton, resumeButton, titleOptionsButton, titleExitButton, cancelExitButton, confirmExitButton;
     [SerializeField] private Button newGameButton;
     [SerializeField] private TMP_Text newGameLabel;
-    [SerializeField] private RawImage titleFoil, titleOptionsFoil, titleExitFoil;
+    [SerializeField] private RawImage titleFoil, titleResumeFoil, titleOptionsFoil, titleExitFoil;
     [SerializeField] private Image startupSignalVeil;
     [SerializeField] private RectTransform printedTicket;
     private const float TicketRevealDelay = .31f;
@@ -30,7 +30,10 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
     public bool AcceptingStartupInput => ShowingTitle && startupBackdropMatch == null;
     internal static readonly Color StartupSignalColor = new Color32(38,67,54,255);
     private static readonly int ScratchProgress = Shader.PropertyToID("_ScratchProgress");
-    private Material animatedFoil, animatedOptionsFoil, animatedExitFoil;
+    private Material animatedFoil, animatedResumeFoil, animatedOptionsFoil, animatedExitFoil;
+    private ScratchGameManager titleGame;
+    private bool confirmingNewGame;
+    private bool HasRun => Read("StartedGame",0)==1 || (titleGame != null && titleGame.HasSavedProgress);
     private bool scratchingTitle;
     public bool IsScratchingTitle => scratchingTitle;
     [SerializeField] private TMP_Text[] labels, values, volumeValues;
@@ -74,7 +77,7 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
     {
         get {
 #if UNITY_EDITOR
-            return ScratchGameFeelPrefs.Active;
+            return ScratchGameFeelPrefs.Active || ScratchGameFeelPrefs.IsolatedPreview;
 #else
             return false;
 #endif
@@ -124,9 +127,11 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
         exitButton.onClick.AddListener(AskExit);
         if (newGameButton != null)
         {
-            // Save slots and reset semantics are intentionally deferred.
+            titleGame=GetComponent<ScratchGameManager>();
             newGameButton.onClick.AddListener(StartNewGame);
+            resumeButton.onClick.AddListener(()=>BeginScratch(animatedResumeFoil,Close));
             animatedFoil = AnimateFoil(titleFoil);
+            animatedResumeFoil = AnimateFoil(titleResumeFoil);
             animatedOptionsFoil = AnimateFoil(titleOptionsFoil);
             animatedExitFoil = AnimateFoil(titleExitFoil);
             resumeButton.interactable = false;
@@ -134,8 +139,8 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
         else resumeButton.onClick.AddListener(Close);
         titleOptionsButton.onClick.AddListener(()=>BeginScratch(animatedOptionsFoil,ShowOptions));
         titleExitButton.onClick.AddListener(()=>BeginScratch(animatedExitFoil,AskExit));
-        cancelExitButton.onClick.AddListener(()=>exitConfirm.SetActive(false));
-        confirmExitButton.onClick.AddListener(Quit);
+        cancelExitButton.onClick.AddListener(DismissConfirmation);
+        confirmExitButton.onClick.AddListener(ConfirmDialog);
         resolution=Mathf.Clamp(Read("ResolutionIndex",NearestResolution()),0,Resolutions.Length-1);
         fullscreen=Read("Fullscreen",Screen.fullScreen?1:0)!=0;
         language=Mathf.Clamp(Read("Language",0),0,1);
@@ -304,7 +309,22 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
         return foil.material = new Material(foil.material);
     }
 
-    private void StartNewGame() => BeginScratch(animatedFoil,Close);
+    private void StartNewGame()
+    {
+        if (titleGame == null || !titleGame.CanStartFromTitle) return;
+        BeginScratch(animatedFoil,()=>{
+            if (HasRun) OpenConfirmation(true);
+            else LaunchClassico(false);
+        });
+    }
+
+    private void LaunchClassico(bool replace)
+    {
+        if (!titleGame.StartClassicoFromTitle(replace)) { ResetTitleFoils(); return; }
+        Write("StartedGame",1);
+        Save();
+        Close();
+    }
 
     private void BeginScratch(Material foil, System.Action action)
     {
@@ -344,12 +364,7 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
     private void Back()
     {
         if (scratchingTitle) return;
-        if(exitConfirm.activeSelf)
-        {
-            exitConfirm.SetActive(false);
-            EventSystem.current?.SetSelectedGameObject((titlePage.activeSelf ? titleExitButton : exitButton).gameObject);
-            return;
-        }
+        if(exitConfirm.activeSelf) { DismissConfirmation(); return; }
         if(atTitle && optionsPage.activeSelf) { ShowTitle(); return; }
         if(waitingAtStartup) { AskExit(); return; }
         Close();
@@ -358,7 +373,7 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
     {
         if (scratchingTitle) return;
         crt.SuppressForMainMenu = true;
-        if (animatedFoil != null) animatedFoil.SetFloat(ScratchProgress,0f);
+        ResetTitleFoils();
         atTitle=true; optionsPage.SetActive(false); titlePage.SetActive(true);
         exitConfirm.SetActive(false); Refresh();
         if (newGameButton != null)
@@ -370,11 +385,40 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
         crt.SuppressForMainMenu = false;
         titlePage.SetActive(false); optionsPage.SetActive(true); Refresh();
     }
-    private void AskExit()
+    private void ResetTitleFoils()
+    {
+        if (animatedFoil != null) animatedFoil.SetFloat(ScratchProgress,0f);
+        if (animatedResumeFoil != null) animatedResumeFoil.SetFloat(ScratchProgress,0f);
+        if (animatedOptionsFoil != null) animatedOptionsFoil.SetFloat(ScratchProgress,0f);
+        if (animatedExitFoil != null) animatedExitFoil.SetFloat(ScratchProgress,0f);
+    }
+
+    private void AskExit() => OpenConfirmation(false);
+    private void OpenConfirmation(bool replace)
     {
         if (scratchingTitle) return;
+        confirmingNewGame=replace;
+        Refresh();
         exitConfirm.SetActive(true); exitConfirm.transform.SetAsLastSibling();
         EventSystem.current?.SetSelectedGameObject(cancelExitButton.gameObject);
+    }
+
+    private void DismissConfirmation()
+    {
+        var focus=confirmingNewGame ? newGameButton : titlePage.activeSelf ? titleExitButton : exitButton;
+        confirmingNewGame=false;
+        exitConfirm.SetActive(false);
+        ResetTitleFoils();
+        Refresh();
+        EventSystem.current?.SetSelectedGameObject(focus.gameObject);
+    }
+
+    private void ConfirmDialog()
+    {
+        if (!confirmingNewGame) { Quit(); return; }
+        confirmingNewGame=false;
+        exitConfirm.SetActive(false);
+        LaunchClassico(true);
     }
     private void Quit()
     {
@@ -461,6 +505,20 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
             labels[13].text = en ? "CONTINUE" : "CONTINUA";
             labels[14].text = en ? "OPTIONS" : "OPZIONI";
             labels[15].text = en ? "EXIT" : "ESCI";
+            resumeButton.interactable=HasRun || (titleGame != null && titleGame.TicketActive);
+            newGameButton.interactable=titleGame != null && titleGame.CanStartFromTitle;
+            labels[13].color=resumeButton.interactable ? newGameLabel.color : new Color(.41f,.39f,.35f);
+            var nav=newGameButton.navigation;
+            nav.selectOnRight=resumeButton.interactable ? resumeButton : titleOptionsButton;
+            newGameButton.navigation=nav;
+            var exitNav=titleExitButton.navigation;
+            exitNav.selectOnUp=resumeButton.interactable ? resumeButton : newGameButton;
+            titleExitButton.navigation=exitNav;
+        }
+        if (confirmingNewGame)
+        {
+            labels[16].text=en ? "REPLACE THE SAVED\nGAME?" : "SOSTITUIRE LA PARTITA\nSALVATA?";
+            labels[18].text=en ? "NEW GAME" : "NUOVA PARTITA";
         }
         var r=Resolutions[resolution];
         values[0].text=r.x+" x "+r.y;
@@ -488,6 +546,9 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
     {
         if(ownsPause) Time.timeScale=oldTimeScale;
         if (animatedFoil != null) Destroy(animatedFoil);
+        if (animatedResumeFoil != null) Destroy(animatedResumeFoil);
+        if (animatedOptionsFoil != null) Destroy(animatedOptionsFoil);
+        if (animatedExitFoil != null) Destroy(animatedExitFoil);
         if (crt != null) crt.SuppressForMainMenu = false;
         IsOpen=false;
     }

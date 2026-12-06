@@ -7,8 +7,23 @@ using UnityEditor;
 public static class ScratchGameFeelPrefs
 {
     public const string SessionKey = "STR.GameFeelQA.Active";
+    private const string PreviewKey = "STR.GameFeelQA.IsolatedPreview";
     private static Dictionary<string, object> sandbox;
     public static bool Active => SessionState.GetBool(SessionKey, false);
+    public static bool IsolatedPreview => SessionState.GetBool(PreviewKey,false);
+    private static bool UsingSandbox => Active || IsolatedPreview;
+
+    // Share the in-memory save implementation without launching generic gameplay QA.
+    public static void BeginPreview()
+    {
+        sandbox=null;
+        SessionState.SetBool(PreviewKey,true);
+    }
+    public static void EndPreview()
+    {
+        sandbox=null;
+        SessionState.EraseBool(PreviewKey);
+    }
 
     public static void Begin()
     {
@@ -39,19 +54,19 @@ public static class ScratchGameFeelPrefs
         }
     }
 
-    public static int GetInt(string key, int fallback = 0) => !Active
+    public static int GetInt(string key, int fallback = 0) => !UsingSandbox
         ? UnityEngine.PlayerPrefs.GetInt(key, fallback)
         : Data.TryGetValue(key, out object value) && value is int n ? n : fallback;
-    public static string GetString(string key, string fallback = "") => !Active
+    public static string GetString(string key, string fallback = "") => !UsingSandbox
         ? UnityEngine.PlayerPrefs.GetString(key, fallback)
         : Data.TryGetValue(key, out object value) && value is string s ? s : fallback;
     public static void SetInt(string key, int value)
-    { if (Active) Data[key] = value; else UnityEngine.PlayerPrefs.SetInt(key, value); }
+    { if (UsingSandbox) Data[key] = value; else UnityEngine.PlayerPrefs.SetInt(key, value); }
     public static void SetString(string key, string value)
-    { if (Active) Data[key] = value; else UnityEngine.PlayerPrefs.SetString(key, value); }
+    { if (UsingSandbox) Data[key] = value; else UnityEngine.PlayerPrefs.SetString(key, value); }
     public static void DeleteKey(string key)
-    { if (Active) Data.Remove(key); else UnityEngine.PlayerPrefs.DeleteKey(key); }
+    { if (UsingSandbox) Data.Remove(key); else UnityEngine.PlayerPrefs.DeleteKey(key); }
     public static void Save()
-    { if (!Active) UnityEngine.PlayerPrefs.Save(); }
+    { if (!UsingSandbox) UnityEngine.PlayerPrefs.Save(); }
 }
 #endif

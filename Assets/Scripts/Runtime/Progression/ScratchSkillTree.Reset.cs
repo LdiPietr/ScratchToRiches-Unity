@@ -8,6 +8,17 @@ using UnityEngine;
 // Reset responsibility of ScratchSkillTree.
 public sealed partial class ScratchSkillTree
 {
+    internal bool HasPurchasedSkills
+    {
+        get
+        {
+            EnsureStableLevels();
+            foreach (int rank in stableLevels.Values)
+                if (rank > 0) return true;
+            return false;
+        }
+    }
+
     [ContextMenu("RESET ALL M5 PROGRESSION (Play Mode)")]
     public void ResetProgress()
     {
