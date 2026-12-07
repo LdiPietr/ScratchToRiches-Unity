@@ -4,11 +4,11 @@ using UnityEngine;
 // Gameplay cues share the intro's persistent transport and the user's volume settings.
 public sealed partial class ScratchIntroAudio
 {
-    private AudioClip cloth, powerOff, coin, foilLift, inspection, titanHit, blocked, finale;
+    private AudioClip cloth, powerOff, coinTransfer, foilLift, inspection, titanHit, blocked, finale;
     private AudioClip resultNoWin, resultRefund, resultChoiceHover, skillPurchased, titanReady, jollyReveal, milestoneUnlock;
     private float lastChoiceHover = float.NegativeInfinity;
     private AudioClip[] winMotifs;
-    private AudioSource foilSource, paperSource;
+    private AudioSource foilSource, paperSource, coinTransferSource;
     private bool poweringOff, foilGestureActive;
     private AudioClip coinContact, dryFoil;
     private AudioClip[] coatedFoil;
@@ -44,7 +44,8 @@ public sealed partial class ScratchIntroAudio
     {
         foilSource = MakeSource(true);
         paperSource = MakeSource(true);
-        cloth = GameClip("Curtain"); powerOff = GameClip("CRT_Off"); coin = GameClip("Coin");
+        coinTransferSource = MakeSource(false);
+        cloth = GameClip("Curtain"); powerOff = GameClip("CRT_Off"); coinTransfer = GameClip("Coin_Transfer");
         foilLift = GameClip("Foil_Lift"); inspection = GameClip("Inspection");
         coinContact = GameClip("Scratch_Contact"); dryFoil = GameClip("Scratch_BedPaper");
         coatedFoil = new[] { GameClip("Scratch_Bed1"), GameClip("Scratch_Bed2"), GameClip("Scratch_Bed3"), GameClip("Scratch_Bed4") };
@@ -127,7 +128,16 @@ public sealed partial class ScratchIntroAudio
     internal void TicketMove() => Play(menuFlutter,.75f);
     internal void TicketSettle(ScratchGameManager.TicketKind kind) =>
         Play(ticket, kind == ScratchGameManager.TicketKind.Standard ? .60f : .83f);
-    internal void CoinArrived() => Play(coin,.37f);
+    internal void PlayCoinTransfer(float duration)
+    {
+        if (coinTransfer == null || duration <= 0f || float.IsInfinity(duration) || float.IsNaN(duration))
+            return;
+        coinTransferSource.Stop();
+        coinTransferSource.clip = coinTransfer;
+        coinTransferSource.pitch = coinTransfer.length / duration;
+        coinTransferSource.volume = .34f * ScratchOptionsMenu.SfxGain;
+        coinTransferSource.Play();
+    }
     internal void FoilRevealed(bool last) => Play(foilLift,last ? .70f : .43f);
     internal void Inspect() => Play(inspection,.65f);
     internal void Titan() => Play(titanHit,.70f);

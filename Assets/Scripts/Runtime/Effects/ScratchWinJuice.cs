@@ -44,12 +44,20 @@ public sealed partial class ScratchWinJuice : MonoBehaviour
         if (!WaitingForPopup || rewardPulse <= 0f) return;
         WaitingForPopup = false;
         rewardStarted = Time.unscaledTime;
+        PlayWalletTransfer();
         if (vintageHud != null)
             vintageHud.BeginPayoutPresentation(game.TicketPayout, visibleCoinCount,
                 rewardStarted, coinFlightDuration, CoinSpacing);
         int ordinal = 0;
         foreach (Image coin in winCoins)
             if (coin != null) coin.gameObject.SetActive(ordinal++ < visibleCoinCount);
+    }
+
+    private void PlayWalletTransfer()
+    {
+        // One voice from launch to the last landing, independent of decorative sprite arrivals.
+        if (visibleCoinCount > 0 && game.TicketPayout > 0 && !game.TicketVoided)
+            ScratchIntroAudio.GetOrCreate().PlayCoinTransfer(rewardDuration);
     }
 
     private void Start()
@@ -139,6 +147,7 @@ public sealed partial class ScratchWinJuice : MonoBehaviour
                 foreach (Image coin in winCoins)
                     if (coin != null && visibleCoinCount < limit) visibleCoinCount++;
                 rewardDuration = coinFlightDuration + Mathf.Max(0, visibleCoinCount - 1) * CoinSpacing;
+                if (!WaitingForPopup) PlayWalletTransfer();
                 // Start after the real settlement, never from a speculative quote.
                 if (vintageHud != null)
                     vintageHud.BeginPayoutPresentation(game.TicketPayout, visibleCoinCount,

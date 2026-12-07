@@ -12,7 +12,7 @@ Tavolo Noir and Electronic Bed are original synthesized tracks for Scratchaholic
 ## Gameplay, options and finale
 - Curtain: OwlStorm, *Blanket Movement 5* (CC0), https://freesound.org/people/OwlStorm/sounds/320143/
 - CRT_Off: LukaCafuka, *Switching a CRT off* (CC0), https://freesound.org/people/LukaCafuka/sounds/751516/
-- Coin, Titan, Pair, Triple, Poker, Five and Finale: Tuerer, *Coin Drop.wav* (CC0), https://freesound.org/people/Tuerer/sounds/521954/. The winning and finale motifs arrange and tune excerpts from the same coin recording.
+- Coin, Coin_Transfer, Titan, Pair, Triple, Poker, Five and Finale: Tuerer, *Coin Drop.wav* (CC0), https://freesound.org/people/Tuerer/sounds/521954/. The winning and finale motifs arrange and tune excerpts from the same coin recording.
 - Result_NoWin and Result_Refund: two distinct paper edits derived from filmfan87’s CC0 card recording above.
 - Result_ChoiceHover: trimmed filmfan87 paper brush; result choice confirmation reuses Menu_Tap.
 - Skill_Purchased is an original synthesized two-note confirmation, distinct from the interface click and wallet coin.

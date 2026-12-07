@@ -154,6 +154,7 @@ public sealed partial class ScratchIntroAudio : MonoBehaviour
     private void ApplyVolumes()
     {
         sfx.volume = ScratchOptionsMenu.SfxGain;
+        coinTransferSource.volume = .34f * ScratchOptionsMenu.SfxGain;
         deleteHold.volume = .60f * ScratchOptionsMenu.SfxGain;
         ApplyFoilGain();
         ambience.volume = ambienceLevel * ScratchOptionsMenu.SfxGain;

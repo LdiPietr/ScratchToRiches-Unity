@@ -3,7 +3,7 @@ using UnityEngine;
 // Presentation-only balance animation. The real economy settles immediately.
 public sealed partial class ScratchVintageGameplayHUD
 {
-    private int shownWallet, walletFrom, walletTo, walletTicket, payoutCoinCount, arrivedCoins, soundedArrivals;
+    private int shownWallet, walletFrom, walletTo, walletTicket, payoutCoinCount, arrivedCoins;
     private float payoutAnimationStart, payoutFlight, payoutSpacing, arrivalPulseAt = -10f;
     private bool payoutInFlight;
     private Vector3 payoutScale, walletScale;
@@ -32,7 +32,6 @@ public sealed partial class ScratchVintageGameplayHUD
         payoutFlight = flight;
         payoutSpacing = spacing;
         arrivedCoins = 0;
-        soundedArrivals = 0;
         arrivalPulseAt = -10f;
         payoutInFlight = true;
         shownWallet = walletFrom;
@@ -82,14 +81,7 @@ public sealed partial class ScratchVintageGameplayHUD
                 if (count > arrivedCoins)
                 {
                     arrivedCoins = count;
-                    // A decorative coin must not sound like a credit if the displayed balance did not rise.
-                    int creditedWallet = walletFrom + (int)((long)(walletTo - walletFrom) * count / payoutCoinCount);
-                    if (creditedWallet > shownWallet && !game.TicketVoided && soundedArrivals < 3)
-                    {
-                        ScratchIntroAudio.GetOrCreate().CoinArrived();
-                        soundedArrivals++;
-                    }
-                    shownWallet = creditedWallet;
+                    shownWallet = walletFrom + (int)((long)(walletTo - walletFrom) * count / payoutCoinCount);
                     arrivalPulseAt = now;
                 }
                 if (arrivedCoins == payoutCoinCount) payoutInFlight = false;
