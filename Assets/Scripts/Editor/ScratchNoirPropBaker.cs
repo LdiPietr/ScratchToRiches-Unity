@@ -610,7 +610,7 @@ internal static class ScratchNoirPropBaker
         Make("Satin lower trim",details,new Vector3(-.37f,.710f,-.921f),Quaternion.identity,
             MeshAsset("Satin CRT badge",SoftBlock(.372f,.047f,.012f,.014f)),metal);
         Make("Solid state badge lettering",details,new Vector3(-.37f,.709f,-.931f),Quaternion.identity,
-            MeshAsset("CRT solid state stamp",Legend("SOLID STATE",.0044f)),black);
+            MeshAsset("CRT solid state stamp",Legend("LUDIPI",.0056f)),black);
         var sideSlot=MeshAsset("CRT rear side cooling slit",SoftBlock(.018f,.033f,.345f,.008f));
         foreach(float side in new[]{-1f,1f})
             for(int i=0;i<8;i++)
@@ -753,6 +753,8 @@ internal static class ScratchNoirPropBaker
                 'S' => "111100111001111",
                 'I' => "111010010010111",
                 'D' => "110101101101110",
+                'U' => "101101101101111",
+                'P' => "110101110100100",
                 'T' => "111010010010010",
                 'A' => "010101111101101",
                 'E' => "111100110100111",
