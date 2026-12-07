@@ -19,7 +19,7 @@ MonoBehaviour:
     title: "FORTUNATO"
     description: "Un nuovo biglietto, vincite ancora più ricche."
     maxLevel: 1
-    initialPrice: 144
+    initialPrice: 256
     prerequisites: "C01:1"
     phase: "Demo · 5–10′"
     kind: "Game changer"
