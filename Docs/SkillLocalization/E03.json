@@ -1,0 +1,15 @@
+{
+  "id": "E03",
+  "name": "Golden Tris",
+  "note": "Reference strings for future full-game localization; current scene uses Italian.",
+  "locales": {
+    "it": {
+      "effect": "Bonus tris",
+      "description": "Tre is magic number"
+    },
+    "en": {
+      "effect": "Tris bonus",
+      "description": "Three is a magic number"
+    }
+  }
+}

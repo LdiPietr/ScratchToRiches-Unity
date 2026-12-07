@@ -6,7 +6,9 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
+    path: Assets/MainMenuPrototype/MainMenuPrototype.unity
+    guid: 42e0d629384a433ea5d40923c3451f94
+  - enabled: 1
     path: Assets/Scenes/ScratchToRiches.unity
     guid: 1b8e839452f84a4c9aec91c79d277b30
-  m_configObjects:
-    com.unity.dt.app-ui: {fileID: 11400000, guid: 1b1c20d82303e4b5781c3ef50ac1449f, type: 2}
+  m_configObjects: {}

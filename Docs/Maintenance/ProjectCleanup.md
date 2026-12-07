@@ -1,0 +1,5 @@
+# Project cleanup — 4 December 2026
+
+Baseline: 7d4861dcf29ddf3242d46a7205157e67bff2bf3a (Options V4). All 85 existing C# source files are relocated with their original .meta blobs; no runtime behaviour was rewritten. Removed the retired S02 visual scene and six old sprites with no references in the three versioned scenes. Removed four old-branch workflows, three historical asset generation/inspection utilities and the fixed-ID S02 HUD test. Kept the ticket-family geometry test, active Unity QA, autoplay, manual recording, ticket lab, pure C# policies, all 90 skill definitions and approved art.
+
+The full legacy-art purge is deliberately editor-side: the locally baked Options V4 scene was not committed at the baseline. Open the saved main scene and run the Maintenance cleanup command; it calculates the actual dependency graph and source-reference protection before removing anything else. The main scene and new deletions need a local commit. The static CI reads the real ScriptableObject catalog instead of the deleted JSON mirror. Unity import/compilation and graphical validation remain required.

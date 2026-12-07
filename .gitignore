@@ -7,6 +7,7 @@
 [Ll]ogs/
 [Uu]ser[Ss]ettings/
 [Mm]emoryCaptures/
+/Recordings/
 
 # IDE generated files
 .vs/
@@ -21,3 +22,11 @@
 # OS files
 .DS_Store
 Thumbs.db
+
+# Standalone domain test build artifacts
+/QA/DomainChecks/bin/
+/QA/DomainChecks/obj/
+
+# Local Python QA cache
+__pycache__/
+*.py[cod]

@@ -1,0 +1,40 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6d8d6943095046bfa4252c9db363fa31, type: 3}
+  m_Name: E05
+  m_EditorClassIdentifier: 
+  included: 1
+  data:
+    id: "E05"
+    branch: "Economia"
+    title: "Cash Back"
+    description: "Non rimani mai a mani vuote."
+    maxLevel: 2
+    initialPrice: 61
+    prerequisites: "E01:1"
+    phase: "Demo · 10–16′"
+    kind: "Svolta"
+    demoEligible: 1
+    source: "Esistente E5, effetto da ampliare"
+    test: "Niente cumulazione se hai una coppia; rimborso solo dopo tutte le grattate"
+    note: ""
+    chapter: 2
+    requiredFortunato: 0
+    requiredGold: 0
+    sortOrder: 44
+    effects:
+    - stat: 24
+      operation: 0
+      value: 3
+    - stat: 25
+      operation: 2
+      value: 0.2

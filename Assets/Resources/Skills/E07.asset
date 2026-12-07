@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6d8d6943095046bfa4252c9db363fa31, type: 3}
+  m_Name: E07
+  m_EditorClassIdentifier: 
+  included: 1
+  data:
+    id: "E07"
+    branch: "Economia"
+    title: "Super moltiplicatore"
+    description: "Moltiplica i bonus Economia finali per ×1,15 per livello, non il prezzo del biglietto."
+    maxLevel: 3
+    initialPrice: 1900
+    prerequisites: "E04:1"
+    phase: "Completo · mid"
+    kind: "Incrementale"
+    demoEligible: 0
+    source: "Pianificato E7, specificato"
+    test: "Ordine di moltiplicatori e rounding documentato"
+    note: ""
+    chapter: 6
+    requiredFortunato: 0
+    requiredGold: 0
+    sortOrder: 46

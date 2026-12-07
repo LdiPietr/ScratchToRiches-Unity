@@ -1,0 +1,17 @@
+{
+  "id": "F01",
+  "name": "Lucky Charm I",
+  "note": "Reference strings for future full-game localization; current scene uses Italian.",
+  "locales": {
+    "it": {
+      "effect": "Peso del simbolo favorito: +0% → +15%",
+      "description": "Un piccolo aiutino.",
+      "detail": "Un simbolo casuale è favorito a ogni biglietto."
+    },
+    "en": {
+      "effect": "Favored symbol weight: +0% → +15%",
+      "description": "A little extra luck.",
+      "detail": "One random symbol is favored on each ticket."
+    }
+  }
+}

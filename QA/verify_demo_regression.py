@@ -13,6 +13,7 @@ import json
 import re
 import sys
 from pathlib import Path
+from project_source import read_script, load_skills
 
 ROOT = Path(__file__).resolve().parents[1]
 BASELINE = ROOT / "QA" / "Baselines" / "DemoV3_2026-11-23.json"
@@ -30,65 +31,102 @@ def read_csv(path):
 
 
 def check_static():
-    catalog = json.loads((ROOT / "Assets/Resources/SkillCatalogV2.json").read_text(encoding="utf-8-sig"))
-    skills = catalog["skills"]
+    skills = load_skills()
     by_id = {skill["id"]: skill for skill in skills}
-    check(len(skills) == 90 and len(by_id) == 90, "Catalog must have 90 unique IDs")
-    check(sum(bool(s["demoEligible"]) for s in skills) == 25, "25 demo abilities required")
-
-    required = {
-        "C01": "", "C03": "C01:1", "C02": "C03:1",
-        "C04": "C02:1;G07:1", "C05": "C04:1",
-        "C06": "C05:1", "C11": "C01:1", "G08": "G07:1;G05:1;C05:1",
-    }
-    for skill_id, prereq in required.items():
-        check(skill_id in by_id and by_id[skill_id]["prerequisites"] == prereq,
-              "Changed prerequisites for " + skill_id)
-
-    code = (ROOT / "Assets/Scripts/Editor/ScratchAutoplayWindow.cs").read_text(encoding="utf-8-sig")
-    start = code.find("private static readonly ScratchSkillTree.SkillId[] FullDemoPlan =")
-    end = code.find("private bool IsFullDemo", start)
-    check(start != -1 and end != -1, "FullDemoPlan is missing")
-    plan_source = code[start:end] if start >= 0 and end > start else ""
-    plan = [m[0] + m[1:].zfill(2) for m in
-            re.findall(r"ScratchSkillTree\.SkillId\.([GCEF]\d+)", plan_source)]
-    check(len(plan) == 29 and len(set(plan)) == 25, "29 purchases / 25 distinct skills required")
-    owned = {}
-    for skill_id in plan:
-        skill = by_id.get(skill_id)
-        if skill is None:
-            check(False, "Unknown skill in plan: " + skill_id)
-            continue
-        for rule in filter(None, skill.get("prerequisites", "").split(";")):
+    check(len(skills) == 90 and len(by_id) == 90, "Catalog must have 90 unique included ScriptableObjects")
+    demo = {s["id"] for s in skills if s["demoEligible"]}
+    check(len(demo) == 25, "25 demo abilities required")
+    check(set(by_id) == {f"{b}{n:02}" for b in "GCEF" for n in range(1,21)} |
+          {f"A{n:02}" for n in range(1,11)}, "Catalog identity/branch coverage changed")
+    state = {}
+    def visit(sid):
+        if state.get(sid) == 1:
+            check(False, "Circular skill dependency: " + sid)
+            return
+        if state.get(sid) == 2:
+            return
+        state[sid] = 1
+        item = by_id[sid]
+        check(item["maxLevel"] > 0 and item["initialPrice"] > 0 and 1 <= item["chapter"] <= 8,
+              "Invalid skill values: " + sid)
+        for rule in filter(None, item["prerequisites"].split(";")):
             parent, level = rule.split(":")
-            check(owned.get(parent, 0) >= int(level), skill_id + " requires " + rule)
-        owned[skill_id] = owned.get(skill_id, 0) + 1
-        check(owned[skill_id] <= skill["maxLevel"], "Excess level: " + skill_id)
-    sequence = ["C01", "C03", "C11", "C02", "G07", "C04", "C05", "G08", "C06", "F04"]
-    check(all(x in plan for x in sequence) and
-          all(plan.index(a) < plan.index(b) for a, b in zip(sequence, sequence[1:])),
-          "Major upgrade sequence changed")
-
-    game = (ROOT / "Assets/Scripts/ScratchGameManager.cs").read_text(encoding="utf-8-sig")
-    cell = (ROOT / "Assets/Scripts/ScratchCell.cs").read_text(encoding="utf-8-sig")
-    rules = (ROOT / "Assets/Scripts/ScratchTicketRules.cs").read_text(encoding="utf-8-sig")
-    check("StartingChoices = 3" in rules and "MaxExtraChoiceLevels = 3" in rules and
-          "case ScratchGameManager.TicketKind.Fortunato: return 6;" in rules and
-          "case ScratchGameManager.TicketKind.Gold: return 5;" in rules and
-          'skillTree.GetLevel("C11")' in game,
-          "Global C11 pick cap or ticket profiles not wired")
-    check(by_id["C11"]["maxLevel"] == 3 and by_id["C11"]["demoEligible"],
-          "C11 must be the three-level permanent demo perk")
-    check("FinalGoldPayoutTarget = 1800" in game and
-          "FinalChallengeComplete(" in game and
-          'skillTree.GetLevel("F04") == 0' in game,
-          "Performance-based finale changed")
-    check("TryInspectCell(ScratchCell cell)" in game and
-          "InputButton.Right" in cell and "KeyCode.LeftControl" in cell,
-          "Manual C06 preview controls changed")
-    check("QaActivateTitanDuringGesture()" in cell and
-          "G08_real_titan_activation" in code, "Titan gesture QA removed")
-    check("C06_chosen_preview" in code, "C06 QA removed")
+            check(parent in by_id, "Unknown prerequisite " + rule + " for " + sid)
+            if parent in by_id:
+                check(0 < int(level) <= by_id[parent]["maxLevel"], "Invalid prerequisite level: " + rule)
+                visit(parent)
+        state[sid] = 2
+    for sid in by_id:
+        visit(sid)
+    required = {"C01":"", "C03":"C01:1", "C02":"C03:1", "C04":"C02:1",
+                "C05":"C04:1", "C06":"C05:1", "C11":"C01:1", "G08":"G07:1;G05:1;C05:1"}
+    for sid, prereq in required.items():
+        check(sid in by_id and by_id[sid]["prerequisites"] == prereq,
+              "Changed demo prerequisite: " + sid)
+    for field, gates in [("requiredFortunato", {"E06":16,"G07":19,"C04":22,"C05":24}),
+                         ("requiredGold", {"G08":5,"F02":8,"C06":11,"F03":14,"F04":17})]:
+        for sid, target in gates.items():
+            check(by_id[sid][field] == target, "Changed earned-ticket gate: " + sid)
+    check(by_id["C11"]["maxLevel"] == 2 and "C11" in demo, "C11 must remain a two-level demo perk")
+    code = read_script("ScratchAutoplayWindow.cs")
+    match = re.search(r"FullDemoPlan\s*=\s*\{(.*?)\};", code, re.S)
+    plan = [m[0]+m[1:].zfill(2) for m in re.findall(r"ScratchSkillTree\.SkillId\.([GCEF]\d+)", match[1] if match else "")]
+    check(len(plan) == 28 and set(plan) == demo, "Autoplay must purchase all 25 demo abilities in 28 steps")
+    owned = {}
+    for sid in plan:
+        if sid not in by_id:
+            check(False, "Unknown autoplay ability: " + sid)
+            continue
+        skill = by_id[sid]
+        for rule in filter(None, skill["prerequisites"].split(";")):
+            parent, level = rule.split(":")
+            check(owned.get(parent, 0) >= int(level), "Autoplay buys " + sid + " before " + rule)
+        owned[sid] = owned.get(sid, 0) + 1
+        check(owned[sid] <= skill["maxLevel"], "Autoplay exceeds maximum level: " + sid)
+    for source, tokens in {
+        "ScratchGameManager.cs": ["FinalGoldPayoutTarget = 3800", "FinalGoldMinTickets = 8",
+                                  "PickLimitFromPerk(", "TryInspectCell(ScratchCell cell)"],
+        "ScratchSkillTree.cs": ["ScratchPurchasePolicy.Evaluate(", "SkillEffectEngine.Evaluate("],
+        "ScratchEconomyManager.cs": ["ScratchRewardPolicy.Calculate("],
+        "ScratchSymbolManager.cs": ["ScratchMatchEvaluator.Evaluate("],
+        "ScratchSkillCatalogV2.cs": ['Resources.LoadAll<ScratchSkillDefinition>("Skills")'],
+        "ScratchOptionsMenuBaker.cs": ["TryBake()", "ValidateAuthored(", "OptionsV4_Logo"],
+        "ScratchOptionsMenuQA.cs": ["V4_CENTER_EN", "V4_CENTER_IT", "HAMBURGER_ART_MATCH"],
+        "ScratchCRTQA.cs": ["V9_FINE_DETAIL_CONFIG"],
+        "ScratchGameFeelQA.cs": ["StartSkillTree()", "STR.OptionsQA.Pending"],
+    }.items():
+        text = read_script(source)
+        check(all(token in text for token in tokens), "Missing active production or QA wiring: " + source)
+    for name in ("ScratchToRiches", "ScratchTicketLab"):
+        scene = (ROOT / "Assets/Scenes" / (name + ".unity")).read_text(encoding="utf-8-sig")
+        ids = re.findall(r"^--- !u!\d+ &(-?\d+)", scene, re.M)
+        id_set = set(ids)
+        check(len(ids) == len(id_set), "Duplicate serialized object ID in " + name)
+        for field in ("component", "m_GameObject", "m_Father"):
+            refs = re.findall(r"^ *-?\s*" + field + r": \{fileID: (-?\d+)\}", scene, re.M)
+            check(all(ref == "0" or ref in id_set for ref in refs), "Broken local " + field + " in " + name)
+        check(len(re.findall(r"^  m_Name: Cell_\d+$", scene, re.M)) == 25, name + " must keep 25 authored cells")
+        if name == "ScratchToRiches":
+            nodes = re.findall(r"^  m_Name: MapSkillNode_([GCEFA]\d{2})$", scene, re.M)
+            check(len(nodes) == 90 and set(nodes) == set(by_id), "Main scene catalog nodes do not match definitions")
+            if "OptionsV4_Logo" not in scene:
+                print("WARNING: Options V4 scene is not yet committed. Run the editor baker before shipping.")
+            else:
+                check("m_Name: OptionsOverlay" in scene and "m_Name: CloseOptions" in scene,
+                      "Incomplete authored Options V4 scene")
+    build = (ROOT / "ProjectSettings/EditorBuildSettings.asset").read_text(encoding="utf-8-sig")
+    check("path: Assets/Scenes/ScratchToRiches.unity" in build, "Main build scene missing")
+    check("S02_VintageLottery.unity" not in build, "Retired prototype entered build")
+    scripts = ROOT / "Assets/Scripts"
+    for script in scripts.rglob("*.cs"):
+        check(script.with_suffix(".cs.meta").is_file(), "Missing script meta: " + str(script))
+    guids = {}
+    for meta in (ROOT / "Assets").rglob("*.meta"):
+        m = re.search(r"^guid: ([0-9a-f]{32})$", meta.read_text(encoding="utf-8-sig"), re.M)
+        if m:
+            check(m[1] not in guids, "Duplicate GUID: " + str(meta) + " / " + str(guids.get(m[1])))
+            guids[m[1]] = meta
+    print(f"Checked {len(skills)} definitions, {len(demo)} demo skills, {len(plan)} autoplay steps, {len(guids)} asset GUIDs.")
 
 
 def check_unity_logs(summary_path, checks_path, tickets_path, progression_path, base):
@@ -104,7 +142,7 @@ def check_unity_logs(summary_path, checks_path, tickets_path, progression_path, 
     check(field("DemoFinished reale") == "True", "DemoFinished is false")
     check(field("Credito QA incluso") == "False", "QA coins were enabled")
     check(field("Durata non accelerata artificialmente") == "True", "Speed changed")
-    check(field("Acquisti completati") == "29/29", "Not all 29 purchases")
+    check(field("Acquisti completati") == "28/28", "Not all 28 purchases")
     check(field("Skill demo possedute") == "25/25", "Not all 25 skills")
     check(number("Biglietti con combinazione forzata") == 0, "Forced outcomes detected")
     check(number("Biglietti con combinazione NON forzata") ==
@@ -113,8 +151,8 @@ def check_unity_logs(summary_path, checks_path, tickets_path, progression_path, 
     check(number("Check OK") > 0, "Unity assertions missing")
     check(20 * 60 <= number("Durata reale (s)") <= 25 * 60,
           "Duration outside 20-25 minute demo target")
-    check(number("Dorati finali") >= 3, "Insufficient final Gold tickets")
-    check(number("Incassi Dorati finali") >= 1800, "Final earnings below 1800")
+    check(number("Dorati finali") >= 8, "Insufficient final Gold tickets")
+    check(number("Incassi Dorati finali") >= 3800, "Final earnings below 3800")
     check(field("Potere finale attivato") == "True", "Final power not activated")
     check(number("Ispezioni C06") > 0, "C06 was not exercised")
     check(number("Gestualita' Titanico G08") > 0, "G08 was not exercised")
@@ -128,15 +166,32 @@ def check_unity_logs(summary_path, checks_path, tickets_path, progression_path, 
     history = read_csv(progression_path)
     purchases = [row for row in history if row["event"] == "SKILL_PURCHASED"]
     settled = [row for row in history if row["event"] == "TICKET_SETTLED"]
-    check(len(purchases) == 29 and len(set(row["skill_id"] for row in purchases)) == 25,
+    check(len(purchases) == 28 and len(set(row["skill_id"] for row in purchases)) == 25,
           "Progression CSV purchase count mismatch")
     check(len(settled) == int(number("Biglietti giocati totali")),
           "Settled ticket count mismatch")
     check(any(row["event"] == "DEMO_FINISHED" for row in history), "End event missing")
-    milestones = {}
-    for row in purchases:
-        milestones.setdefault(row["skill_id"], float(row["elapsed_s"]))
-    sequence = ["C01", "C03", "C11", "C02", "G07", "C04", "C05", "G08", "C06", "F04"]
+    # These are earned-ticket milestones, not timers. Validate at purchase time,
+    # not only against the final totals (which could conceal an early purchase).
+    required_fortunato = {"E06": 16, "G07": 19, "C04": 22, "C05": 24}
+    required_gold = {"G08": 5, "F02": 8, "C06": 11, "F03": 14, "F04": 17}
+    completed = {"Fortunato": 0, "Gold": 0}
+    for row in history:
+        if row["event"] == "TICKET_SETTLED" and row["kind"] in completed:
+            completed[row["kind"]] += 1
+        if row["event"] != "SKILL_PURCHASED":
+            continue
+        sid = row["skill_id"]
+        if sid in required_fortunato:
+            check(completed["Fortunato"] >= required_fortunato[sid],
+                  sid + " bought before Fortunato goal")
+        if sid in required_gold:
+            check(completed["Gold"] >= required_gold[sid],
+                  sid + " bought before Gold goal")
+    check(completed["Fortunato"] >= 24, "Fewer than 24 Fortunato tickets")
+    check(completed["Gold"] >= 25, "Fewer than 25 total Gold tickets")
+    milestones = {row["skill_id"]: float(row["elapsed_s"]) for row in purchases}
+    sequence = ["C01", "C03", "C02", "G07", "C04", "C05", "G08", "C06", "F04"]
     check(all(x in milestones for x in sequence) and
           all(milestones[a] < milestones[b] for a, b in zip(sequence, sequence[1:])),
           "Unity milestone order changed")

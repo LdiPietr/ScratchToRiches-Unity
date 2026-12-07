@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6d8d6943095046bfa4252c9db363fa31, type: 3}
+  m_Name: F10
+  m_EditorClassIdentifier: 
+  included: 1
+  data:
+    id: "F10"
+    branch: "Fortuna"
+    title: "Fortuna per settori"
+    description: "Un quadrante del biglietto scelto prima della generazione ha peso favorito ×1,25 rispetto ad altri quadranti."
+    maxLevel: 2
+    initialPrice: 7700
+    prerequisites: "F07:1"
+    phase: "Completo · mid"
+    kind: "Svolta"
+    demoEligible: 0
+    source: "Nuovo"
+    test: "Dichiarare il quadrante prima di creare il layout"
+    note: ""
+    chapter: 6
+    requiredFortunato: 0
+    requiredGold: 0
+    sortOrder: 69

@@ -1,0 +1,15 @@
+{
+  "id": "E02",
+  "name": "Golden Coppia",
+  "note": "Reference strings for future full-game localization; current scene uses Italian.",
+  "locales": {
+    "it": {
+      "effect": "Bonus coppia",
+      "description": "Una coppia che vale oro."
+    },
+    "en": {
+      "effect": "Pair bonus",
+      "description": "A pair worth its weight in gold."
+    }
+  }
+}
