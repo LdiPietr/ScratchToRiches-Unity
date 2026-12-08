@@ -219,12 +219,18 @@ internal sealed class ScratchWebBalanceAutoplay : MonoBehaviour
         { run.error = "Missing authored foil or pointer context."; yield break; }
         RectTransform rt = coat.rectTransform;
         Rect rect = rt.rect;
-        Camera camera = canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
+        GraphicRaycaster raycaster = coat.GetComponentInParent<GraphicRaycaster>();
+        if (raycaster == null)
+        { run.error = "Missing the authored canvas raycaster."; yield break; }
+        // Both UV projection and pressEventCamera must use the same event camera.
+        // Screen Space - Camera canvases do not accept an overlay-space pointer.
+        Camera camera = raycaster.eventCamera;
         Vector2 At(float x, float y) => RectTransformUtility.WorldToScreenPoint(camera,
             rt.TransformPoint(new Vector3(Mathf.Lerp(rect.xMin, rect.xMax, x),
                 Mathf.Lerp(rect.yMin, rect.yMax, y), 0)));
         var evt = new PointerEventData(EventSystem.current) {
-            pointerId = -809, button = PointerEventData.InputButton.Left, position = At(.5f, .5f) };
+            pointerId = -809, button = PointerEventData.InputButton.Left, position = At(.5f, .5f),
+            pointerPressRaycast = new RaycastResult { module = raycaster, gameObject = coat.gameObject } };
         cell.OnPointerDown(evt);
         for (int n = 0; !cell.IsComplete && n < 480 && Time.realtimeSinceStartupAsDouble < deadline; n++)
         {
@@ -236,7 +242,7 @@ internal sealed class ScratchWebBalanceAutoplay : MonoBehaviour
             else if (n % 6 == 5) yield return null;
         }
         cell.OnPointerUp(evt);
-        if (!cell.IsComplete) run.error = "Scratch gesture did not complete on the production mask.";
+        if (!cell.IsComplete) run.error = "Scratch incomplete on " + cell.name + " (" + cell.RevealedPercentage.ToString("F1", CultureInfo.InvariantCulture) + "% foil cleared).";
     }
 
     private void Push(bool done)
