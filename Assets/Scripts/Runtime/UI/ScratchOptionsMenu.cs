@@ -401,7 +401,14 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
 
     private void LaunchClassico(bool replace)
     {
-        if (!titleGame.StartClassicoFromTitle(replace)) { ResetTitleFoils(); return; }
+#if UNITY_WEBGL && !UNITY_EDITOR && SCRATCH_BALANCE_V3_TEST
+        bool runWebQa = ScratchWebBalanceAutoplay.ArmFromTitle(titleGame);
+#endif
+        bool launched = titleGame.StartClassicoFromTitle(replace);
+#if UNITY_WEBGL && !UNITY_EDITOR && SCRATCH_BALANCE_V3_TEST
+        if (runWebQa) ScratchWebBalanceAutoplay.BeginAfterLaunch(launched);
+#endif
+        if (!launched) { ResetTitleFoils(); return; }
 #if !UNITY_WEBGL || UNITY_EDITOR
         Write("StartedGame",1);
         Save();

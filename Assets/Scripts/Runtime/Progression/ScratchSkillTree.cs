@@ -146,8 +146,8 @@ public sealed partial class ScratchSkillTree : MonoBehaviour
     public int GetPrice(string stableId)
     {
         ScratchSkillCatalogV2.Entry entry = ScratchSkillCatalogV2.Find(stableId);
-        return entry == null ? 0 : ScratchPurchasePolicy.Price(
-            entry.initialPrice, GetLevel(stableId), entry.maxLevel);
+        return entry == null ? 0 : ScratchPurchasePolicy.PriceForProfile(stableId,
+            entry.initialPrice, GetLevel(stableId), entry.maxLevel, DemoEdition, ScratchPurchasePolicy.BalanceV3Requested);
     }
 
     public bool RequirementsMet(SkillId id) => RequirementsMet(StableId(id));
