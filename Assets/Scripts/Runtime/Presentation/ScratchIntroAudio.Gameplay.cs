@@ -8,7 +8,8 @@ public sealed partial class ScratchIntroAudio
     private AudioClip resultNoWin, resultRefund, resultChoiceHover, skillPurchased, titanReady, jollyReveal, milestoneUnlock;
     private float lastChoiceHover = float.NegativeInfinity;
     private AudioClip[] winMotifs;
-    private AudioSource foilSource, paperSource, coinTransferSource;
+    private AudioSource foilSource, paperSource, coinTransferSource, resultSource;
+    private float resultMusicGain = 1f;
     private bool poweringOff, foilGestureActive;
     private AudioClip coinContact, dryFoil;
     private AudioClip[] coatedFoil;
@@ -45,6 +46,8 @@ public sealed partial class ScratchIntroAudio
         foilSource = MakeSource(true);
         paperSource = MakeSource(true);
         coinTransferSource = MakeSource(false);
+        resultSource = MakeSource(false);
+        resultSource.priority = 24;
         cloth = GameClip("Curtain"); powerOff = GameClip("CRT_Off"); coinTransfer = GameClip("Coin_Transfer");
         foilLift = GameClip("Foil_Lift"); inspection = GameClip("Inspection");
         coinContact = GameClip("Scratch_Contact"); dryFoil = GameClip("Scratch_BedPaper");
@@ -167,11 +170,20 @@ public sealed partial class ScratchIntroAudio
         return rank > 0 && rank <= winMotifs.Length ? winMotifs[rank - 1] : null;
     }
 
-    internal void Result(ScratchSymbolManager.MatchTier tier, int payout)
+    internal float Result(ScratchSymbolManager.MatchTier tier, int payout)
     {
         float gain = payout <= 0 ? .35f : tier == ScratchSymbolManager.MatchTier.None ? .36f :
             Mathf.Min(1f, .86f + .035f * (int)tier);
-        Play(ResultCue(tier, payout), gain);
+        AudioClip cue = ResultCue(tier, payout);
+        if (cue == null) return 0f;
+        bool win = payout > 0 && tier != ScratchSymbolManager.MatchTier.None;
+        if (!win) { Play(cue, gain); return 0f; }
+        resultSource.Stop();
+        resultSource.clip = cue;
+        resultMusicGain = .38f;
+        ApplyVolumes();
+        resultSource.Play();
+        return cue.length;
     }
 
     internal void ChoiceHover()

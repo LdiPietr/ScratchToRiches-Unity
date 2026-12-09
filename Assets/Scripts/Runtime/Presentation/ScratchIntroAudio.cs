@@ -84,6 +84,8 @@ public sealed partial class ScratchIntroAudio : MonoBehaviour
         poweringOff = false;
         musicFade = 0f;
         sfx.Stop();
+        resultSource.Stop();
+        resultMusicGain = 1f;
         ambienceLevel = 0f;
         ambienceTarget = .82f;
         ApplyVolumes();
@@ -143,21 +145,24 @@ public sealed partial class ScratchIntroAudio : MonoBehaviour
     {
         var previousAmbience = ambienceLevel;
         var previousFade = musicFade;
+        var previousResultGain = resultMusicGain;
         float delta = Time.unscaledDeltaTime;
         ambienceLevel = Mathf.MoveTowards(ambienceLevel, ambienceTarget, delta * 2.8f);
         if (musicStarted) musicFade = Mathf.MoveTowards(musicFade, poweringOff ? 0f : 1f, delta * (poweringOff ? 3f : 10f));
+        if (!resultSource.isPlaying) resultMusicGain = Mathf.MoveTowards(resultMusicGain, 1f, delta * 4f);
         TickFoilAudio();
         if (ambienceLevel == 0f && ambienceTarget == 0f && ambience.isPlaying) ambience.Stop();
-        if (ambienceLevel != previousAmbience || musicFade != previousFade) ApplyVolumes();
+        if (ambienceLevel != previousAmbience || musicFade != previousFade || resultMusicGain != previousResultGain) ApplyVolumes();
     }
 
     private void ApplyVolumes()
     {
         sfx.volume = ScratchOptionsMenu.SfxGain;
+        resultSource.volume = ScratchOptionsMenu.SfxGain;
         coinTransferSource.volume = .34f * ScratchOptionsMenu.SfxGain;
         deleteHold.volume = .60f * ScratchOptionsMenu.SfxGain;
         ApplyFoilGain();
         ambience.volume = ambienceLevel * ScratchOptionsMenu.SfxGain;
-        music.volume = .65f * musicFade * ScratchOptionsMenu.MusicGain;
+        music.volume = .65f * musicFade * ScratchOptionsMenu.MusicGain * resultMusicGain;
     }
 }
