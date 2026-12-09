@@ -201,6 +201,7 @@ internal static partial class ScratchOptionsMenuQA
         button.onClick.Invoke();
         yield return Settle();
         Check(stage+"_OPEN",ScratchOptionsMenu.IsOpen&&root.gameObject.activeInHierarchy);
+        Check(stage+"_CLOSE_BUTTON_VISIBLE",ButtonNamed(root,"CloseOptions")?.gameObject.activeInHierarchy==true);
         Check(stage+"_PAUSE",Mathf.Approximately(Time.timeScale,0));
         Check(stage+"_RAYCAST",RaycastBlocked(root));
         yield return Capture(stage);
@@ -342,12 +343,17 @@ internal static partial class ScratchOptionsMenuQA
         ButtonNamed(root,"Cancel")?.onClick.Invoke();
         Check("EXIT_CANCEL",confirmation!=null&&!confirmation.gameObject.activeSelf);
         ButtonNamed(root,"MainMenu")?.onClick.Invoke();
+        yield return WaitFor(()=>menu.ShowingTitle&&!menu.IsChangingChannel);
         Check("MAIN_MENU_PREVIEW",menu.ShowingTitle);
         yield return Capture("main_menu_preview");
         ButtonNamed(root,"TitleOptions")?.onClick.Invoke();
+        yield return WaitFor(()=>page!=null&&page.gameObject.activeInHierarchy&&!menu.IsChangingChannel);
+        Check("TITLE_OPTIONS_HIDE_CLOSE_BUTTON",page!=null&&page.gameObject.activeInHierarchy&&
+            closeMenu!=null&&!closeMenu.gameObject.activeInHierarchy);
         nextLang?.onClick.Invoke(); Check("LANGUAGE_IT",menu.LanguageIndex==0&&TextOf(root,"OptionsTitle")=="OPZIONI");
-        ButtonNamed(root,"CloseOptions")?.onClick.Invoke();
-        Check("HAMBURGER_BACK_FROM_TITLE_OPTIONS",menu.ShowingTitle &&
+        ButtonNamed(root,"MainMenu")?.onClick.Invoke();
+        yield return WaitFor(()=>menu.ShowingTitle&&!menu.IsChangingChannel&&page!=null&&!page.gameObject.activeInHierarchy);
+        Check("MAIN_MENU_BACK_FROM_TITLE_OPTIONS",menu.ShowingTitle &&
             ButtonNamed(root,"ContinueGame")!=null && ButtonNamed(root,"ContinueGame").gameObject.activeInHierarchy);
         ButtonNamed(root,"ContinueGame")?.onClick.Invoke();
         yield return Settle();

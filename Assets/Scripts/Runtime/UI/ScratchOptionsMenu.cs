@@ -334,6 +334,7 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
         atTitle=false; closing=false; IsOpen=true;
         oldTimeScale=Time.timeScale; ownsPause=true; Time.timeScale=0f;
         overlay.transform.SetAsLastSibling(); overlay.SetActive(true);
+        closeButton.gameObject.SetActive(true);
         optionsPage.SetActive(true); titlePage.SetActive(false); exitConfirm.SetActive(false);
         Refresh();
         StartSlide(true);
@@ -592,8 +593,9 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
         if (scratchingTitle) return;
         slotView?.Hide();
         crt.SuppressForMainMenu = false;
+        closeButton.gameObject.SetActive(false);
         titlePage.SetActive(false); optionsPage.SetActive(true); Refresh();
-        EventSystem.current?.SetSelectedGameObject(closeButton.gameObject);
+        EventSystem.current?.SetSelectedGameObject(mainMenuButton.gameObject);
     }
     private void ResetTitleFoils()
     {
