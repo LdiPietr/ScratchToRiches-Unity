@@ -325,15 +325,47 @@ public sealed partial class ScratchGameManager
         List<int> available = new List<int>(cells.Length);
         for (int i = 0; i < cells.Length; i++)
             if (cells[i] != joker) available.Add(i);
-        for (int i = 0; i < Mathf.Min(count, cells.Length); i++)
+        bool diversify = skillTree != null &&
+            (skillTree.GetLevel("F02") > 0 || skillTree.GetLevel("F03") > 0);
+        var shown = diversify && count > 1 ? new HashSet<string>(StringComparer.Ordinal) : null;
+        var repeats = shown != null ? new List<bool>(available.Count) : null;
+        int previewCount = Mathf.Min(count, available.Count);
+        for (int i = 0; i < previewCount; i++)
         {
-            int chosen = UnityEngine.Random.Range(0, available.Count);
+            int chosen;
+            if (shown != null && shown.Count > 0)
+            {
+                repeats.Clear();
+                foreach (int candidate in available)
+                    repeats.Add(symbolManager.TryGetSymbol(cells[candidate], out string label) && shown.Contains(label));
+                chosen = PickPreviewIndex(repeats, UnityEngine.Random.value);
+            }
+            else chosen = UnityEngine.Random.Range(0, available.Count);
             ScratchCell cell = cells[available[chosen]];
             available.RemoveAt(chosen);
             if (symbolManager.TryGetSymbol(cell, out string symbol))
+            {
                 cell.SetPreview(symbol);
+                shown?.Add(symbol);
+            }
         }
         if (joker != null && symbolManager.GuaranteedJollyThisTicket)
             joker.SetPreview("JOLLY");
+    }
+
+    // Only the selection of real previews changes, not the underlying symbols.
+    public static int PickPreviewIndex(IReadOnlyList<bool> repeats, float unitRoll)
+    {
+        if (repeats.Count == 0) throw new ArgumentException("At least one preview candidate is required.", nameof(repeats));
+        const int repeatWeight = 1, newWeight = 10;
+        int total = 0;
+        foreach (bool repeat in repeats) total += repeat ? repeatWeight : newWeight;
+        int roll = Mathf.Min(total - 1, Mathf.FloorToInt(Mathf.Clamp01(unitRoll) * total));
+        for (int i = 0; i < repeats.Count; i++)
+        {
+            roll -= repeats[i] ? repeatWeight : newWeight;
+            if (roll < 0) return i;
+        }
+        throw new ArgumentException("At least one preview candidate is required.", nameof(repeats));
     }
 }

@@ -15,6 +15,13 @@ public static class ScratchModularRegression
 
         CheckAssetEffects();
         CheckPowerSaves();
+        int duplicates = 0;
+        var candidates = new[] { true, false, false };
+        for (int i = 0; i < 210; i++)
+            if (ScratchGameManager.PickPreviewIndex(candidates, (i + .5f) / 210f) == 0) duplicates++;
+        Require(duplicates == 10, "A repeated preview weighs one tenth of a new symbol");
+        Require(ScratchGameManager.PickPreviewIndex(new[] { true, true }, 1f) == 1,
+            "All repeated candidates can still fill the preview slots");
         Debug.Log("MODULAR REGRESSION PASS: scratch and ticket effects, rewards, luck, power saves and demo gates.");
     }
 
