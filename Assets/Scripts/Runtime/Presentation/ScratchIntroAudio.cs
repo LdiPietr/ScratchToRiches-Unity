@@ -57,6 +57,7 @@ public sealed partial class ScratchIntroAudio : MonoBehaviour
         menuWarning = MenuClip("Menu_Warning");
         ambience.clip = Clip("Electronic_Bed");
         music.clip = Clip("Tavolo_Noir");
+        PrepareTicketMusic();
         steps = new[] { Clip("Carpet_Approach_01"), Clip("Carpet_Approach_02"),
             Clip("Carpet_Approach_03"), Clip("Carpet_Approach_04") };
         powerSwitch = Clip("CRT_Switch");
@@ -92,7 +93,7 @@ public sealed partial class ScratchIntroAudio : MonoBehaviour
 
     internal void BeginIntro()
     {
-        music.Stop();
+        StopMusicLayers();
         musicStarted = false;
         poweringOff = false;
         musicFade = 0f;
@@ -144,7 +145,7 @@ public sealed partial class ScratchIntroAudio : MonoBehaviour
         musicStarted = true;
         musicFade = 0f;
         ApplyVolumes();
-        music.Play();
+        StartMusicLayers();
     }
 
     private void Play(AudioClip clip, float gain = 1f)
@@ -159,9 +160,10 @@ public sealed partial class ScratchIntroAudio : MonoBehaviour
         float delta = Time.unscaledDeltaTime;
         ambienceLevel = Mathf.MoveTowards(ambienceLevel, ambienceTarget, delta * 2.8f);
         if (musicStarted) musicFade = Mathf.MoveTowards(musicFade, poweringOff ? 0f : 1f, delta * (poweringOff ? 3f : 10f));
+        bool arrangementChanged = TickTicketMusic(delta);
         TickFoilAudio();
         if (ambienceLevel == 0f && ambienceTarget == 0f && ambience.isPlaying) ambience.Stop();
-        if (ambienceLevel != previousAmbience || musicFade != previousFade) ApplyVolumes();
+        if (ambienceLevel != previousAmbience || musicFade != previousFade || arrangementChanged) ApplyVolumes();
     }
 
     private void ApplyVolumes()
@@ -172,5 +174,6 @@ public sealed partial class ScratchIntroAudio : MonoBehaviour
         ApplyFoilGain();
         ambience.volume = ambienceLevel * ScratchOptionsMenu.SfxGain;
         music.volume = .65f * musicFade * ScratchOptionsMenu.MusicGain;
+        ApplyTicketMusicVolumes(music.volume);
     }
 }

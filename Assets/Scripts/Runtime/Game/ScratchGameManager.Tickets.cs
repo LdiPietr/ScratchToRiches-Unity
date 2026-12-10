@@ -55,7 +55,11 @@ public sealed partial class ScratchGameManager
     internal bool StartClassicoFromTitle(bool replaceProgress)
     {
         if (!CanStartFromTitle) return false;
-        if (replaceProgress) skillTree.ResetProgress();
+        if (replaceProgress)
+        {
+            skillTree.ResetProgress();
+            ScratchIntroAudio.GetOrCreate().RestoreTicketMusic(false, false);
+        }
         state = RoundState.Ready;
         RefreshHud();
         return ChooseNextTicket(TicketKind.Standard);
@@ -125,6 +129,7 @@ public sealed partial class ScratchGameManager
         ticketNumberInRun++;
         ticketActive = true;
         economyManager.BeginTicket();
+        ScratchIntroAudio.GetOrCreate().OnTicketMusicStarted(kind);
         ApplyPreviews();
         if (!cellManager.EndTicketVisualPreparation())
             Debug.LogError("V2: one or more scratch masks are not ready before showing symbols.", this);

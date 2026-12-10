@@ -167,6 +167,8 @@ public sealed partial class ScratchGameManager
         ScratchSaveData data = value.Data;
         paidTicket = data.pendingTicket;
         RestoreProgress(data);
+        ScratchIntroAudio.GetOrCreate().RestoreTicketMusic(
+            data.economy.doratoCompleted > 0, data.economy.fortunatoCompleted > 0);
         selectedCells.Clear();
         ticketPayout = 0;
         settledMatch = default;
