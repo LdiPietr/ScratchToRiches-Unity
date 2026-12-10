@@ -16,8 +16,15 @@ public sealed partial class ScratchIntroAudio : MonoBehaviour
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetInstance() => instance = null;
 
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+    private static void Initialize() => GetOrCreate();
+
     internal static ScratchIntroAudio GetOrCreate()
     {
+        if (instance != null) return instance;
+
+        // Play Mode script reload clears statics, not the persistent audio object.
+        instance = FindAnyObjectByType<ScratchIntroAudio>();
         if (instance != null) return instance;
         return new GameObject("Scratchaholic Audio").AddComponent<ScratchIntroAudio>();
     }
@@ -58,9 +65,16 @@ public sealed partial class ScratchIntroAudio : MonoBehaviour
         channel = Clip("CRT_Channel");
         ticket = Clip("Ticket_Land");
         PrepareGameplayAudio();
-        ScratchOptionsMenu.AudioSettingsChanged += ApplyVolumes;
         ApplyVolumes();
     }
+
+    private void OnEnable()
+    {
+        if (instance == null) instance = this;
+        if (instance == this) ScratchOptionsMenu.AudioSettingsChanged += ApplyVolumes;
+    }
+
+    private void OnDisable() => ScratchOptionsMenu.AudioSettingsChanged -= ApplyVolumes;
 
     private AudioSource MakeSource(bool loop)
     {
@@ -73,7 +87,6 @@ public sealed partial class ScratchIntroAudio : MonoBehaviour
 
     private void OnDestroy()
     {
-        ScratchOptionsMenu.AudioSettingsChanged -= ApplyVolumes;
         if (instance == this) instance = null;
     }
 
@@ -84,8 +97,6 @@ public sealed partial class ScratchIntroAudio : MonoBehaviour
         poweringOff = false;
         musicFade = 0f;
         sfx.Stop();
-        resultSource.Stop();
-        resultMusicGain = 1f;
         ambienceLevel = 0f;
         ambienceTarget = .82f;
         ApplyVolumes();
@@ -145,24 +156,21 @@ public sealed partial class ScratchIntroAudio : MonoBehaviour
     {
         var previousAmbience = ambienceLevel;
         var previousFade = musicFade;
-        var previousResultGain = resultMusicGain;
         float delta = Time.unscaledDeltaTime;
         ambienceLevel = Mathf.MoveTowards(ambienceLevel, ambienceTarget, delta * 2.8f);
         if (musicStarted) musicFade = Mathf.MoveTowards(musicFade, poweringOff ? 0f : 1f, delta * (poweringOff ? 3f : 10f));
-        if (!resultSource.isPlaying) resultMusicGain = Mathf.MoveTowards(resultMusicGain, 1f, delta * 4f);
         TickFoilAudio();
         if (ambienceLevel == 0f && ambienceTarget == 0f && ambience.isPlaying) ambience.Stop();
-        if (ambienceLevel != previousAmbience || musicFade != previousFade || resultMusicGain != previousResultGain) ApplyVolumes();
+        if (ambienceLevel != previousAmbience || musicFade != previousFade) ApplyVolumes();
     }
 
     private void ApplyVolumes()
     {
         sfx.volume = ScratchOptionsMenu.SfxGain;
-        resultSource.volume = ScratchOptionsMenu.SfxGain;
         coinTransferSource.volume = .34f * ScratchOptionsMenu.SfxGain;
         deleteHold.volume = .60f * ScratchOptionsMenu.SfxGain;
         ApplyFoilGain();
         ambience.volume = ambienceLevel * ScratchOptionsMenu.SfxGain;
-        music.volume = .65f * musicFade * ScratchOptionsMenu.MusicGain * resultMusicGain;
+        music.volume = .65f * musicFade * ScratchOptionsMenu.MusicGain;
     }
 }

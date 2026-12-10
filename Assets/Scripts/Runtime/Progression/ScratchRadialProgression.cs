@@ -94,7 +94,7 @@ public static class ScratchRadialProgression
             return "COMPLETA " + requiredGold + " DORATI (" +
                 gold + "/" + requiredGold + ")";
         if (ChapterOf(id) > UnlockedChapter(game, skills))
-            return "NUCLEO CAPITOLO " + ChapterOf(id);
+            return ChapterOf(id) == 2 ? NextGoal(game, skills) : "NUCLEO CAPITOLO " + ChapterOf(id);
         return "PRONTO PER L'ACQUISTO";
     }
 

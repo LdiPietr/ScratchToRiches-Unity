@@ -7,7 +7,7 @@ internal static class ScratchSkillMapNodeView
 {
     public static void Render(ScratchHoldToBuy control, ScratchSkillCatalogV2.Entry entry,
         int branch, Color branchColor, int level, bool unavailable, bool locked,
-        bool canBuy, bool completed, ScratchPurchaseStatus status, int price)
+        bool canBuy, bool completed, ScratchPurchaseStatus status, int price, string chapterBadge)
     {
         Color tint;
         switch (status)
@@ -40,7 +40,7 @@ internal static class ScratchSkillMapNodeView
         if ((branch >= 0 && branch <= 3) && entry.demoEligible && compact != null)
         {
             var stateLabel = compact.GetComponent<TMP_Text>();
-            ScratchLocalization.Set(stateLabel, "<b>" + StatusText(status) + "</b>");
+            ScratchLocalization.Set(stateLabel, "<b>" + (chapterBadge ?? StatusText(status)) + "</b>");
             stateLabel.color = StatusColor(status);
             for (int i = 0; i < entry.maxLevel; i++)
             {
@@ -51,7 +51,7 @@ internal static class ScratchSkillMapNodeView
         }
         if (smallLabel != null)
         {
-            string state = StatusText(status);
+            string state = chapterBadge ?? StatusText(status);
             if (status == ScratchPurchaseStatus.Available ||
                 status == ScratchPurchaseStatus.InsufficientCoins)
                 state += "</b></color>\n<color=#F9EFD8><b>" + price.ToString("N0") + " monete";

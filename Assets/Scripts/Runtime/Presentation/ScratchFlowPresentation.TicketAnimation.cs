@@ -7,7 +7,6 @@ using UnityEngine.UI;
 public sealed partial class ScratchFlowPresentation
 {
     private const float TicketDisplayScale = .97f;
-    private float resultCueEndsAt;
     private enum ResultAction { Choose, Repeat, Upgrades }
 
     private void HideResultActions()
@@ -38,7 +37,7 @@ public sealed partial class ScratchFlowPresentation
         resultDepartureStarted = -1f;
         if (!HasResultPopup)
         {
-            if (!game.TicketVoided) ScratchIntroAudio.GetOrCreate().Result(game.CurrentMatch.Tier,game.TicketPayout);
+            if (!game.TicketVoided) ScratchIntroAudio.GetOrCreate().Result(game.TicketPayout);
             RefreshResultActions();
         }
         ticketChooser.Refresh();
@@ -71,9 +70,7 @@ public sealed partial class ScratchFlowPresentation
             ticketCanvasGroup.alpha = 0f;
             ticketCanvasGroup.blocksRaycasts = false;
             resultOpenedAt = Time.unscaledTime;
-            float cueLength = game.TicketVoided ? 0f :
-                ScratchIntroAudio.GetOrCreate().Result(game.CurrentMatch.Tier, game.TicketPayout);
-            resultCueEndsAt = resultOpenedAt + cueLength;
+            if (!game.TicketVoided) ScratchIntroAudio.GetOrCreate().Result(game.TicketPayout);
             if (resultPopupPanel != null) resultPopupPanel.gameObject.SetActive(true);
             ApplyRewardEntrance(0f);
             RefreshResultActions();
@@ -81,8 +78,7 @@ public sealed partial class ScratchFlowPresentation
         float duration = rewardVisualRank == 0 ? .24f : .30f + .065f * (rewardVisualRank - 1);
         float entrance = Mathf.Clamp01((Time.unscaledTime - resultOpenedAt) / duration);
         ApplyRewardEntrance(entrance);
-        // The outcome is a separate beat; the continuous wallet sound follows it.
-        if (entrance >= .72f && Time.unscaledTime >= resultCueEndsAt && resultJuice != null)
+        if (entrance >= .72f && resultJuice != null)
             resultJuice.StartPopupPayout();
     }
 
