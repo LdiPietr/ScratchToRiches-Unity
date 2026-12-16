@@ -15,8 +15,8 @@ public sealed partial class ScratchAutoplayWindow
 {
     private void StartTest()
     {
-        if (ScratchTransitionQA.Busy)
-        { EditorUtility.DisplayDialog("Autoplay", "Ferma prima il test transizioni.", "OK"); return; }
+        if (ScratchGameFeelPrefs.Active)
+        { EditorUtility.DisplayDialog("Autoplay", "Ferma prima il test QA in corso.", "OK"); return; }
         autoplayMode = AutoplayMode.ProgressioneDemoCompleta;
         qaFunds = false;
         startFresh = true;

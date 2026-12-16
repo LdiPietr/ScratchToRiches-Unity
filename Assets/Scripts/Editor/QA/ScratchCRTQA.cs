@@ -39,7 +39,7 @@ internal static class ScratchCRTQA
     {
         if (EditorApplication.isPlayingOrWillChangePlaymode || ScratchGameFeelPrefs.Active ||
             ScratchAutoplayWindow.AnyTestRunning || ScratchManualTelemetry.IsRecording ||
-            ScratchTransitionQA.Busy || SceneManager.GetActiveScene().isDirty ||
+            SceneManager.GetActiveScene().isDirty ||
             SceneManager.GetActiveScene().path != "Assets/Scenes/ScratchToRiches.unity" ||
             (EditorSettings.enterPlayModeOptionsEnabled &&
             (EditorSettings.enterPlayModeOptions & EnterPlayModeOptions.DisableSceneReload) != 0))

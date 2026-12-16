@@ -8,7 +8,7 @@ using UnityEngine.SceneManagement;
 // Opens the committed scene. No scene or asset generation.
 internal static class ScratchMainMenuPrototypeBaker
 {
-    private const string ScenePath = "Assets/MainMenuPrototype/MainMenuPrototype.unity";
+    private const string ScenePath = "Assets/Scenes/MainMenuPrototype.unity";
     private const string QaKey = "Scratchaholic.MainMenuPrototype.QA";
 
     [MenuItem("Tools/Scratch to Riches/Main Menu Prototype/1 - Open saved scene")]

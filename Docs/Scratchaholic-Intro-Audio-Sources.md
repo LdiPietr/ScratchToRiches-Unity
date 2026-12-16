@@ -12,7 +12,7 @@ Tavolo Noir and Electronic Bed are original synthesized tracks for Scratchaholic
 ## Gameplay, options and finale
 - Curtain: OwlStorm, *Blanket Movement 5* (CC0), https://freesound.org/people/OwlStorm/sounds/320143/
 - CRT_Off: LukaCafuka, *Switching a CRT off* (CC0), https://freesound.org/people/LukaCafuka/sounds/751516/
-- Coin, Coin_Transfer, Titan, Pair, Triple, Poker, Five and Finale: Tuerer, *Coin Drop.wav* (CC0), https://freesound.org/people/Tuerer/sounds/521954/. The winning and finale motifs arrange and tune excerpts from the same coin recording.
+- Coin_Transfer, Titan and Finale: Tuerer, *Coin Drop.wav* (CC0), https://freesound.org/people/Tuerer/sounds/521954/. The finale motif arranges and tunes excerpts from the same coin recording.
 - Result_NoWin and Result_Refund: two distinct paper edits derived from filmfan87’s CC0 card recording above.
 - Result_ChoiceHover: trimmed filmfan87 paper brush; result choice confirmation reuses Menu_Tap.
 - Skill_Purchased is an original synthesized two-note confirmation, distinct from the interface click and wallet coin.
@@ -40,9 +40,17 @@ per gesture and blends foil and cardboard according to new material removed.
   the click during the same action; its paper motion remains audible.
 - A Jolly uses its own cue instead of the ordinary reveal. A purchased unlock
   sounds after the normal purchase confirmation, not on top of it.
-- A zero payout has no wallet coin. A refund or win sounds first; wallet coins
-  start when the displayed balance increases. Larger matches have more presence.
+- A zero payout uses the paper cue and no wallet sound.
+  A refund or win uses one continuous wallet cue as the displayed balance
+  increases, with no separate outcome stinger.
 - Titan's ready cue plays only when a charge is actually regained, not at full
   capacity. Exit does not close the game before the CRT power-off effect.
 - Verify with an isolated slot. Keep master, music and SFX controls independent;
   leave the approved Noir music and scratch friction untouched when checking UI.
+
+## Windows demo packaging checkpoint (2026-12-10)
+
+The detailed Windows build report lists 38 packed audio clips after removing
+the 11 unused gameplay clips. This inventory does not imply commercial license
+clearance. Confirm explicit per-file provenance for Blocked, Inspection, Foil_Lift
+and CRT_Settle (the older credits only refer to generic feedback edits).

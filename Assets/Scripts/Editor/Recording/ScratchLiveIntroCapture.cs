@@ -12,7 +12,7 @@ internal static class ScratchLiveIntroCapture
     private const string RunKey = "Scratchaholic.LiveIntroCapture";
     private const string MenuOnlyKey = "Scratchaholic.LiveMenuOnly";
     private static bool menuOnly;
-    private const string IntroPath = "Assets/MainMenuPrototype/MainMenuPrototype.unity";
+    private const string IntroPath = "Assets/Scenes/MainMenuPrototype.unity";
     private const string GamePath = "Assets/Scenes/ScratchToRiches.unity";
     private const BindingFlags InstancePrivate = BindingFlags.Instance | BindingFlags.NonPublic;
     private static ScratchAutoplayMovieRecorder recorder;
@@ -141,7 +141,7 @@ internal static class ScratchLiveIntroCapture
                 case 1:
                 case 2:
                 case 3:
-                    var intro = UnityEngine.Object.FindFirstObjectByType<ScratchMainMenuPrototype>();
+                    var intro = UnityEngine.Object.FindAnyObjectByType<ScratchMainMenuPrototype>();
                     if (intro == null) { Finish(false, "Missing intro controller"); return; }
                     if (stage == 1 && intro.Current == ScratchMainMenuPrototype.Phase.Power && intro.powerHint.alpha > .86f)
                     {
@@ -184,8 +184,8 @@ internal static class ScratchLiveIntroCapture
                         }
                         return;
                     }
-                    var choice = UnityEngine.Object.FindFirstObjectByType<ScratchTicketChoiceUI>();
-                    var game = UnityEngine.Object.FindFirstObjectByType<ScratchGameManager>();
+                    var choice = UnityEngine.Object.FindAnyObjectByType<ScratchTicketChoiceUI>();
+                    var game = UnityEngine.Object.FindAnyObjectByType<ScratchGameManager>();
                     if (choice == null || game == null || !choice.ChoicePanelVisible || !game.WaitingForTicketChoice) return;
                     var menu = UnityEngine.Object.FindAnyObjectByType<ScratchOptionsMenu>();
                     if (menu == null || !menu.ShowingTitle) return;
