@@ -24,10 +24,11 @@ internal static class ScratchMainMenuPrototypeBaker
     private static void BuildWindowsIntroVerification()
     {
         var scenes = System.Array.FindAll(EditorBuildSettings.scenes, scene => scene.enabled);
-        if (scenes.Length < 2 || scenes[0].path != ScenePath ||
-            !System.Array.Exists(scenes, scene => scene.path == "Assets/Scenes/ScratchToRiches.unity"))
+        int menu = System.Array.FindIndex(scenes, scene => scene.path == ScenePath);
+        int gameplay = System.Array.FindIndex(scenes, scene => scene.path == "Assets/Scenes/ScratchToRiches.unity");
+        if (menu < 0 || gameplay <= menu)
         {
-            Debug.LogError("Intro build requires the baked menu first and the gameplay scene enabled.");
+            Debug.LogError("Intro build requires the baked menu before the gameplay scene.");
             return;
         }
         var folder = Path.Combine(Path.GetTempPath(), "ScratchaholicIntroQA", System.DateTime.Now.ToString("yyyyMMdd_HHmmss"));

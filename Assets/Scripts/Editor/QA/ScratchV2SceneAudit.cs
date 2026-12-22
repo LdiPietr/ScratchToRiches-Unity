@@ -219,10 +219,12 @@ public static class ScratchV2SceneAudit
               "C06 is player-selected right-click inspection, not five random previews", ref errors);
         Check(ScratchSkillCatalogV2.Find("G08")?.prerequisites == "G07:1;G05:1;C05:1",
               "G08 Titan is a late-game skill only after Golden ticket", ref errors);
-        Check(ScratchGameManager.FinalChallengeComplete(8, 3800, true) &&
-              !ScratchGameManager.FinalChallengeComplete(7, 3800, true) &&
-              !ScratchGameManager.FinalChallengeComplete(8, 3799, true) &&
-              !ScratchGameManager.FinalChallengeComplete(8, 3800, false),
+        Check(ScratchGameManager.FinalChallengeComplete(8, 15000, true) &&
+              ScratchGameManager.FinalChallengeComplete(8, 15001, true) &&
+              !ScratchGameManager.FinalChallengeComplete(8, 8000, true) &&
+              !ScratchGameManager.FinalChallengeComplete(7, 15000, true) &&
+              !ScratchGameManager.FinalChallengeComplete(8, 14999, true) &&
+              !ScratchGameManager.FinalChallengeComplete(8, 15000, false),
               "earned-performance finale requires tickets, payout, and power", ref errors);
 
         ScratchSkillTreeUI tree = manager.GetComponent<ScratchSkillTreeUI>();

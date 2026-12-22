@@ -56,7 +56,7 @@ internal static class ScratchSlotIntegrationQA
         three.Data.powers.jollyActivations=1;
         three.Data.finale.phase=SavedFinalePhase.InProgress;
         three.Data.finale.goldCompleted=7;
-        three.Data.finale.goldPayout=3800;
+        three.Data.finale.goldPayout=15000;
         var ready=tempStore.Commit(three,three.Data,SaveCheckpoint.SkillPurchase);
         ready.Data.economy.balance-=25;
         ready.Data.pendingTicket=ScratchSaveStore.NewTicket(SavedTicketKind.Dorato,25,true);

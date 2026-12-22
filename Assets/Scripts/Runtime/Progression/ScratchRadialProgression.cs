@@ -122,7 +122,7 @@ public static class ScratchRadialProgression
                     foreach (string id in new[] { "G08", "F02", "C06", "F03", "F04" })
                         if (ScratchSkillCatalogV2.Find(id) != null && skills.GetLevel(id) == 0)
                             return "PER " + id + ": " + SkillGoal(id, game, skills);
-                    return "FINALE: 8 DORATI, 3800 MONETE E POTERE ATTIVATO";
+                    return "FINALE: 8 DORATI, 15.000 MONETE E POTERE ATTIVATO";
                 }
                 return skills.GetLevel("C07") == 0
                     ? "SBLOCCA DIAMANTE" : "COMPLETA 6 DIAMANTI";

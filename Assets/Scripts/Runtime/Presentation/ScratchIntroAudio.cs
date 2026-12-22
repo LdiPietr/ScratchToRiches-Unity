@@ -11,7 +11,7 @@ public sealed partial class ScratchIntroAudio : MonoBehaviour
     private AudioClip[] steps;
     private AudioClip powerSwitch, boot, settle, channel, ticket;
     private float ambienceTarget, ambienceLevel, musicFade;
-    private bool musicStarted;
+    private bool musicRequested, musicStarted;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetInstance() => instance = null;
@@ -56,7 +56,6 @@ public sealed partial class ScratchIntroAudio : MonoBehaviour
         menuTap = MenuClip("Menu_Tap");
         menuWarning = MenuClip("Menu_Warning");
         ambience.clip = Clip("Electronic_Bed");
-        music.clip = Clip("Tavolo_Noir");
         PrepareTicketMusic();
         steps = new[] { Clip("Carpet_Approach_01"), Clip("Carpet_Approach_02"),
             Clip("Carpet_Approach_03"), Clip("Carpet_Approach_04") };
@@ -93,8 +92,8 @@ public sealed partial class ScratchIntroAudio : MonoBehaviour
 
     internal void BeginIntro()
     {
-        StopMusicLayers();
-        musicStarted = false;
+        StopTicketMusic();
+        musicRequested = musicStarted = false;
         poweringOff = false;
         musicFade = 0f;
         sfx.Stop();
@@ -141,11 +140,9 @@ public sealed partial class ScratchIntroAudio : MonoBehaviour
     internal void EnsureTableMusic()
     {
         ambienceTarget = 0f;
-        if (musicStarted || music.clip == null) return;
-        musicStarted = true;
-        musicFade = 0f;
-        ApplyVolumes();
-        StartMusicLayers();
+        if (musicStarted) return;
+        musicRequested = true;
+        TryStartTicketMusic();
     }
 
     private void Play(AudioClip clip, float gain = 1f)
@@ -155,6 +152,7 @@ public sealed partial class ScratchIntroAudio : MonoBehaviour
 
     private void Update()
     {
+        if (musicRequested && !musicStarted) TryStartTicketMusic();
         var previousAmbience = ambienceLevel;
         var previousFade = musicFade;
         float delta = Time.unscaledDeltaTime;
@@ -173,7 +171,6 @@ public sealed partial class ScratchIntroAudio : MonoBehaviour
         deleteHold.volume = .60f * ScratchOptionsMenu.SfxGain;
         ApplyFoilGain();
         ambience.volume = ambienceLevel * ScratchOptionsMenu.SfxGain;
-        music.volume = .65f * musicFade * ScratchOptionsMenu.MusicGain;
-        ApplyTicketMusicVolumes(music.volume);
+        ApplyTicketMusicVolume(musicFade * ScratchOptionsMenu.MusicGain);
     }
 }

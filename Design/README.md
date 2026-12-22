@@ -72,7 +72,7 @@ L'evoluzione avviene solo con biglietti realmente completati, non con timer.
   F03 dopo 14, F04 dopo 17; il giocatore ottiene e prova nuovi poteri
   lungo la fase Dorato, non in un unico acquisto multiplo.
 - Finale dopo entrambi G08 e F04: **8 nuovi Dorati completati**, almeno
-  **3.800 monete** vinte in questi biglietti e almeno un potere finale
+  **15.000 monete** vinte in questi biglietti e almeno un potere finale
   attivato davvero; il Jolly è visibile e garantito sui primi 8 Dorati
   dopo F04, ma conta solo se il giocatore lo gratta.
 - Nessun timer imposto, nessuna vincita preconfezionata e nessuna

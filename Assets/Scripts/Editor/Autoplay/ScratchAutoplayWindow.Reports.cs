@@ -221,7 +221,7 @@ public sealed partial class ScratchAutoplayWindow
                   "Dorati finali: " + (game != null ? game.DemoFinalGoldTickets : 0) +
                       "/" + (game != null ? game.DemoFinalGoldMinTickets : 8) + " minimo\n" +
                   "Incassi Dorati finali: " + (game != null ? game.DemoFinalGoldPayout : 0) +
-                      "/" + (game != null ? game.DemoFinalGoldPayoutTarget : 3800) + "\n" +
+                      "/" + (game != null ? game.DemoFinalGoldPayoutTarget : 15000) + "\n" +
                   "Potere finale attivato: " + (game != null && game.DemoFinalPowerActivated) + "\n" +
                   "Ispezioni C06: " + qaC06Inspections + "\n" +
                   "Gestualita' Titanico G08: " + qaTitanActivations + "\n" +

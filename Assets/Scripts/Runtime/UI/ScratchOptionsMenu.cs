@@ -62,6 +62,7 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
         "MAIN MENU","EXIT","CONTINUE","OPTIONS","EXIT","EXIT THE GAME?",
         "CANCEL","EXIT"
     };
+    private Vector2Int nativeResolution;
     private int resolution, crtIndex, language;
     private bool fullscreen, atTitle, closing, ownsPause, waitingAtStartup;
     private float oldTimeScale = 1f;
@@ -72,7 +73,7 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
     public static float SfxGain { get; private set; } = 1f;
     public static bool IsOpen { get; private set; }
     public static bool EnglishSelected { get; private set; }
-    public static string StartupPrompt => Read("Language",0)==1 ? "PRESS ANY KEY" : "PREMI UN TASTO";
+    public static string StartupPrompt => ScratchLocalization.StartupUsesEnglish ? "PRESS ANY KEY" : "PREMI UN TASTO";
     public static event System.Action LanguageChanged;
     public static event System.Action AudioSettingsChanged;
     private static bool startupTitleRequested;
@@ -178,9 +179,17 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
         titleExitButton.onClick.AddListener(()=>BeginScratch(animatedExitFoil,AskExit));
         cancelExitButton.onClick.AddListener(DismissConfirmation);
         confirmExitButton.onClick.AddListener(ConfirmDialog);
-        resolution=Mathf.Clamp(Read("ResolutionIndex",NearestResolution()),0,Resolutions.Length-1);
+        Resolution detected=Screen.currentResolution;
+        nativeResolution=ResolveNativeResolution(detected.width,detected.height);
+#if UNITY_STANDALONE && !UNITY_EDITOR
+        // Do not reapply an earlier session's smaller mode after the native fullscreen boot.
+        resolution=NativeResolutionIndex(nativeResolution);
+        fullscreen=Screen.fullScreen;
+#else
+        resolution=ResolveStartupResolutionIndex(Read("ResolutionIndex",-1),nativeResolution);
         fullscreen=Read("Fullscreen",Screen.fullScreen?1:0)!=0;
-        language=Mathf.Clamp(Read("Language",0),0,1);
+#endif
+        language=ScratchLocalization.StartupUsesEnglish?1:0;
         EnglishSelected=language==1;
         for(int i=0;i<volume.Length;i++)
         {
@@ -211,7 +220,9 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
     }
     private void Start()
     {
+#if !UNITY_STANDALONE || UNITY_EDITOR
         if (!IsQA && Read("DisplayConfigured",0)!=0) ApplyDisplay();
+#endif
         ApplyGameLanguage();
         Refresh();
         if (startupTitleRequested || UseSlots)
@@ -316,13 +327,24 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
         if (startupSignalVeil != null) startupSignalVeil.gameObject.SetActive(false);
     }
 
-    private int NearestResolution()
+    internal static Vector2Int ResolveNativeResolution(int width,int height) =>
+        width>0&&height>0 ? new Vector2Int(width,height) : new Vector2Int(1920,1080);
+
+    private static int NativeResolutionIndex(Vector2Int native)
     {
-        int best=0;
-        for(int i=1;i<Resolutions.Length;i++)
-            if(Mathf.Abs(Resolutions[i].x-Screen.width)<Mathf.Abs(Resolutions[best].x-Screen.width)) best=i;
-        return best;
+        for(int i=0;i<Resolutions.Length;i++)
+            if(Resolutions[i]==native) return i;
+        return Resolutions.Length;
     }
+
+    private static int ResolveStartupResolutionIndex(int saved,Vector2Int native) =>
+        saved>=0 && saved<Resolutions.Length ? saved : NativeResolutionIndex(native);
+
+    private int ResolutionCount => Resolutions.Length+(NativeResolutionIndex(nativeResolution)==Resolutions.Length?1:0);
+    private Vector2Int SelectedResolution =>
+        resolution==Resolutions.Length ? nativeResolution : Resolutions[resolution];
+
+
     private void Update()
     {
         if (IsOpen && !closing && !channelBusy && startupBackdropMatch == null && Input.GetKeyDown(KeyCode.Escape)) Back();
@@ -686,7 +708,8 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
         switch(row)
         {
             case 0:
-                resolution=(resolution+direction+Resolutions.Length)%Resolutions.Length;
+                int count=ResolutionCount;
+                resolution=(resolution+direction+count)%count;
                 Write("ResolutionIndex",resolution); Write("DisplayConfigured",1); ApplyDisplay(); break;
             case 1:
                 crtIndex=NearestCRT();
@@ -714,7 +737,7 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
     {
         if(IsQA) return;
 #if !UNITY_EDITOR && !UNITY_WEBGL
-        var r=Resolutions[resolution];
+        var r=SelectedResolution;
         Screen.SetResolution(r.x,r.y,fullscreen?FullScreenMode.FullScreenWindow:FullScreenMode.Windowed);
 #elif UNITY_WEBGL && !UNITY_EDITOR
         Screen.fullScreen=fullscreen;
@@ -784,7 +807,7 @@ public sealed class ScratchOptionsMenu : MonoBehaviour
             labels[16].text=en ? "REPLACE THE SAVED\nGAME?" : "SOSTITUIRE LA PARTITA\nSALVATA?";
             labels[18].text=en ? "NEW GAME" : "NUOVA PARTITA";
         }
-        var r=Resolutions[resolution];
+        var r=SelectedResolution;
         values[0].text=r.x+" x "+r.y;
         crtIndex=NearestCRT();
         values[1].text=CRTLevels[crtIndex]==crt.StrengthPercent?(crtIndex==0?"OFF":crtIndex==1?"SOFT":"RETRO"):crt.StrengthPercent+"%";

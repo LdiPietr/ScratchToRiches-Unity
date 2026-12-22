@@ -84,7 +84,7 @@ def check_static():
         owned[sid] = owned.get(sid, 0) + 1
         check(owned[sid] <= skill["maxLevel"], "Autoplay exceeds maximum level: " + sid)
     for source, tokens in {
-        "ScratchGameManager.cs": ["FinalGoldPayoutTarget = 3800", "FinalGoldMinTickets = 8",
+        "ScratchGameManager.cs": ["FinalGoldPayoutTarget = 15000", "FinalGoldMinTickets = 8",
                                   "PickLimitFromPerk(", "TryInspectCell(ScratchCell cell)"],
         "ScratchSkillTree.cs": ["ScratchPurchasePolicy.Evaluate(", "SkillEffectEngine.Evaluate("],
         "ScratchEconomyManager.cs": ["ScratchRewardPolicy.Calculate("],
@@ -152,7 +152,7 @@ def check_unity_logs(summary_path, checks_path, tickets_path, progression_path, 
     check(20 * 60 <= number("Durata reale (s)") <= 25 * 60,
           "Duration outside 20-25 minute demo target")
     check(number("Dorati finali") >= 8, "Insufficient final Gold tickets")
-    check(number("Incassi Dorati finali") >= 3800, "Final earnings below 3800")
+    check(number("Incassi Dorati finali") >= 15000, "Final earnings below 15000")
     check(field("Potere finale attivato") == "True", "Final power not activated")
     check(number("Ispezioni C06") > 0, "C06 was not exercised")
     check(number("Gestualita' Titanico G08") > 0, "G08 was not exercised")

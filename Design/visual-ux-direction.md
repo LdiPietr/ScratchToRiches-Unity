@@ -113,7 +113,7 @@ presentazione:
 1. L'ultimo ticket viene completato e il premio e' visibile.
 2. Si apre una schermata chiaramente distinta `DEMO COMPLETATA`.
 3. Riepilogo di cosa e' stato ottenuto: ticket, abilita' e ultima prova
-   dei 8 Dorati / 3.800 monete / potere.
+   dei 8 Dorati / 15.000 monete / potere.
 4. L'albero completo resta *visibile* come teaser, ma gli upgrade futuri
    rimangono non acquistabili nella demo.
 5. Il video playtest deve registrare alcuni secondi della schermata finale

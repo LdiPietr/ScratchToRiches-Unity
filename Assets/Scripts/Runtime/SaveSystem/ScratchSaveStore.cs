@@ -47,8 +47,67 @@ namespace Scratchaholic.Saves
             // Web persistence needs explicit browser synchronization and separate QA.
             if (Application.platform == RuntimePlatform.WebGLPlayer)
                 throw new PlatformNotSupportedException("The desktop save backend is not validated for WebGL.");
-            return new ScratchSaveStore(Path.Combine(Application.persistentDataPath, "ScratchaholicSaves"));
+            string rootPath = Path.Combine(Application.persistentDataPath, "ScratchaholicSaves");
+#if UNITY_STANDALONE_WIN || UNITY_EDITOR_WIN
+            DirectoryInfo company = Directory.GetParent(Application.persistentDataPath);
+            if (company != null && company.Parent != null &&
+                string.Equals(company.Name, "ludipi", StringComparison.OrdinalIgnoreCase))
+            {
+                string legacy = Path.Combine(company.Parent.FullName, "DefaultCompany",
+                    "ScratchToRiches_Unity", "ScratchaholicSaves");
+                try
+                {
+                    CopyPreviousCompanySlots(legacy, rootPath);
+                }
+                catch (Exception error) when (error is IOException || error is UnauthorizedAccessException)
+                {
+                    // A read-only or interrupted copy must not hide an existing game.
+                    if (!Directory.Exists(rootPath) && Directory.Exists(legacy))
+                    {
+                        Debug.LogWarning("Scratchaholic: using the original save folder because migration failed.");
+                        return new ScratchSaveStore(legacy);
+                    }
+                }
+            }
+#endif
+            return new ScratchSaveStore(rootPath);
         }
+
+
+#if UNITY_STANDALONE_WIN || UNITY_EDITOR_WIN
+        // Publish only a complete copy. Never merge with or overwrite a newer slot store.
+        private static void CopyPreviousCompanySlots(string legacy, string destination)
+        {
+            if (Directory.Exists(destination) || !Directory.Exists(legacy)) return;
+
+            var names = new List<string> { "legacy-imported" };
+            for (int slot = 1; slot <= SlotCount; slot++)
+                foreach (string suffix in new[] { ".json", ".bak", ".deleted" })
+                    names.Add("slot-" + slot + suffix);
+
+            names.RemoveAll(name => !File.Exists(Path.Combine(legacy, name)));
+            if (names.Count == 0) return;
+
+            string stage = destination + ".migration-" + Guid.NewGuid().ToString("N");
+            Directory.CreateDirectory(stage);
+            try
+            {
+                foreach (string name in names)
+                    File.Copy(Path.Combine(legacy, name), Path.Combine(stage, name));
+                Directory.Move(stage, destination);
+            }
+            finally
+            {
+                if (Directory.Exists(stage))
+                {
+                    foreach (string name in names) BestEffortDelete(Path.Combine(stage, name));
+                    try { Directory.Delete(stage); }
+                    catch (IOException) { }
+                    catch (UnauthorizedAccessException) { }
+                }
+            }
+        }
+#endif
 
         public ScratchSaveSlot[] ListSlots()
         {

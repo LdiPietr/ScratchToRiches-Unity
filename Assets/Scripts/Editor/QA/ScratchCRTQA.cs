@@ -99,7 +99,7 @@ internal static class ScratchCRTQA
         var camera = crt.GetComponent<Camera>();
         var canvas = game != null ? game.GetComponentInParent<Canvas>() : null;
         var material = crt.CRTMaterial;
-        Check("DEFAULT", crt.StrengthPercent == 82, crt.StrengthPercent.ToString());
+        Check("DEFAULT", crt.StrengthPercent == 50, crt.StrengthPercent.ToString());
         Check("FULLSCREEN_CAMERA", camera != null && camera.rect == new Rect(0,0,1,1));
         Check("NO_INPUT_CAPTURE", crt.GetComponent<GraphicRaycaster>() == null && crt.GetComponentInChildren<Image>() == null);
         Check("CANVAS_CAPTURE", canvas != null && canvas.renderMode == RenderMode.ScreenSpaceCamera && canvas.worldCamera == camera);
@@ -117,7 +117,7 @@ internal static class ScratchCRTQA
         crt.enabled = false; crt.enabled = true;
         Check("PREFERENCE_RELOAD", crt.StrengthPercent == 37);
         crt.ResetToDefault();
-        Check("RESET_DEFAULT", crt.StrengthPercent == 82);
+        Check("RESET_DEFAULT", crt.StrengthPercent == 50);
         Check("V9_FINE_DETAIL_CONFIG", material.HasProperty("_FineDetail") && material.GetFloat("_FineDetail") >= .90f);
         Check("V9_SCANLINE_CONFIG", material.GetFloat("_Scanlines") >= .43f && material.GetFloat("_LinePitch") >= 5f);
         Check("V9_BLOOM_HEADROOM_CONFIG", material.GetFloat("_Bloom") <= .13f && material.GetFloat("_Brightness") <= .23f);

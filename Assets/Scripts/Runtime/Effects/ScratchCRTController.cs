@@ -7,14 +7,14 @@ using UnityEngine;
 [RequireComponent(typeof(Camera))]
 public sealed class ScratchCRTController : MonoBehaviour
 {
-    private const string PreferenceKey = "STR_Options_CRTStrengthPercent";
+    private const string PreferenceKey = "STR_Options_CRTStrengthPercentV2";
     private static readonly int StrengthId = Shader.PropertyToID("_ScratchCRTStrength");
     private static readonly int OverrideId = Shader.PropertyToID("_ScratchCRTOverride");
     [SerializeField] private Material crtMaterial;
     public Material CRTMaterial => crtMaterial;
     public bool SuppressForMainMenu { get; set; }
     public bool EffectActive => !SuppressForMainMenu && isActiveAndEnabled && strengthPercent > 0 && crtMaterial != null && crtMaterial.shader.isSupported;
-    [SerializeField, Range(0, 100)] private int defaultStrengthPercent = 82;
+    [SerializeField, Range(0, 100)] private int defaultStrengthPercent = 50;
     [SerializeField, Range(1, 25)] private int keyboardStepPercent = 10;
     private int strengthPercent;
 

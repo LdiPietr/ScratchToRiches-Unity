@@ -178,7 +178,7 @@ public static partial class ScratchLocalization
         new[]{"Sblocca il biglietto Fortunato","Unlock the FORTUNATO ticket"},
         new[]{"SBLOCCA DIAMANTE","UNLOCK DIAMANTE"},
         new[]{"Raggiungi il capitolo","Reach chapter"},
-        new[]{"FINALE: 8 DORATI, 3800 MONETE E POTERE ATTIVATO","FINALE: 8 DORATO TICKETS, 3800 COINS AND POWER ACTIVATED"},
+        new[]{"FINALE: 8 DORATI, 15.000 MONETE E POTERE ATTIVATO","FINALE: 8 DORATO TICKETS, 15,000 COINS AND POWER ACTIVATED"},
         new[]{"Potere finale:","Final power:"},
         new[]{"da attivare","not yet activated"},
         new[]{"attivato","activated"},

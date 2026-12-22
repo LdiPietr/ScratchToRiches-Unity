@@ -1,47 +1,59 @@
-using System;
 using UnityEngine;
 
 public sealed partial class ScratchIntroAudio
 {
-    // Tavolo Noir is eight 4/4 bars at 96 BPM. All layers share its 20 s loop.
-    private const double BarSeconds = 2.5;
-    private const double StartLead = .15;
-    private AudioSource musicBass, musicPiano;
-    private double musicOrigin, arrangementAt = double.PositiveInfinity;
+    private const float FadeOutSeconds = .45f;
+    private const float FadeInSeconds = .22f;
+    private AudioClip[] ticketTracks;
     private int requestedArrangement, currentArrangement;
-    private float bassBlend, pianoBlend;
+    private float arrangementFade = 1f;
 
     private void PrepareTicketMusic()
     {
-        musicBass = MakeSource(true);
-        musicPiano = MakeSource(true);
-        musicBass.clip = AlignedMusicLayer("Tavolo_Noir_Fortunato");
-        musicPiano.clip = AlignedMusicLayer("Tavolo_Noir_Dorato");
+        ticketTracks = new[] { Clip("Noir_Classico"), Clip("Noir_Fortunato"), Clip("Noir_Dorato") };
+        music.clip = ticketTracks[0];
     }
 
-    private AudioClip AlignedMusicLayer(string name)
+    private static bool IsUnavailable(AudioClip clip) => clip == null || clip.loadState == AudioDataLoadState.Failed;
+    private static bool IsReady(AudioClip clip) => clip != null && clip.loadState == AudioDataLoadState.Loaded;
+
+    private void TryStartTicketMusic()
     {
-        var clip = Clip(name);
-        return clip != null && music.clip != null && clip.samples == music.clip.samples &&
-            clip.frequency == music.clip.frequency ? clip : null;
+        AudioClip requested = ticketTracks[requestedArrangement];
+        if (IsUnavailable(requested))
+        {
+            Debug.LogWarning($"Scratchaholic: soundtrack for tier {requestedArrangement} is unavailable.", this);
+            requestedArrangement = 0;
+            requested = ticketTracks[0];
+            if (IsUnavailable(requested))
+            {
+                musicRequested = false;
+                return;
+            }
+        }
+        // The browser decodes asynchronously; keep the intro silent until the track is ready.
+        if (!IsReady(requested)) return;
+        currentArrangement = requestedArrangement;
+        musicStarted = true;
+        musicFade = 0f;
+        arrangementFade = 1f;
+        PlayTicketTrack(requested);
     }
 
-    private void StartMusicLayers()
+    private void PlayTicketTrack(AudioClip clip)
     {
-        musicOrigin = AudioSettings.dspTime + StartLead;
-        music.PlayScheduled(musicOrigin);
-        if (musicBass.clip != null) musicBass.PlayScheduled(musicOrigin);
-        if (musicPiano.clip != null) musicPiano.PlayScheduled(musicOrigin);
+        // One source: never play two unrelated tunes together, even during transitions.
+        music.Stop();
+        music.volume = 0f;
+        music.clip = clip;
+        music.Play();
     }
 
-    private void StopMusicLayers()
+    private void StopTicketMusic()
     {
         music.Stop();
-        musicBass.Stop();
-        musicPiano.Stop();
         requestedArrangement = currentArrangement = 0;
-        arrangementAt = double.PositiveInfinity;
-        bassBlend = pianoBlend = 0f;
+        arrangementFade = 1f;
     }
 
     private static int TicketArrangement(ScratchGameManager.TicketKind kind) =>
@@ -51,46 +63,41 @@ public sealed partial class ScratchIntroAudio
     internal void OnTicketMusicStarted(ScratchGameManager.TicketKind kind)
     {
         int arrangement = TicketArrangement(kind);
-        if (arrangement > requestedArrangement) RequestArrangement(arrangement);
+        if (arrangement > requestedArrangement) requestedArrangement = arrangement;
     }
 
-    // New slots start on Classico; old slots recover the highest tier actually played
-    // using existing counters. A currently pending ticket reports through BeginTicket.
+    // Keep the highest tier played in this run; a new slot starts on Classico.
     internal void RestoreTicketMusic(bool playedGold, bool playedFortunato) =>
-        RequestArrangement(playedGold ? 2 : playedFortunato ? 1 : 0);
-
-    private void RequestArrangement(int arrangement)
-    {
-        if (arrangement == requestedArrangement) return;
-        requestedArrangement = arrangement;
-        if (!musicStarted)
-        {
-            currentArrangement = arrangement;
-            bassBlend = arrangement >= 1 ? 1f : 0f;
-            pianoBlend = arrangement >= 2 ? 1f : 0f;
-            return;
-        }
-        double elapsed = AudioSettings.dspTime - musicOrigin;
-        arrangementAt = musicOrigin + Math.Max(0, Math.Floor(elapsed / BarSeconds) + 1) * BarSeconds;
-    }
+        requestedArrangement = playedGold ? 2 : playedFortunato ? 1 : 0;
 
     private bool TickTicketMusic(float delta)
     {
         if (!musicStarted) return false;
-        if (AudioSettings.dspTime >= arrangementAt)
+        float previousFade = arrangementFade;
+        if (currentArrangement != requestedArrangement)
         {
-            currentArrangement = requestedArrangement;
-            arrangementAt = double.PositiveInfinity;
+            AudioClip next = ticketTracks[requestedArrangement];
+            if (IsUnavailable(next))
+            {
+                Debug.LogWarning($"Scratchaholic: soundtrack for tier {requestedArrangement} is unavailable.", this);
+                requestedArrangement = currentArrangement;
+            }
+            else if (IsReady(next))
+            {
+                arrangementFade = Mathf.MoveTowards(arrangementFade, 0f, delta / FadeOutSeconds);
+                if (arrangementFade == 0f)
+                {
+                    currentArrangement = requestedArrangement;
+                    PlayTicketTrack(next);
+                    return true;
+                }
+                return previousFade != arrangementFade;
+            }
         }
-        float previousBass = bassBlend, previousPiano = pianoBlend;
-        bassBlend = Mathf.MoveTowards(bassBlend, currentArrangement >= 1 ? 1f : 0f, delta * 6f);
-        pianoBlend = Mathf.MoveTowards(pianoBlend, currentArrangement >= 2 ? 1f : 0f, delta * 6f);
-        return previousBass != bassBlend || previousPiano != pianoBlend;
+        arrangementFade = Mathf.MoveTowards(arrangementFade, 1f, delta / FadeInSeconds);
+        return previousFade != arrangementFade;
     }
 
-    private void ApplyTicketMusicVolumes(float gain)
-    {
-        musicBass.volume = gain * bassBlend;
-        musicPiano.volume = gain * pianoBlend;
-    }
+    private void ApplyTicketMusicVolume(float gain) =>
+        music.volume = .65f * gain * Mathf.SmoothStep(0f, 1f, arrangementFade);
 }

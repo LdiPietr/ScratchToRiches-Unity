@@ -44801,7 +44801,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   crtMaterial: {fileID: 2100000, guid: f8ab954cce8c41dba9f17195a7d6a402, type: 2}
-  defaultStrengthPercent: 82
+  defaultStrengthPercent: 50
   keyboardStepPercent: 10
 --- !u!114 &9100000000
 MonoBehaviour:

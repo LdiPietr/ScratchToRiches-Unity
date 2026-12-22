@@ -3,7 +3,7 @@ Carpet: Yuval, footsteps rug, https://freesound.org/people/Yuval/sounds/205731/
 Switch and boot: LukaCafuka, Switching a CRT on (2), https://freesound.org/people/LukaCafuka/sounds/751517/
 Channel: LukaCafuka, CRT channel tuning, https://freesound.org/people/LukaCafuka/sounds/799539/
 Card: filmfan87, card placed on table.wav, https://freesound.org/people/filmfan87/sounds/108395/
-Tavolo Noir and Electronic Bed are original synthesized tracks for Scratchaholic.
+Electronic Bed is the original synthesized intro ambience for Scratchaholic.
 ## Menu and first scratch
 - Menu_Foil and Play_Foil: Henaway, *Scratching Paper* (actual scratch card), CC0: https://freesound.org/people/Henaway/sounds/127979/
 - Menu_Tear and Menu_DeleteHold: RealSquink, *Paper Tear*, CC0: https://freesound.org/people/RealSquink/sounds/787409/. Hold uses a reversed, filtered edit and stops on release.
@@ -54,3 +54,16 @@ The detailed Windows build report lists 38 packed audio clips after removing
 the 11 unused gameplay clips. This inventory does not imply commercial license
 clearance. Confirm explicit per-file provenance for Blocked, Inspection, Foil_Lift
 and CRT_Settle (the older credits only refer to generic feedback edits).
+
+## Gameplay soundtrack
+
+Scratchaholic! - Gameplay soundtrack
+Classico: "I Knew a Guy" - Kevin MacLeod (incompetech.com)
+https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100199
+Fortunato: "Backbay Lounge" - Kevin MacLeod (incompetech.com)
+https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1700068
+Dorato: "Opportunity Walks" - Kevin MacLeod (incompetech.com)
+https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100123
+All three are licensed under Creative Commons Attribution 4.0 International.
+https://creativecommons.org/licenses/by/4.0/
+Edits: playback levels matched, short fades added, Fortunato and Dorato leading silence trimmed, files transcoded.

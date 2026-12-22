@@ -45,7 +45,7 @@ public sealed partial class ScratchGameManager : MonoBehaviour
     private const string DemoRuleVersionKey = "STR_GDDV2_FinalRuleVersion";
     private const int DemoRuleVersion = 3;
     private const int FinalGoldMinTickets = 8;
-    private const int FinalGoldPayoutTarget = 3800;
+    private const int FinalGoldPayoutTarget = 15000;
     private bool demoCapstoneActive;
     private bool demoFinished;
     private int demoGoldCompleted;
