@@ -5,9 +5,8 @@ using UnityEngine;
 public sealed partial class ScratchIntroAudio
 {
     private AudioClip cloth, powerOff, coinTransfer, foilLift, inspection, titanHit, blocked, finale;
-    private AudioClip resultNoWin, resultRefund, resultChoiceHover, skillPurchased, titanReady, jollyReveal, milestoneUnlock;
+    private AudioClip resultNoWin, resultChoiceHover, skillPurchased, titanReady, jollyReveal, milestoneUnlock;
     private float lastChoiceHover = float.NegativeInfinity;
-    private AudioClip[] winMotifs;
     private AudioSource foilSource, paperSource, coinTransferSource;
     private bool poweringOff, foilGestureActive;
     private AudioClip coinContact, dryFoil;
@@ -50,13 +49,12 @@ public sealed partial class ScratchIntroAudio
         coinContact = GameClip("Scratch_Contact"); dryFoil = GameClip("Scratch_BedPaper");
         coatedFoil = new[] { GameClip("Scratch_Bed1"), GameClip("Scratch_Bed2"), GameClip("Scratch_Bed3"), GameClip("Scratch_Bed4") };
         titanHit = GameClip("Titan"); blocked = GameClip("Blocked"); finale = GameClip("Finale");
-        resultNoWin = GameClip("Result_NoWin"); resultRefund = GameClip("Result_Refund");
+        resultNoWin = GameClip("Result_NoWin");
         resultChoiceHover = GameClip("Result_ChoiceHover");
         skillPurchased = GameClip("Skill_Purchased");
         titanReady = GameClip("Titan_Ready");
         jollyReveal = GameClip("Jolly_Reveal");
         milestoneUnlock = GameClip("Milestone_Unlock");
-        winMotifs = new[] { GameClip("Pair"), GameClip("Triple"), GameClip("Poker"), GameClip("Five") };
     }
 
     private void ApplyFoilGain()
@@ -159,19 +157,10 @@ public sealed partial class ScratchIntroAudio
     }
     internal void Finale() => Play(finale,.82f);
 
-    private AudioClip ResultCue(ScratchSymbolManager.MatchTier tier, int payout)
+    internal void Result(int payout)
     {
-        if (payout <= 0) return resultNoWin;
-        int rank = (int)tier;
-        if (rank == 0) return resultRefund;
-        return rank > 0 && rank <= winMotifs.Length ? winMotifs[rank - 1] : null;
-    }
-
-    internal void Result(ScratchSymbolManager.MatchTier tier, int payout)
-    {
-        float gain = payout <= 0 ? .35f : tier == ScratchSymbolManager.MatchTier.None ? .36f :
-            Mathf.Min(1f, .86f + .035f * (int)tier);
-        Play(ResultCue(tier, payout), gain);
+        // Positive outcomes are heard only when the payout enters the wallet.
+        if (payout <= 0) Play(resultNoWin, .35f);
     }
 
     internal void ChoiceHover()

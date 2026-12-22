@@ -200,7 +200,11 @@ public sealed partial class ScratchSkillTreeUI : MonoBehaviour
 
     // Compatibility APIs for legacy editor tools; no page or tab changes.
     public int BranchIndex => branchIndex;
-    public void OpenOverview() => GoToCore();
+    public void OpenOverview()
+    {
+        GoToCore();
+        Refresh(); // Repaint the authored cards from the current save and chapter on entry.
+    }
     public void SelectBranch(int branch) => branchIndex = Mathf.Clamp(branch, 0, 4);
 
     public void SelectSlot(int slot)

@@ -37,13 +37,16 @@ public sealed partial class ScratchSkillTreeUI
                 int branch = BranchOf(entry.id);
                 int level = skills.GetLevel(entry.id);
                 bool unavailable = ScratchSkillTree.DemoEdition && !entry.demoEligible;
-                bool locked = !ScratchRadialProgression.Available(entry.id, game, skills) ||
-                    !skills.RequirementsMet(entry.id);
-                bool canBuy = purchasableIds.Contains(entry.id);
+                var status = skills.GetPurchaseStatus(entry.id);
+                bool locked = status == ScratchPurchaseStatus.MilestoneLocked ||
+                    status == ScratchPurchaseStatus.PrerequisiteLocked;
+                bool canBuy = status == ScratchPurchaseStatus.Available;
+                string chapterBadge = status == ScratchPurchaseStatus.MilestoneLocked &&
+                    entry.chapter > chapter ? "CAPITOLO " + entry.chapter : null;
                 bool completed = level >= entry.maxLevel;
                 ScratchSkillMapNodeView.Render(control, entry, branch, BranchColors[branch],
                     level, unavailable, locked, canBuy, completed,
-                    skills.GetPurchaseStatus(entry.id), skills.GetPrice(entry.id));
+                    status, skills.GetPrice(entry.id), chapterBadge);
             }
         }
         if (navigation != null)

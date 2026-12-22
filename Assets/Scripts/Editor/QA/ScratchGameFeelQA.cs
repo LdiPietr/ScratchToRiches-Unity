@@ -62,7 +62,7 @@ internal static partial class ScratchGameFeelQA
 
     private static void Launch(bool treeMode)
     {
-        if (EditorApplication.isPlayingOrWillChangePlaymode || ScratchTransitionQA.Busy ||
+        if (EditorApplication.isPlayingOrWillChangePlaymode || ScratchGameFeelPrefs.Active ||
             ScratchAutoplayWindow.AnyTestRunning || ScratchManualTelemetry.IsRecording)
         { EditorUtility.DisplayDialog("Ticket Selection QA", "Esci dal Play Mode e ferma gli altri test.", "OK"); return; }
         Scene scene = SceneManager.GetActiveScene();

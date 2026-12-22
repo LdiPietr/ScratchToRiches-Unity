@@ -34,16 +34,28 @@ public static partial class ScratchLocalization
         {
             if(!initialized)
             {
-#if UNITY_EDITOR
-                english=ScratchGameFeelPrefs.GetInt("STR_Options_Language",0)==1;
-#else
-                english=PlayerPrefs.GetInt("STR_Options_Language",0)==1;
-#endif
+                english=StartupUsesEnglish;
                 initialized=true;
             }
             return english;
         }
     }
+
+    internal static bool StartupUsesEnglish
+    {
+        get
+        {
+#if UNITY_EDITOR
+            int saved=ScratchGameFeelPrefs.GetInt("STR_Options_Language",-1);
+#else
+            int saved=PlayerPrefs.GetInt("STR_Options_Language",-1);
+#endif
+            return ResolveStartupLanguage(saved,Application.systemLanguage)==1;
+        }
+    }
+
+    private static int ResolveStartupLanguage(int saved,SystemLanguage systemLanguage) =>
+        saved==0||saved==1 ? saved : systemLanguage==SystemLanguage.Italian ? 0 : 1;
 
     // Only the options controller changes the preference; this service displays it.
     public static void ApplyScene(Transform root, Transform excluded, bool useEnglish)

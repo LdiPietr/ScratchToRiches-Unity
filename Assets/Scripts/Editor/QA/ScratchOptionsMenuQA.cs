@@ -291,12 +291,12 @@ internal static partial class ScratchOptionsMenuQA
         yield return Capture("selection_it");
         yield return OpenFrom(header,menu,root,"selection_options_it");
         if(!ScratchOptionsMenu.IsOpen){Finish("Options did not open");yield break;}
-        Check("CRT_DEFAULT",crt.StrengthPercent==82);
+        Check("CRT_DEFAULT",crt.StrengthPercent==50);
         var nextCrt=ButtonNamed(root,"Next_1");
         if(nextCrt==null){Finish("Missing CRT selector");yield break;}
+        nextCrt.onClick.Invoke(); Check("CRT_RETRO",crt.StrengthPercent==82);
         nextCrt.onClick.Invoke(); Check("CRT_OFF",crt.StrengthPercent==0);
         nextCrt.onClick.Invoke(); Check("CRT_SOFT",crt.StrengthPercent==50);
-        nextCrt.onClick.Invoke(); Check("CRT_RETRO",crt.StrengthPercent==82);
         var nextRes=ButtonNamed(root,"Next_0");
         var oldResolution=TextOf(root,"Value_0");
         nextRes?.onClick.Invoke();

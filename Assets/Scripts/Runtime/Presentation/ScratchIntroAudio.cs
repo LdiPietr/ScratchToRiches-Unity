@@ -11,13 +11,20 @@ public sealed partial class ScratchIntroAudio : MonoBehaviour
     private AudioClip[] steps;
     private AudioClip powerSwitch, boot, settle, channel, ticket;
     private float ambienceTarget, ambienceLevel, musicFade;
-    private bool musicStarted;
+    private bool musicRequested, musicStarted;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetInstance() => instance = null;
 
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+    private static void Initialize() => GetOrCreate();
+
     internal static ScratchIntroAudio GetOrCreate()
     {
+        if (instance != null) return instance;
+
+        // Play Mode script reload clears statics, not the persistent audio object.
+        instance = FindAnyObjectByType<ScratchIntroAudio>();
         if (instance != null) return instance;
         return new GameObject("Scratchaholic Audio").AddComponent<ScratchIntroAudio>();
     }
@@ -49,7 +56,7 @@ public sealed partial class ScratchIntroAudio : MonoBehaviour
         menuTap = MenuClip("Menu_Tap");
         menuWarning = MenuClip("Menu_Warning");
         ambience.clip = Clip("Electronic_Bed");
-        music.clip = Clip("Tavolo_Noir");
+        PrepareTicketMusic();
         steps = new[] { Clip("Carpet_Approach_01"), Clip("Carpet_Approach_02"),
             Clip("Carpet_Approach_03"), Clip("Carpet_Approach_04") };
         powerSwitch = Clip("CRT_Switch");
@@ -58,9 +65,16 @@ public sealed partial class ScratchIntroAudio : MonoBehaviour
         channel = Clip("CRT_Channel");
         ticket = Clip("Ticket_Land");
         PrepareGameplayAudio();
-        ScratchOptionsMenu.AudioSettingsChanged += ApplyVolumes;
         ApplyVolumes();
     }
+
+    private void OnEnable()
+    {
+        if (instance == null) instance = this;
+        if (instance == this) ScratchOptionsMenu.AudioSettingsChanged += ApplyVolumes;
+    }
+
+    private void OnDisable() => ScratchOptionsMenu.AudioSettingsChanged -= ApplyVolumes;
 
     private AudioSource MakeSource(bool loop)
     {
@@ -73,14 +87,13 @@ public sealed partial class ScratchIntroAudio : MonoBehaviour
 
     private void OnDestroy()
     {
-        ScratchOptionsMenu.AudioSettingsChanged -= ApplyVolumes;
         if (instance == this) instance = null;
     }
 
     internal void BeginIntro()
     {
-        music.Stop();
-        musicStarted = false;
+        StopTicketMusic();
+        musicRequested = musicStarted = false;
         poweringOff = false;
         musicFade = 0f;
         sfx.Stop();
@@ -127,11 +140,9 @@ public sealed partial class ScratchIntroAudio : MonoBehaviour
     internal void EnsureTableMusic()
     {
         ambienceTarget = 0f;
-        if (musicStarted || music.clip == null) return;
-        musicStarted = true;
-        musicFade = 0f;
-        ApplyVolumes();
-        music.Play();
+        if (musicStarted) return;
+        musicRequested = true;
+        TryStartTicketMusic();
     }
 
     private void Play(AudioClip clip, float gain = 1f)
@@ -141,14 +152,16 @@ public sealed partial class ScratchIntroAudio : MonoBehaviour
 
     private void Update()
     {
+        if (musicRequested && !musicStarted) TryStartTicketMusic();
         var previousAmbience = ambienceLevel;
         var previousFade = musicFade;
         float delta = Time.unscaledDeltaTime;
         ambienceLevel = Mathf.MoveTowards(ambienceLevel, ambienceTarget, delta * 2.8f);
         if (musicStarted) musicFade = Mathf.MoveTowards(musicFade, poweringOff ? 0f : 1f, delta * (poweringOff ? 3f : 10f));
+        bool arrangementChanged = TickTicketMusic(delta);
         TickFoilAudio();
         if (ambienceLevel == 0f && ambienceTarget == 0f && ambience.isPlaying) ambience.Stop();
-        if (ambienceLevel != previousAmbience || musicFade != previousFade) ApplyVolumes();
+        if (ambienceLevel != previousAmbience || musicFade != previousFade || arrangementChanged) ApplyVolumes();
     }
 
     private void ApplyVolumes()
@@ -158,6 +171,6 @@ public sealed partial class ScratchIntroAudio : MonoBehaviour
         deleteHold.volume = .60f * ScratchOptionsMenu.SfxGain;
         ApplyFoilGain();
         ambience.volume = ambienceLevel * ScratchOptionsMenu.SfxGain;
-        music.volume = .65f * musicFade * ScratchOptionsMenu.MusicGain;
+        ApplyTicketMusicVolume(musicFade * ScratchOptionsMenu.MusicGain);
     }
 }
